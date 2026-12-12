@@ -263,8 +263,12 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
     style_id, dna = _resolve_style_world(db, style, target_date, video_id=vid_id)
 
     chosen_script, chosen_fact = None, None
-    for cand in facts[:3]:
-        sc = write_and_verify_script(router, cand, jobs, lang=lang, region=region, genre=genre, hook_archetype=archetype)
+    for cand in facts[:4]:
+        try:
+            sc = write_and_verify_script(router, cand, jobs, lang=lang, region=region, genre=genre, hook_archetype=archetype)
+        except Exception as e:
+            log.warning("Candidate '%s' script generation error (%s) — trying next fact", cand.get("title"), str(e)[:140])
+            continue
         if sc["fact_check"]["unsupported"] > 2:
             continue
         th = compute_topic_hash(sc.get("primary_entity", cand["title"]), sc.get("era_or_year", ""))

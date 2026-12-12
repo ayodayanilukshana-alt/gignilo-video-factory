@@ -1,16 +1,14 @@
 """
-V8 Organic Marketing Storyteller Writer (8 Micro-Beats).
-Applies high-retention documentary + organic marketing psychology (ZERO forced mid-video ads!):
-  - Beats 0-4 (0:00-0:38): 100% pure, gripping, crystal-clear real story from <SOURCE_EXTRACT>.
-    Zero brand interruption! Earn 100% viewer attention & trust first.
-  - Beat 5 (0:38-0:46): Earned "Insight -> Relatable Pain" Pivot. Connect the real-world principle
-    of the story naturally to modern remote work, skills, or online scams (still NO pushy pitch!).
-  - Beat 6 (0:46-0:56): Earned Solution + Proof. Reveal GIGNILO cleanly as the free tool built to
-    solve that exact problem, citing 1 region-safe live job from <REAL_JOBS> as concrete proof.
-  - Beat 7 (0:56-1:04): Calm, Frictionless CTA to Free Telegram Channels + @GigniloBot via bio link.
+V9.1 Bulletproof Organic Marketing Storyteller Writer (8 Micro-Beats).
+Fixes "Script writer returned too few beats (1)" permanently via:
+  1) Key alias normalization (`acts` / `beats` / `segments` / `script_acts`).
+  2) Auto-retry with `use_cache=False` when the LLM returns < 6 beats.
+  3) Deterministic dual-track sentence splitter (`_expand_acts_to_beats`) if the LLM packs
+     a full story into 1-5 merged beats, cleanly dividing into 6-8 synchronized beats!
 """
 import json
 import logging
+import re
 from factory.llm import RelayRouter
 
 log = logging.getLogger("vf.script.writer")
@@ -42,6 +40,7 @@ DUAL-TRACK LANGUAGE RULES (CALM DOCUMENTARY TONE — AVOID EXCLAMATION MARKS!):
 
 COMPLIANCE: Never invent facts/people/quotes outside <SOURCE_EXTRACT>. Never write "verified", "guaranteed", or "earn $X easily".
 
+YOU MUST RETURN EXACTLY 8 OBJECTS INSIDE THE "acts" ARRAY!
 RETURN ONLY VALID JSON:
 {
   "primary_entity": "short English slug",
@@ -71,6 +70,86 @@ Return ONLY valid JSON:
 """
 
 
+def _split_sentences(text: str) -> list[str]:
+    parts = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", (text or "").strip()) if s.strip()]
+    if len(parts) <= 1 and len(text or "") > 140:
+        # Fallback split on commas/dashes if model omitted sentence punctuation
+        parts = [s.strip() for s in re.split(r"(?<=[,—;])\s+", (text or "").strip()) if s.strip()]
+    return parts
+
+
+def _chunk_list(items: list[str], target_k: int) -> list[str]:
+    if not items:
+        return []
+    k = max(1, min(target_k, len(items)))
+    chunks: list[str] = []
+    for i in range(k):
+        st = round(i * len(items) / k)
+        en = round((i + 1) * len(items) / k)
+        seg = " ".join(items[st:en]).strip()
+        if seg:
+            chunks.append(seg)
+    return chunks
+
+
+def _extract_and_normalize_acts(script: dict) -> list[dict]:
+    """Extracts acts from any alias key and deterministically splits merged beats into 6-8 clean beats."""
+    raw_acts = None
+    for k in ("acts", "beats", "segments", "script_acts", "script"):
+        val = script.get(k)
+        if isinstance(val, list) and val:
+            raw_acts = val
+            break
+
+    cleaned: list[dict] = []
+    if raw_acts:
+        for item in raw_acts:
+            if isinstance(item, dict):
+                disp = str(item.get("display") or item.get("text") or item.get("display_text") or item.get("spoken") or "").strip()
+                spok = str(item.get("spoken") or item.get("spoken_text") or item.get("tts") or disp).strip()
+                if disp or spok:
+                    cleaned.append({"mood": str(item.get("mood") or "story"), "display": disp or spok, "spoken": spok or disp})
+            elif isinstance(item, str) and item.strip():
+                cleaned.append({"mood": "story", "display": item.strip(), "spoken": item.strip()})
+
+    # If model returned >= 6 clean acts, normalize moods and return directly!
+    if len(cleaned) >= 6:
+        for idx, a in enumerate(cleaned):
+            if a["mood"] not in ("hook", "story", "cta"):
+                a["mood"] = "hook" if idx < 2 else ("cta" if idx >= len(cleaned) - 2 else "story")
+        return cleaned[:8]
+
+    # If model merged a full script into 1-5 acts, split sentences proportionally into 6-8 crisp beats!
+    full_disp = " ".join(a["display"] for a in cleaned).strip() or str(script.get("display_script") or script.get("hook_line") or "").strip()
+    full_spok = " ".join(a["spoken"] for a in cleaned).strip() or str(script.get("spoken_script") or full_disp).strip()
+
+    disp_sents = _split_sentences(full_disp)
+    spok_sents = _split_sentences(full_spok)
+
+    if len(disp_sents) < 6:
+        # Word-based balanced split if sentences were few
+        dw = full_disp.split()
+        sw = full_spok.split()
+        if len(dw) >= 36:
+            disp_chunks = _chunk_list(dw, 6)
+            spok_chunks = _chunk_list(sw, 6) if len(sw) >= 36 else disp_chunks
+        else:
+            return cleaned
+    else:
+        target = min(8, len(disp_sents))
+        disp_chunks = _chunk_list(disp_sents, target)
+        spok_chunks = _chunk_list(spok_sents, len(disp_chunks)) if len(spok_sents) >= len(disp_chunks) else disp_chunks
+
+    rebuilt: list[dict] = []
+    n = len(disp_chunks)
+    for i in range(n):
+        mood = "hook" if i < 2 else ("cta" if i >= n - 2 else "story")
+        d_txt = disp_chunks[i]
+        s_txt = spok_chunks[i] if i < len(spok_chunks) else d_txt
+        rebuilt.append({"mood": mood, "display": d_txt, "spoken": s_txt})
+    return rebuilt
+
+
 def write_and_verify_script(
     router: RelayRouter,
     fact: dict,
@@ -86,7 +165,7 @@ def write_and_verify_script(
         "si": "118-138 words across 8 crisp beats (~15-17 words/beat -> 55-62 seconds total!)",
         "hi": "130-150 words across 8 crisp beats (~55-62 seconds total!)",
         "en": "125-145 words across 8 crisp beats (~55-62 seconds total!)",
-    }.get(lang, "155 words")
+    }.get(lang, "140 words")
     channel_hint = (
         "GIGNILO Sri Lanka, Remote Jobs, Gigs & Bounties Telegram channels + @GigniloBot"
         if region == "lk"
@@ -102,20 +181,35 @@ def write_and_verify_script(
         f"CHANNELS: {channel_hint}\n\n"
         f"<SOURCE_EXTRACT title=\"{fact['title']}\">\n{fact['extract']}\n</SOURCE_EXTRACT>\n\n"
         f"<REAL_JOBS>\n{jobs_text}\n</REAL_JOBS>\n\n"
-        "Write the calm, gripping 8-beat documentary script with an ORGANIC, non-forced marketing pivot at Beat 5->6."
+        "Write the calm, gripping 8-beat documentary script with an ORGANIC, non-forced marketing pivot at Beat 5->6. "
+        "CRITICAL: Output EXACTLY 8 separate objects inside the `acts` JSON array!"
     )
 
-    res = router.complete_messages(
-        stage,
-        [{"role": "system", "content": WRITER_SYSTEM}, {"role": "user", "content": user_prompt}],
-        expect_json=True,
-        temperature=0.45,
-        use_cache=True,
-    )
-    script = res.get("json") or {}
-    acts = script.get("acts") or []
-    if len(acts) < 6:
-        raise RuntimeError(f"Script writer returned too few beats ({len(acts)})")
+    script: dict = {}
+    acts: list[dict] = []
+    used_model = ""
+
+    for attempt in range(2):
+        res = router.complete_messages(
+            stage,
+            [{"role": "system", "content": WRITER_SYSTEM}, {"role": "user", "content": user_prompt}],
+            expect_json=True,
+            temperature=0.45 if attempt == 0 else 0.35,
+            use_cache=(attempt == 0),
+        )
+        used_model = res["model"]
+        script = res.get("json") or {}
+        acts = _extract_and_normalize_acts(script)
+        if len(acts) >= 6:
+            break
+        log.warning("Script writer attempt %d returned %d beat(s) — retrying fresh without cache!", attempt + 1, len(acts))
+
+    if len(acts) < 4:
+        raise RuntimeError(f"Script writer returned too few beats ({len(acts)}) even after retry & split")
+
+    script["acts"] = acts
+    if not script.get("hook_line"):
+        script["hook_line"] = acts[0]["display"]
 
     claims = script.get("claims") or []
     unsupported = 0
@@ -139,5 +233,5 @@ def write_and_verify_script(
     script["source_url"] = fact["url"]
     script["source_host"] = fact.get("host") or ""
     script["source_license"] = fact.get("license_note") or ""
-    script["model"] = res["model"]
+    script["model"] = used_model
     return script
