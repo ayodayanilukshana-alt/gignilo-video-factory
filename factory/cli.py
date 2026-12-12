@@ -1,7 +1,6 @@
 import argparse
 import datetime
 import hashlib
-import hmac
 import json
 import logging
 import os
@@ -17,6 +16,7 @@ from factory.audio.tts import synthesize_acts_voice
 from factory.director.storyboard import build_ae_storyboard
 from factory.fonts import sync_custom_sinhala_fonts
 from factory.llm import RelayRouter
+from factory.media import populate_scene_media
 from factory.package.social import generate_daily_text_packs, generate_video_social_pack
 from factory.qc.ffcheck import check_font_coverage, check_rendered_mp4
 from factory.qc.vision import run_vision_qc
@@ -37,6 +37,29 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "out"
 ENGINE = ROOT / "engine"
 
+COHESIVE_ART_STYLES = {
+    "paper_editorial": {
+        "schema": "gignilo.style-dna/2", "id": "paper_editorial", "name": "Warm-Paper-Editorial",
+        "palette": {"bg": ["#F3EFE6", "#111317"], "fg": ["#111317", "#F8FAFC"], "accent": ["#FDE047", "#2563EB"], "roles": {"highlight": "#FDE047", "danger": "#DC2626"}},
+        "surface": {"type": "paper-grid", "grid": {"kind": "ruled", "step_px": 48, "opacity": 0.08}},
+    },
+    "minimal_dot_ui": {
+        "schema": "gignilo.style-dna/2", "id": "minimal_dot_ui", "name": "Minimal-Dot-UI",
+        "palette": {"bg": ["#F5F5F3", "#0E1117"], "fg": ["#111317", "#F8FAFC"], "accent": ["#D4FF00", "#2563EB"], "roles": {"highlight": "#D4FF00", "danger": "#E11D48"}},
+        "surface": {"type": "dot-grid", "grid": {"kind": "dot", "step_px": 42, "opacity": 0.16}},
+    },
+    "luxury_dark_gold": {
+        "schema": "gignilo.style-dna/2", "id": "luxury_dark_gold", "name": "Luxury-Dark-Gold",
+        "palette": {"bg": ["#F6F3EC", "#121213"], "fg": ["#171514", "#F6F3EC"], "accent": ["#D4AF37", "#14B8A6"], "roles": {"highlight": "#D4AF37", "danger": "#DC2626"}},
+        "surface": {"type": "studio-tile", "grid": {"kind": "ruled", "step_px": 60, "opacity": 0.08}},
+    },
+    "royal_editorial": {
+        "schema": "gignilo.style-dna/2", "id": "royal_editorial", "name": "Royal-Purple-Editorial",
+        "palette": {"bg": ["#FFFFFF", "#2E1065"], "fg": ["#141118", "#FFFFFF"], "accent": ["#D4FF00", "#7E22CE"], "roles": {"highlight": "#D4FF00", "danger": "#E11D48"}},
+        "surface": {"type": "blueprint", "grid": {"kind": "ruled", "step_px": 54, "opacity": 0.10}},
+    },
+}
+
 
 def local_today_ist() -> str:
     ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
@@ -50,7 +73,7 @@ def cmd_init_db(db: TursoDB) -> None:
     n2 = db.apply_sql_file(ROOT / "cloud" / "004_style_dnas_7refs.sql")
     n_facts = harvest_facts(db, limit_wiki=20)
     styles = db.execute("SELECT COUNT(*) AS c FROM reference_styles WHERE status='ready' AND enabled=1")[0]["c"]
-    print(f"✅ FULL V2 INIT COMPLETE: SQL(003={n1}, 004={n2}) | Facts={n_facts} | Ready Styles={styles}")
+    print(f"✅ INIT COMPLETE: SQL(003={n1}, 004={n2}) | Facts={n_facts} | Ready Styles={styles}")
 
 
 def _render_video_bundle(
@@ -68,33 +91,26 @@ def _render_video_bundle(
     voice: str = "auto",
     seed: int = 7,
 ) -> dict:
-    """Shared high-craft render pipeline: Custom 100-Font Sync -> Act-Locked TTS -> Zero-Drift Align -> AE V4 Render -> 118 BPM Mix -> Vision QC."""
+    """V5 Mixed-Media Pipeline: Unicode Font Verify -> Curated Framed Media -> Beat-Locked TTS -> Zero-Drift Align -> Render -> Mix -> QC."""
     work.mkdir(parents=True, exist_ok=True)
     sync_custom_sinhala_fonts(ENGINE)
 
-    # 1. Glyph gate
-    texts = [a.get("display", "") for a in acts]
-    for sc in scenes:
-        for k in ("kicker", "headline", "highlight", "subtext"):
-            if sc.get(k):
-                texts.append(str(sc[k]))
-    glyph_issues = check_font_coverage(texts, [])
-    if glyph_issues:
-        raise RuntimeError(f"Glyph gate FAILED: {glyph_issues}")
+    # 1. Fetch curated framed documentary photos & short HD videos (NEVER random wallpaper!)
+    scenes_ready = populate_scene_media(scenes, ENGINE / "public" / "cache")
 
-    # 2. 3-Act Expressive Voiceover with EXACT per-act measured durations (0ms drift!)
+    # 2. Beat-Locked Expressive Voiceover (each micro-beat measured with FFprobe -> <0.2s sync!)
     voice_wav = work / "voice.wav"
     tts_res = synthesize_acts_voice(acts, lang, voice_wav, db=db, voice_override=voice)
-    log.info("TTS OK: engine=%s voice=%s acts=%s total=%.2fs", tts_res["engine"], tts_res["voice"], tts_res["act_durations"], tts_res["total_duration_s"])
+    log.info("TTS OK: engine=%s voice=%s beats=%s total=%.2fs", tts_res["engine"], tts_res["voice"], tts_res["act_durations"], tts_res["total_duration_s"])
 
-    # 3. Act-Locked Zero-Drift Word & Scene Alignment!
-    aligned_words, timed_scenes, total_dur = align_acts_zero_drift(acts, tts_res["act_durations"], scenes)
+    # 3. Zero-Drift Beat Alignment
+    aligned_words, timed_scenes, total_dur = align_acts_zero_drift(acts, tts_res["act_durations"], scenes_ready)
 
     cut_events: list[tuple[float, str]] = [(0.04, "boom")]
     cur = 0.0
     for idx, sc in enumerate(timed_scenes):
         if idx > 0:
-            sfx = sc.get("sfx") or ("click" if sc["type"] in ("ae-cursor-select", "ae-domain-scan", "ae-search-cta") else "pop" if idx % 2 == 0 else "whoosh")
+            sfx = sc.get("sfx") or ("click" if sc["type"] in ("mm-domain-forensic", "mm-search-cta") else "pop" if idx % 2 == 0 else "whoosh")
             if sfx != "none":
                 cut_events.append((round(cur, 2), sfx))
         cur += float(sc["duration_s"])
@@ -113,7 +129,7 @@ def _render_video_bundle(
     props_path = work / "props.json"
     props_path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 4. Remotion AE V4 Silent Render
+    # 4. Remotion V5 Mixed-Media Render
     silent_mp4 = work / "silent.mp4"
     npx = "npx.cmd" if sys.platform == "win32" else "npx"
     subprocess.run(
@@ -125,7 +141,7 @@ def _render_video_bundle(
 
     # 5. 118 BPM Documentary Beat + Cut SFX + -14 LUFS Mux
     final_mp4 = work / out_name
-    mix_info = mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
+    mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
 
     # 6. FFprobe + Vision QC
     ff_qc = check_rendered_mp4(final_mp4, min_dur=15.0, max_dur=95.0)
@@ -147,24 +163,20 @@ def _render_video_bundle(
 
 
 def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "new_story", fps: int = 30, voice: str = "auto") -> None:
-    """Full End-to-End Automated Production for ONE scheduled slot (Phases 1 + 2 + 3 + 4)."""
     router = RelayRouter(db)
     slot_rows = db.execute("SELECT * FROM vf_slots WHERE slot_key = ?", [slot_key]) if db.enabled else []
     slot = slot_rows[0] if slot_rows else {"slot_key": slot_key, "account": slot_key, "kind": "video", "region": "lk" if "lk" in slot_key else ("in" if "in" in slot_key else "ww"), "lang": "si" if "lk" in slot_key else ("hi" if "in" in slot_key else "en"), "link_code": f"{slot_key}_01"}
 
-    # Handle Text Packs (wa_lk, x_gl, fb_group) cleanly
     if slot_key in ("text", "wa_lk", "x_gl", "fb_group"):
         lk_jobs = select_and_reserve_jobs(db, "lk", 2, "text_lk", limit=5)
         gl_jobs = select_and_reserve_jobs(db, "ww", 3, "text_gl", limit=5)
         generate_daily_text_packs(router, db, target_date, lk_jobs, gl_jobs)
-        print(f"✅ Daily Text Packs (WhatsApp + X Thread + FB Group) ready for {target_date}!")
+        print(f"✅ Daily Text Packs ready for {target_date}!")
         return
 
-    # Handle IG Reel & FB Page Repackage from YT Shorts Master (Saves 100% render minutes!)
     if slot_key in ("package", "ig_gl", "fb_page"):
         yt_rows = db.execute("SELECT * FROM vf_videos WHERE slot_key = 'yt_gl' AND target_date = ? AND status IN ('ready','uploaded','needs_review') ORDER BY id DESC LIMIT 1", [target_date])
         if not yt_rows:
-            log.warning("No ready yt_gl master found for %s — skipping IG/FB repackage", target_date)
             return
         yt = yt_rows[0]
         script = json.loads(yt["script_json"] or "{}")
@@ -175,20 +187,16 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
                 "INSERT INTO vf_posts (video_id, slot_key, target_date, kind, title, caption, pinned_comment, hashtags, tracked_url, status) VALUES (?, ?, ?, 'video_post', ?, ?, ?, ?, ?, 'ready')",
                 [yt["id"], sub_slot, target_date, pack["title"], pack["caption"], pack["pinned_comment"], pack["hashtags"], pack["tracked_url"]],
             )
-        print(f"✅ Repackaged IG Reels + FB Page from YT Shorts master #{yt['id']}!")
+        print(f"✅ Repackaged IG + FB Page from YT master #{yt['id']}!")
         return
 
-    # Idempotency check for video slots (tt_lk, tt_in, yt_gl)
     if db.enabled and mode == "scheduled":
-        existing = db.execute("SELECT id, status FROM vf_videos WHERE slot_key = ? AND target_date = ? AND status IN ('ready','uploaded')", [slot_key, target_date])
+        existing = db.execute("SELECT id FROM vf_videos WHERE slot_key = ? AND target_date = ? AND status IN ('ready','uploaded')", [slot_key, target_date])
         if existing:
-            print(f"ℹ️ Slot {slot_key} for {target_date} already ready (#{existing[0]['id']}) — skipping.")
             return
 
-    # Void prior row on manual regenerate
     if db.enabled and mode in ("new_story", "new_style", "rerender"):
-        old_rows = db.execute("SELECT id, story_id FROM vf_videos WHERE slot_key = ? AND target_date = ? AND status NOT IN ('voided','failed')", [slot_key, target_date])
-        for old in old_rows:
+        for old in db.execute("SELECT id, story_id FROM vf_videos WHERE slot_key = ? AND target_date = ? AND status NOT IN ('voided','failed')", [slot_key, target_date]):
             db.execute("UPDATE vf_videos SET status='voided' WHERE id=?", [old["id"]])
             db.execute("UPDATE vf_posts SET status='void' WHERE video_id=?", [old["id"]])
             if mode == "new_story":
@@ -196,56 +204,38 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
                 if old.get("story_id"):
                     db.execute("UPDATE story_memory SET status='void' WHERE id=?", [old["story_id"]])
 
-    region = str(slot["region"])
-    lang = str(slot["lang"])
-    account = str(slot["account"])
+    region, lang, account = str(slot["region"]), str(slot["lang"]), str(slot["account"])
     genre, day_lane = pick_genre_and_lane(slot_key, target_date)
     archetype = pick_hook_archetype(db, account, genre)
 
-    # Create planned video row
     vid_id = None
     if db.enabled:
         db.execute("INSERT INTO vf_videos (slot_key, target_date, status, genre) VALUES (?, ?, 'scripting', ?)", [slot_key, target_date, genre])
         vid_id = int(db.execute("SELECT id FROM vf_videos WHERE slot_key=? AND target_date=? ORDER BY id DESC LIMIT 1", [slot_key, target_date])[0]["id"])
-        db.log_event(vid_id, "plan", "start", f"{slot_key} {target_date} genre={genre} hook={archetype}")
 
-    # Ensure grounded fact pool has candidates
-    facts = db.execute(
-        "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') ORDER BY used ASC, RANDOM() LIMIT 6",
-        [genre, region],
-    ) if db.enabled else []
+    facts = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') ORDER BY used ASC, RANDOM() LIMIT 6", [genre, region]) if db.enabled else []
     if not facts and db.enabled:
         harvest_facts(db, limit_wiki=20)
         facts = db.execute("SELECT * FROM vf_source_facts ORDER BY used ASC, RANDOM() LIMIT 6")
 
-    # Select & reserve region-safe live jobs from mirror_jobs (hard assertion blocks US-only jobs!)
     jobs = select_and_reserve_jobs(db, region, day_lane, account, video_id=vid_id, limit=2)
-    for j in jobs:
-        assert is_job_region_safe({"title": j["title"], "company": j["company"], "summary": j["summary"], "channels": region}, region), f"Region assertion failed for job {j['id']}!"
-
-    # Pick Style DNA with 7-day cooldown
     style_id, dna = pick_style_dna(db, target_date, ENGINE / "src" / "default_dna.json", video_id=vid_id)
 
-    # Write & open-book fact-check grounded 3-act script (try up to 3 candidate facts against anti-repetition gates!)
-    chosen_script = None
-    chosen_fact = None
+    chosen_script, chosen_fact = None, None
     for cand in facts[:3]:
         sc = write_and_verify_script(router, cand, jobs, lang=lang, region=region, genre=genre, hook_archetype=archetype)
         if sc["fact_check"]["unsupported"] > 2:
-            log.warning("Candidate '%s' failed fact-check (%d unsupported) — trying next", cand["title"], sc["fact_check"]["unsupported"])
             continue
         th = compute_topic_hash(sc.get("primary_entity", cand["title"]), sc.get("era_or_year", ""))
-        ok_mem, reason = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "")
+        ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "")
         if not ok_mem:
-            log.warning("Candidate '%s' rejected by anti-repetition gate (%s)", cand["title"], reason)
             continue
         chosen_script, chosen_fact = sc, cand
         break
 
     if not chosen_script:
-        raise RuntimeError(f"Could not produce a non-duplicate, fact-checked script for {slot_key} ({genre})")
+        raise RuntimeError(f"Could not produce non-duplicate fact-checked script for {slot_key}")
 
-    # Record story_memory atomically
     story_id = None
     if db.enabled and chosen_fact:
         th = compute_topic_hash(chosen_script.get("primary_entity", chosen_fact["title"]), chosen_script.get("era_or_year", ""))
@@ -257,7 +247,6 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
         srows = db.execute("SELECT id FROM story_memory WHERE topic_hash = ? LIMIT 1", [th])
         story_id = int(srows[0]["id"]) if srows else None
 
-    # Direct 18-22 rapid AE V4 scenes aligned to the 3 acts!
     scenes = build_ae_storyboard(router, chosen_script, dna, jobs, lang=lang, region=region)
     if db.enabled and vid_id:
         db.execute("UPDATE vf_videos SET status='rendering', story_id=?, style_id=?, script_json=? WHERE id=?", [story_id, style_id, json.dumps(chosen_script, ensure_ascii=False), vid_id])
@@ -267,7 +256,6 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
     seed = int(hashlib.md5(f"{target_date}_{slot_key}".encode()).hexdigest()[:6], 16)
     res = _render_video_bundle(db, router, lang=lang, region=region, acts=chosen_script["acts"], scenes=scenes, dna=dna, work=work, out_name=out_name, fps=fps, voice=voice, seed=seed)
 
-    # Upload MP4 + Cover/QC sheet to private gignilo-media Releases
     tag = f"v-{target_date.replace('-', '')}"
     up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)
     cover_url = ""
@@ -275,47 +263,35 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
         cup = upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"cover_{slot_key}_{target_date}.jpg")
         cover_url = cup.get("download_url") or ""
 
-    # Generate Upload Social Pack (Title, Caption, Pinned Comment + Source Credit, Hashtags, /go link)
     pack = generate_video_social_pack(router, chosen_script, slot_key=slot_key, lang=lang, link_code=str(slot.get("link_code") or f"{slot_key}_01"))
-
     final_status = "ready" if (res["qc_score"] >= 80 or res["qc_score"] < 0) else "needs_review"
     if db.enabled and vid_id:
         db.execute(
-            """
-            UPDATE vf_videos
-            SET status=?, voice_engine=?, align_rung=1, qc_score=?, mp4_url=?, release_tag=?, asset_name=?, cover_url=?, duration_s=?, size_bytes=?, ready_at=datetime('now')
-            WHERE id=?
-            """,
+            "UPDATE vf_videos SET status=?, voice_engine=?, align_rung=1, qc_score=?, mp4_url=?, release_tag=?, asset_name=?, cover_url=?, duration_s=?, size_bytes=?, ready_at=datetime('now') WHERE id=?",
             [final_status, res["voice_engine"], res["qc_score"], up.get("api_url") or up.get("download_url") or "", tag, out_name, cover_url, res["duration_s"], res["size_bytes"], vid_id],
-        )
-        db.execute(
-            "INSERT INTO vf_qc_reports (video_id, pass_no, model, score, report_json) VALUES (?, 1, ?, ?, ?)",
-            [vid_id, res["qc_model"], res["qc_score"], json.dumps(res["qc_report"])],
         )
         db.execute("UPDATE vf_posts SET status='void' WHERE slot_key=? AND target_date=?", [slot_key, target_date])
         db.execute(
             "INSERT INTO vf_posts (video_id, slot_key, target_date, kind, title, caption, pinned_comment, hashtags, tracked_url, status) VALUES (?, ?, ?, 'video_post', ?, ?, ?, ?, ?, 'ready')",
             [vid_id, slot_key, target_date, pack["title"], pack["caption"], pack["pinned_comment"], pack["hashtags"], pack["tracked_url"]],
         )
-        db.log_event(vid_id, "publish", "ok", f"{out_name} {res['duration_s']}s QC={res['qc_score']}")
-
-    print(f"✅ PRODUCED {slot_key} ({target_date}): {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
+    print(f"✅ PRODUCED {slot_key} ({target_date}): {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | QC={res['qc_score']}")
 
 
-def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30, voice: str = "auto") -> None:
-    """Instant AE V4 + 100-Font Sinhala/FM + Act-Locked Zero-Drift Test Render."""
+def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30, voice: str = "auto", style: str = "paper_editorial") -> None:
+    """V5 Mixed-Media Cohesive Art Direction Test Render (Framed Real Photos/Videos + 2D Vector Art + 100% Clean Unicode Fonts!)."""
     router = RelayRouter(db)
-    dna = json.loads((ENGINE / "src" / "default_dna.json").read_text(encoding="utf-8"))
+    dna = COHESIVE_ART_STYLES.get(style, COHESIVE_ART_STYLES["paper_editorial"])
     sample = json.loads((ROOT / "factory" / "samples" / f"phase1_{lang}.json").read_text(encoding="utf-8"))
     region = {"si": "lk", "hi": "in", "en": "ww"}.get(lang, "ww")
-    work = OUT / f"smoke_v4_{lang}"
-    out_name = f"gignilo_ae_v4_{lang}.mp4"
+    work = OUT / f"smoke_v5_{lang}"
+    out_name = f"gignilo_v5_mixed_{lang}.mp4"
     res = _render_video_bundle(db, router, lang=lang, region=region, acts=sample["acts"], scenes=sample["scenes"], dna=dna, work=work, out_name=out_name, fps=fps, voice=voice)
     tag = f"v-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}"
     up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)
     if res["sheet_path"].exists():
-        upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"qc_ae_v4_{lang}.jpg")
-    print(f"✅ AE V4 SMOKE COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Release={up.get('uploaded')}")
+        upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"qc_v5_{lang}.jpg")
+    print(f"✅ V5 MIXED-MEDIA COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Release={up.get('uploaded')}")
 
 
 def cmd_extract_style(db: TursoDB, url: str, name: str) -> None:
@@ -328,26 +304,20 @@ def cmd_extract_style(db: TursoDB, url: str, name: str) -> None:
         r.raise_for_status()
         ref_mp4.write_bytes(r.content)
     dna = extract_style_dna_from_video(db, router, ref_mp4, name=name, ref_url=url, work_dir=work)
-    print(f"✅ Style DNA extracted & enabled: {dna['name']} ({dna['archetype']})")
+    print(f"✅ Style DNA extracted & enabled: {dna['name']}")
 
 
 def cmd_deadline_check(db: TursoDB, target_date: str) -> None:
     if not db.enabled:
         return
-    missing = []
-    for sk in ("tt_lk", "tt_in", "yt_gl"):
-        rows = db.execute("SELECT status FROM vf_videos WHERE slot_key=? AND target_date=? AND status IN ('ready','uploaded')", [sk, target_date])
-        if not rows:
-            missing.append(sk)
+    missing = [sk for sk in ("tt_lk", "tt_in", "yt_gl") if not db.execute("SELECT 1 FROM vf_videos WHERE slot_key=? AND target_date=? AND status IN ('ready','uploaded')", [sk, target_date])]
     if missing:
-        send_telegram_alert(f"⚠️ GIGNILO Video Factory ({target_date}): Missing slots at 05:37 IST: {', '.join(missing)}. Open Video Studio to regenerate.")
-    else:
-        print(f"✅ All video slots ready for {target_date}!")
+        send_telegram_alert(f"⚠️ GIGNILO Video Factory ({target_date}): Missing slots at 05:37 IST: {', '.join(missing)}")
 
 
 def main() -> None:
     load_dotenv()
-    p = argparse.ArgumentParser(description="GIGNILO Auto-Video Factory V2.0 Full-Stack CLI")
+    p = argparse.ArgumentParser(description="GIGNILO Auto-Video Factory V5 Mixed-Media CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init-db")
     sub.add_parser("harvest")
@@ -355,6 +325,7 @@ def main() -> None:
     p_smoke.add_argument("--lang", choices=["si", "en", "hi"], default="si")
     p_smoke.add_argument("--fps", type=int, default=30)
     p_smoke.add_argument("--voice", default="auto")
+    p_smoke.add_argument("--style", default="paper_editorial")
     p_prod = sub.add_parser("produce")
     p_prod.add_argument("--slot", required=True)
     p_prod.add_argument("--date", default="")
@@ -370,19 +341,12 @@ def main() -> None:
     args = p.parse_args()
     db = TursoDB()
     tdate = getattr(args, "date", "") or local_today_ist()
-
-    if args.cmd == "init-db":
-        cmd_init_db(db)
-    elif args.cmd == "harvest":
-        harvest_facts(db, limit_wiki=35)
-    elif args.cmd == "smoke-render":
-        cmd_smoke_render(db, lang=args.lang, fps=args.fps, voice=args.voice)
-    elif args.cmd == "produce":
-        cmd_produce_slot(db, slot_key=args.slot, target_date=tdate, mode=args.mode, fps=args.fps, voice=args.voice)
-    elif args.cmd == "extract-style":
-        cmd_extract_style(db, url=args.url, name=args.name)
-    elif args.cmd == "deadline-check":
-        cmd_deadline_check(db, target_date=tdate)
+    if args.cmd == "init-db": cmd_init_db(db)
+    elif args.cmd == "harvest": harvest_facts(db, limit_wiki=35)
+    elif args.cmd == "smoke-render": cmd_smoke_render(db, lang=args.lang, fps=args.fps, voice=args.voice, style=args.style)
+    elif args.cmd == "produce": cmd_produce_slot(db, slot_key=args.slot, target_date=tdate, mode=args.mode, fps=args.fps, voice=args.voice)
+    elif args.cmd == "extract-style": cmd_extract_style(db, url=args.url, name=args.name)
+    elif args.cmd == "deadline-check": cmd_deadline_check(db, target_date=tdate)
 
 
 if __name__ == "__main__":

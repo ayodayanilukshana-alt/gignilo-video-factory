@@ -22,6 +22,16 @@ on:
           - si
           - en
           - hi
+      art_style:
+        description: "Cohesive Art Direction Palette"
+        required: false
+        default: "paper_editorial"
+        type: choice
+        options:
+          - paper_editorial
+          - minimal_dot_ui
+          - luxury_dark_gold
+          - royal_editorial
       voice:
         description: "Narrator voice (auto = Orus SI / Puck HI / Charon EN)"
         required: false
@@ -58,6 +68,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
       MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -90,13 +101,13 @@ jobs:
             if [ "${{ inputs.lang }}" = "en" ]; then SLOT="yt_gl"; fi
             python -m factory.cli produce --slot "$SLOT" --mode new_story --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}"
           else
-            python -m factory.cli smoke-render --lang "${{ inputs.lang }}" --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}"
+            python -m factory.cli smoke-render --lang "${{ inputs.lang }}" --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}" --style "${{ inputs.art_style }}"
           fi
       - name: Upload backup artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v2-${{ inputs.mode }}-${{ inputs.lang }}-${{ github.run_id }}
+          name: v5-${{ inputs.mode }}-${{ inputs.lang }}-${{ github.run_id }}
           path: out/
           retention-days: 3
           if-no-files-found: ignore

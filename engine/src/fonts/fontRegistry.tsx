@@ -8,7 +8,6 @@ import { loadFont as loadSinhala } from "@remotion/google-fonts/NotoSansSinhala"
 import { loadFont as loadYaldevi } from "@remotion/google-fonts/Yaldevi";
 import { continueRender, delayRender, staticFile } from "remotion";
 import type { FontMood } from "../types";
-import { splitMixedSinhalaRuns, unicodeSinhalaToFm } from "../utils/unicodeToFm";
 import customManifest from "./customFonts.json";
 
 const { fontFamily: interFont } = loadInter("normal", { weights: ["500", "700", "800", "900"], subsets: ["latin"] });
@@ -19,117 +18,72 @@ const { fontFamily: gemunuSi } = loadGemunu("normal", { weights: ["700", "800"],
 const { fontFamily: yaldeviSi } = loadYaldevi("normal", { weights: ["600", "700"], subsets: ["sinhala"] });
 const { fontFamily: serifSi } = loadNotoSerifSi("normal", { weights: ["700", "900"], subsets: ["sinhala"] });
 
-export interface CustomFontEntry {
+interface CustomFontEntry {
   family: string;
-  label: string;
   relPath: string;
-  encoding: "fm_legacy" | "unicode";
+  encoding: "unicode";
   mood: FontMood;
 }
 
-const CUSTOM_FONTS: CustomFontEntry[] = ((customManifest as { fonts?: CustomFontEntry[] }).fonts || []);
+const CUSTOM_UNICODE_FONTS: CustomFontEntry[] = ((customManifest as { fonts?: CustomFontEntry[] }).fonts || []).filter(
+  (f) => f.encoding === "unicode"
+);
 
-// Register all uploaded custom FM / Unicode Sinhala TTFs cleanly once via browser FontFace API
-let customLoaded = false;
+let loadedOnce = false;
 export function ensureCustomFontsLoaded(): void {
-  if (customLoaded || CUSTOM_FONTS.length === 0 || typeof window === "undefined") return;
-  customLoaded = true;
-  const handle = delayRender("Loading custom Sinhala FM/Unicode fonts");
+  if (loadedOnce || CUSTOM_UNICODE_FONTS.length === 0 || typeof window === "undefined") return;
+  loadedOnce = true;
+  const h = delayRender("Loading verified Unicode Sinhala custom fonts");
   Promise.all(
-    CUSTOM_FONTS.slice(0, 40).map(async (f) => {
+    CUSTOM_UNICODE_FONTS.slice(0, 30).map(async (f) => {
       try {
         const ff = new FontFace(f.family, `url(${staticFile(f.relPath)})`);
         await ff.load();
         document.fonts.add(ff);
       } catch {
-        // Skip broken font gracefully
+        // Ignore bad font file gracefully
       }
     })
-  ).finally(() => continueRender(handle));
+  ).finally(() => continueRender(h));
 }
 
-export interface ResolvedFont {
-  family: string;
-  latinFamily: string;
-  isFmLegacy: boolean;
-}
+export const LATIN_UI_FONT = `${interFont}, sans-serif`;
 
 /**
- * Picks the exact mood-appropriate Sinhala/Latin font (choosing from up to 100 custom FM/Unicode fonts
- * when installed, otherwise pairing all 5 high-craft Google Sinhala display/editorial fonts!).
+ * ALWAYS returns a clean Unicode font stack where English/numbers/colons render in crisp Inter
+ * and Sinhala renders in high-craft Unicode Sinhala display/editorial fonts (ZERO gibberish EVER!).
  */
-export function resolveFontForMood(lang: string, mood: FontMood = "impact", seed = 0): ResolvedFont {
+export function resolveFontFamily(lang: string, mood: FontMood = "impact", seed = 0): string {
   if (lang !== "si") {
-    return {
-      family: mood === "editorial" ? `${playfairFont}, ${interFont}, serif` : `${interFont}, sans-serif`,
-      latinFamily: interFont,
-      isFmLegacy: false,
-    };
+    return mood === "editorial" ? `${playfairFont}, ${interFont}, serif` : `${interFont}, sans-serif`;
   }
+  const customPool = CUSTOM_UNICODE_FONTS.filter((f) => f.mood === mood);
+  const customPrefix = customPool.length > 0 ? `"${customPool[Math.abs(seed) % customPool.length].family}", ` : "";
 
-  // Prefer matching custom Sinhala fonts (FM or Unicode) if Boss uploaded their 100-font pack!
-  const pool = CUSTOM_FONTS.filter((f) => f.mood === mood);
-  const chosenPool = pool.length > 0 ? pool : CUSTOM_FONTS;
-  if (chosenPool.length > 0) {
-    const picked = chosenPool[Math.abs(seed) % chosenPool.length];
-    return {
-      family: `"${picked.family}", ${notoSi}, sans-serif`,
-      latinFamily: interFont,
-      isFmLegacy: picked.encoding === "fm_legacy",
-    };
-  }
-
-  // Built-in 5-Family Sinhala Editorial Typography System (Zero broken glyphs!)
-  const builtinByMood: Record<FontMood, string> = {
-    impact: `${gemunuSi}, ${notoSi}, ${interFont}, sans-serif`,
-    editorial: `${abhayaSi}, ${serifSi}, ${interFont}, serif`,
-    brush: `${serifSi}, ${abhayaSi}, ${interFont}, serif`,
-    modern: `${yaldeviSi}, ${notoSi}, ${interFont}, sans-serif`,
+  const builtin: Record<FontMood, string> = {
+    impact: `${customPrefix}${notoSi}, ${gemunuSi}, ${interFont}, sans-serif`,
+    editorial: `${customPrefix}${abhayaSi}, ${serifSi}, ${interFont}, serif`,
+    brush: `${customPrefix}${serifSi}, ${abhayaSi}, ${interFont}, serif`,
+    modern: `${customPrefix}${yaldeviSi}, ${notoSi}, ${interFont}, sans-serif`,
   };
-  return {
-    family: builtinByMood[mood] || builtinByMood.impact,
-    latinFamily: interFont,
-    isFmLegacy: false,
-  };
+  return builtin[mood] || builtin.impact;
 }
 
-/**
- * Renders text cleanly — if a custom FM Legacy Sinhala font is active, converts ONLY the Sinhala spans
- * to FM glyphs while keeping English words/numbers in Inter!
- */
-export const SmartText: React.FC<{
+export const HighlightText: React.FC<{
   text?: string;
-  font: ResolvedFont;
   highlight?: string;
   hlBg?: string;
   hlFg?: string;
-}> = ({ text = "", font, highlight, hlBg = "#D4FF00", hlFg = "#111317" }) => {
-  const renderPiece = (piece: string, keyPrefix: string) => {
-    if (!font.isFmLegacy) return piece;
-    return splitMixedSinhalaRuns(piece).map((run, idx) =>
-      run.isSinhala ? (
-        <span key={`${keyPrefix}_${idx}`} style={{ fontFamily: font.family }}>
-          {unicodeSinhalaToFm(run.text)}
-        </span>
-      ) : (
-        <span key={`${keyPrefix}_${idx}`} style={{ fontFamily: font.latinFamily }}>
-          {run.text}
-        </span>
-      )
-    );
-  };
-
-  if (highlight && text.includes(highlight)) {
-    const parts = text.split(highlight);
-    return (
-      <>
-        {renderPiece(parts[0], "a")}
-        <span style={{ background: hlBg, color: hlFg, padding: "2px 14px", borderRadius: 12, display: "inline-block" }}>
-          {renderPiece(highlight, "h")}
-        </span>
-        {renderPiece(parts.slice(1).join(highlight), "b")}
-      </>
-    );
-  }
-  return <>{renderPiece(text, "t")}</>;
+}> = ({ text = "", highlight, hlBg = "#FDE047", hlFg = "#111317" }) => {
+  if (!highlight || !text.includes(highlight)) return <>{text}</>;
+  const parts = text.split(highlight);
+  return (
+    <>
+      {parts[0]}
+      <span style={{ background: hlBg, color: hlFg, padding: "2px 14px", borderRadius: 10, display: "inline-block" }}>
+        {highlight}
+      </span>
+      {parts.slice(1).join(highlight)}
+    </>
+  );
 };

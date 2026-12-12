@@ -3,185 +3,182 @@
   "acts": [
     {
       "mood": "hook",
-      "display": "හිතාගන්න පුළුවන්ද? 2006 නත්තල් පහුවදා රෑ, ආසියාවේ බැංකු, ෂෙයාර් මාකට්, ඉන්ටර්නෙට් ඔක්කොම එකපාර මැරිලා ගියා! මිනිස්සු හිතුවේ සැටලයිට් එකක් කඩන් වැටුණා කියලා. ඒත් ඇත්ත කතාව ඊට වඩා භයානකයි!",
-      "spoken": "හිතාගන්න පුළුවන්ද? දෙදහස් හයේ නත්තල් පහුවදා රෑ, ආසියාවේ බැංකු, ෂෙයාර් මාකට්, ඉන්ටර්නෙට් ඔක්කොම එකපාර මැරිලා ගියා! මිනිස්සු හිතුවේ සැටලයිට් එකක් කඩන් වැටුණා කියලා. ඒත් ඇත්ත කතාව ඊට වඩා භයානකයි!"
+      "display": "හිතාගන්න පුළුවන්ද? 2006 නත්තල් පහුවදා රෑ, ආසියාවේ බැංකු, ෂෙයාර් මාකට්, ඉන්ටර්නෙට් ඔක්කොම එකපාර නැවතුණා!",
+      "spoken": "හිතාගන්න පුළුවන්ද? දෙදහස් හයේ නත්තල් පහුවදා රෑ, ආසියාවේ බැංකු, ෂෙයාර් මාකට්, ඉන්ටර්නෙට් ඔක්කොම එකපාර නැවතුණා!"
+    },
+    {
+      "mood": "hook",
+      "display": "මිනිස්සු හිතුවේ සැටලයිට් එකක් කඩන් වැටුණා කියලා. ඒත් ඇත්ත හේතුව ඊට වඩා භයානකයි!",
+      "spoken": "මිනිස්සු හිතුවේ සැටලයිට් එකක් කඩන් වැටුණා කියලා. ඒත් ඇත්ත හේතුව ඊට වඩා භයානකයි!"
     },
     {
       "mood": "story",
-      "display": "තායිවානය අසල මුහුදු පතුලේ මීටර් 4,000ක් යට, මැග්නිටියුඩ් 7ක භූමිකම්පාවක් ඇවිත් මුහුද යට නායයෑමකින් ප්‍රධාන fiber cables 8ක් එකපාර කැපිලා ගියා! ලෝක ඉන්ටර්නෙට් වලින් 98%ක්ම යන්නේ සැටලයිට් වලින් නෙවෙයි, මුහුදු පතුලේ වීදුරු කේබල් වලින්. ඒවා හදන්න විශේෂ නැව් 11කට කුණාටු මැද්දේ සති 7ක් සටන් කරන්න වුණා!",
-      "spoken": "තායිවානය අසල මුහුදු පතුලේ මීටර් හාරදාහක් යට, මැග්නිටියුඩ් හතක භූමිකම්පාවක් ඇවිත් මුහුද යට නායයෑමකින් ප්‍රධාන ෆයිබර් කේබල්ස් අටක් එකපාර කැපිලා ගියා! ලෝක ඉන්ටර්නෙට් වලින් සියයට අනූ අටක්ම යන්නේ සැටලයිට් වලින් නෙවෙයි, මුහුදු පතුලේ වීදුරු කේබල් වලින්. ඒවා හදන්න විශේෂ නැව් එකොළහකට කුණාටු මැද්දේ සති හතක් සටන් කරන්න වුණා!"
+      "display": "තායිවානය අසල මුහුදු පතුලේ මීටර් 4,000ක් යට, මැග්නිටියුඩ් 7ක භූමිකම්පාවකින් ප්‍රධාන fiber cables 8ක් එකපාර කැපිලා ගියා!",
+      "spoken": "තායිවානය අසල මුහුදු පතුලේ මීටර් හාරදාහක් යට, මැග්නිටියුඩ් හතක භූමිකම්පාවකින් ප්‍රධාන ෆයිබර් කේබල්ස් අටක් එකපාර කැපිලා ගියා!"
+    },
+    {
+      "mood": "story",
+      "display": "ලෝක ඉන්ටර්නෙට් වලින් 98%ක්ම යන්නේ මුහුදු පතුලේ වීදුරු කේබල් වලින්. ඒවා හදන්න විශේෂ නැව් 11කට කුණාටු මැද්දේ සති 7ක් සටන් කරන්න වුණා!",
+      "spoken": "ලෝක ඉන්ටර්නෙට් වලින් සියයට අනූ අටක්ම යන්නේ මුහුදු පතුලේ වීදුරු කේබල් වලින්. ඒවා හදන්න විශේෂ නැව් එකොළහකට කුණාටු මැද්දේ සති හතක් සටන් කරන්න වුණා!"
     },
     {
       "mood": "cta",
-      "display": "ඒ කඩාවැටීමෙන් පස්සේ හැදුණු අධිවේගී කේබල් ජාලය නිසාම, අද ලංකාවේ ඉඳන් ඩොලර් වලින් remote jobs කරන්න පුළුවන්! Fake WhatsApp deposit scams වලට අහුවෙන්නේ නැතුව ඇත්ත remote jobs, gigs සහ bounties ගන්නයි අපි GIGNILO හැදුවේ. Bio link එකෙන් අපේ Sri Lanka සහ Remote Telegram channels වලට join වෙලා, free Scam Check ගන්න @GigniloBot start කරන්න!",
-      "spoken": "ඒ කඩාවැටීමෙන් පස්සේ හැදුණු අධිවේගී කේබල් ජාලය නිසාම, අද ලංකාවේ ඉඳන් ඩොලර් වලින් රිමෝට් ජොබ්ස් කරන්න පුළුවන්! ෆේක් වට්ස්ඇප් ඩිපොසිට් ස්කෑම්ස් වලට අහුවෙන්නේ නැතුව ඇත්ත රිමෝට් ජොබ්ස්, ගිග්ස් සහ බවුන්ටීස් ගන්නයි අපි GIGNILO හැදුවේ. බයෝ ලින්ක් එකෙන් අපේ ශ්‍රී ලංකා සහ රිමෝට් ටෙලිග්‍රෑම් චැනල්ස් වලට ජොයින් වෙලා, ෆ්‍රී ස්කෑම් චෙක් ගන්න @GigniloBot ස්ටාට් කරන්න!"
+      "display": "ඒ කඩාවැටීමෙන් පස්සේ හැදුණු අධිවේගී කේබල් ජාලය නිසාම, අද ලංකාවේ ඉඳන් ඩොලර් වලින් remote jobs කරන්න පුළුවන්. හැබැයි fake deposit scams වලට අහුවෙන්න එපා!",
+      "spoken": "ඒ කඩාවැටීමෙන් පස්සේ හැදුණු අධිවේගී කේබල් ජාලය නිසාම, අද ලංකාවේ ඉඳන් ඩොලර් වලින් රිමෝට් ජොබ්ස් කරන්න පුළුවන්. හැබැයි ෆේක් ඩිපොසිට් ස්කෑම්ස් වලට අහුවෙන්න එපා!"
+    },
+    {
+      "mood": "cta",
+      "display": "ඇත්ත remote jobs, gigs සහ bounties නොමිලේ ගන්නයි අපි GIGNILO හැදුවේ. Bio link එකෙන් අපේ Sri Lanka සහ Remote Telegram channels වලට join වෙලා @GigniloBot start කරන්න!",
+      "spoken": "ඇත්ත රිමෝට් ජොබ්ස්, ගිග්ස් සහ බවුන්ටීස් නොමිලේ ගන්නයි අපි GIGNILO හැදුවේ. බයෝ ලින්ක් එකෙන් අපේ ශ්‍රී ලංකා සහ රිමෝට් ටෙලිග්‍රෑම් චැනල්ස් වලට ජොයින් වෙලා @GigniloBot ස්ටාට් කරන්න!"
     }
   ],
   "scenes": [
     {
       "id": "s01",
       "act": 0,
-      "weight": 1.1,
-      "type": "ae-cursor-select",
+      "weight": 1.0,
+      "type": "mm-hero-frame",
+      "mode": "light",
       "font_mood": "impact",
       "transition": "hard-cut",
       "sfx": "boom",
       "kicker": "DEC 26 • 2006",
       "headline": "ආසියාවම එකපාර Offline ගිය රෑ!",
       "highlight": "Offline",
-      "subtext": "REAL HISTORY"
+      "media_query": "stock market trading board",
+      "media_kind": "video",
+      "frame_badge": "ASIA BLACKOUT",
+      "subtext": "බැංකු, මාකට්, ඉන්ටර්නෙට් ඔක්කොම එකපාර නැවතුණා."
     },
     {
       "id": "s02",
-      "act": 0,
-      "weight": 1.1,
-      "type": "ae-caution-3d",
+      "act": 1,
+      "weight": 1.0,
+      "type": "mm-2d-art-feature",
+      "mode": "dark",
       "font_mood": "impact",
       "transition": "whip-left",
       "sfx": "pop",
-      "kicker": "ASIA BLACKOUT",
-      "headline": "බැංකු, මාකට්, ඉන්ටර්නෙට් නැවතුණා!",
-      "subtext": "මිලියන ගාණක් එකපාර Offline"
+      "art_id": "satellite_vs_ocean",
+      "kicker": "MYTH VS REALITY",
+      "headline": "මිනිස්සු හිතුවේ සැටලයිට් කියලා!",
+      "highlight": "සැටලයිට්",
+      "stat_value": "98%",
+      "subtext": "ඇත්ත ඉන්ටර්නෙට් තියෙන්නේ අහසේ නෙවෙයි, මුහුද පතුලේ!"
     },
     {
       "id": "s03",
-      "act": 0,
-      "weight": 1.0,
-      "type": "ae-kinetic-flip",
+      "act": 2,
+      "weight": 1.1,
+      "type": "mm-2d-art-feature",
       "mode": "light",
-      "font_mood": "editorial",
-      "transition": "flash-cut",
-      "sfx": "whoosh",
-      "kicker": "EVERYONE BLAMED",
-      "headline": "සැටලයිට් නෙවෙයි!",
-      "highlight": "WRONG GUESS"
+      "font_mood": "impact",
+      "transition": "whip-up",
+      "sfx": "boom",
+      "art_id": "subsea_cable",
+      "kicker": "HENGCHUN QUAKE • 7.0M",
+      "headline": "මුහුද යට භූමිකම්පාවකින් Cables 8ක් කැපුණා!",
+      "highlight": "Cables 8ක්",
+      "stat_value": "4,000m",
+      "subtext": "තායිවානය අසල මීටර් 4,000ක් යට නායයෑමක්"
     },
     {
       "id": "s04",
-      "act": 0,
+      "act": 2,
       "weight": 0.9,
-      "type": "ae-black-rings",
-      "font_mood": "impact",
-      "transition": "zoom-punch",
-      "sfx": "boom",
-      "kicker": "THE TRUTH",
-      "headline": "ඊට වඩා භයානකයි!",
-      "highlight": "LOOK UNDERWATER"
+      "type": "mm-editorial-cutout",
+      "mode": "light",
+      "font_mood": "editorial",
+      "transition": "diagonal-wipe",
+      "sfx": "click",
+      "kicker": "VERIFIED ARCHIVE",
+      "headline": "ප්‍රධාන Undersea Fiber Cables 8ක් එකපාර කැපිලා ගියා.",
+      "highlight": "Cables 8ක්",
+      "media_query": "submarine communications cable cross section",
+      "media_kind": "wiki",
+      "source_credit": "Wikimedia Commons • Hengchun Earthquakes"
     },
     {
       "id": "s05",
-      "act": 1,
-      "weight": 1.3,
-      "type": "ae-ocean-cross-section",
-      "mode": "alert",
+      "act": 3,
+      "weight": 1.0,
+      "type": "mm-stat-card",
+      "mode": "dark",
       "font_mood": "impact",
-      "transition": "whip-up",
-      "sfx": "boom",
-      "kicker": "HENGCHUN QUAKE • 7.0M",
-      "headline": "මුහුදු පතුලේ භූමිකම්පාවක්!",
-      "stat_value": "4,000m"
+      "transition": "whip-left",
+      "sfx": "pop",
+      "kicker": "GLOBAL TRAFFIC",
+      "media_query": "cargo ship stormy ocean waves",
+      "media_kind": "video",
+      "stat_value": "98%+",
+      "stat_label": "මුහුදු පතුලේ කේබල් වලින්",
+      "bars": [
+        {
+          "label": "Undersea Fiber Cables",
+          "value": 98,
+          "display": "98%+",
+          "highlight": true
+        },
+        {
+          "label": "Satellites",
+          "value": 2,
+          "display": "<2%"
+        }
+      ]
     },
     {
       "id": "s06",
-      "act": 1,
-      "weight": 1.1,
-      "type": "ae-red-circle-wall",
-      "font_mood": "brush",
-      "transition": "diagonal-wipe",
-      "sfx": "pop",
-      "kicker": "INSTANT SEVERANCE",
-      "headline": "ප්‍රධාන Fiber Cables කැපුණා",
-      "highlight": "Cables 8ක් එකපාර!",
-      "subtext": "තායිවානය අසල මුහුදු නායයෑමකින්"
-    },
-    {
-      "id": "s07",
-      "act": 1,
-      "weight": 1.2,
-      "type": "ae-retro-tv",
-      "font_mood": "editorial",
-      "transition": "whip-left",
-      "sfx": "click",
-      "kicker": "GLOBAL INTERNET TRAFFIC",
-      "headline": "දත්ත යන්නේ මුහුද යටින්!",
-      "stat_value": "98%",
-      "stat_label": "Undersea Glass Fiber Cables"
-    },
-    {
-      "id": "s08",
-      "act": 1,
-      "weight": 1.2,
-      "type": "ae-ripped-editorial",
+      "act": 3,
+      "weight": 1.0,
+      "type": "mm-hero-frame",
+      "mode": "light",
       "font_mood": "editorial",
       "transition": "whip-up",
       "sfx": "whoosh",
-      "kicker": "VERIFIED ARCHIVE",
-      "headline": "සැටලයිට් වලින් යන්නේ 2%කටත් අඩු ප්‍රමාණයක්.",
-      "highlight": "2%කටත් අඩු",
-      "source_credit": "Wikipedia • Hengchun Earthquakes"
+      "kicker": "RESCUE MISSION",
+      "headline": "විශේෂ Repair Ships 11ක් සති 7ක් සටන් කළා!",
+      "highlight": "Ships 11ක්",
+      "media_query": "cable laying ship sea",
+      "media_kind": "wiki",
+      "frame_badge": "7 WEEKS AT SEA",
+      "subtext": "දරුණු කුණාටු මැද්දේ කැඩුණු කේබල් ටික නැවත පෑස්සුවා."
     },
     {
-      "id": "s09",
-      "act": 1,
-      "weight": 1.2,
-      "type": "ae-ocean-cross-section",
+      "id": "s07",
+      "act": 4,
+      "weight": 1.0,
+      "type": "mm-2d-art-feature",
       "mode": "dark",
       "font_mood": "impact",
       "transition": "flash-cut",
       "sfx": "boom",
-      "kicker": "RESCUE MISSION",
-      "headline": "විශේෂ Repair Ships 11ක් කුණාටු මැද්දේ!",
-      "stat_value": "7 WKS"
+      "art_id": "global_fiber_map",
+      "kicker": "THE FIBER UPGRADE",
+      "headline": "අද කොළඹ ඉඳන් ලෝකෙට Milliseconds වලින්!",
+      "stat_value": "USD",
+      "subtext": "ලංකාවේ කාමරේ ඉඳන්ම ලෝකේ teams වලට remote වැඩ"
     },
     {
-      "id": "s10",
-      "act": 1,
+      "id": "s08",
+      "act": 4,
       "weight": 1.0,
-      "type": "ae-purple-mosaic",
-      "mode": "brand",
-      "font_mood": "editorial",
-      "transition": "zoom-punch",
-      "sfx": "pop",
-      "kicker": "THE MASSIVE UPGRADE",
-      "headline": "ලංකාවයි ආසියාවයි කෙළින්ම ලෝකෙට!",
-      "highlight": "HIGH-SPEED MESH"
-    },
-    {
-      "id": "s11",
-      "act": 2,
-      "weight": 1.0,
-      "type": "ae-neon-pills",
+      "type": "mm-domain-forensic",
+      "mode": "light",
       "font_mood": "modern",
       "transition": "whip-left",
-      "sfx": "pop",
-      "headline": "ලංකාවේ ඉඳන් USD Remote අවස්ථා!",
-      "pills": [
-        "REMOTE",
-        "FREELANCE",
-        "BOUNTIES",
-        "ZERO FEE"
-      ]
-    },
-    {
-      "id": "s12",
-      "act": 2,
-      "weight": 1.2,
-      "type": "ae-domain-scan",
-      "font_mood": "modern",
-      "transition": "whip-up",
       "sfx": "click",
       "kicker": "SCAM SHIELD",
       "headline": "Fake Deposit Scams අඳුරගන්න",
       "bad_url": "wa-task-bonus.xyz/deposit",
-      "bad_note": "Deposit / Fee ඉල්ලනවා නම් 100% SCAM",
+      "bad_note": "Deposit හෝ registration fee ඉල්ලනවා නම් 100% SCAM",
       "good_url": "company.com/careers",
-      "good_note": "ඇත්ත ආයතන කවදාවත් සල්ලි ගන්නේ නෑ"
+      "good_note": "ඇත්ත ආයතන කවදාවත් apply කරන්න සල්ලි ගන්නේ නෑ"
     },
     {
-      "id": "s13",
-      "act": 2,
-      "weight": 1.1,
-      "type": "ae-phone-3d",
+      "id": "s09",
+      "act": 5,
+      "weight": 0.9,
+      "type": "mm-phone-telegram",
       "mode": "light",
       "font_mood": "modern",
       "transition": "zoom-punch",
@@ -193,42 +190,16 @@
       "bubble_text": "100% Free Telegram Network!"
     },
     {
-      "id": "s14",
-      "act": 2,
+      "id": "s10",
+      "act": 5,
       "weight": 1.1,
-      "type": "ae-polaroid-wire",
-      "font_mood": "editorial",
-      "transition": "whip-left",
-      "sfx": "whoosh",
-      "headline": "GIGNILO එකෙන් ලැබෙන 3",
-      "polaroids": [
-        {
-          "num": "01",
-          "title": "Screened Jobs",
-          "sub": "Fake offers අයින් කරලා"
-        },
-        {
-          "num": "02",
-          "title": "Telegram Channels",
-          "sub": "SL • Remote • Gigs"
-        },
-        {
-          "num": "03",
-          "title": "Free Scam Check",
-          "sub": "@GigniloBot එකෙන්"
-        }
-      ]
-    },
-    {
-      "id": "s15",
-      "act": 2,
-      "weight": 1.3,
-      "type": "ae-channels-hub",
+      "type": "mm-channels-hub",
+      "mode": "dark",
       "font_mood": "modern",
       "transition": "whip-up",
       "sfx": "click",
       "kicker": "ALL LINKS IN BIO",
-      "headline": "Channels + Bot දෙකටම Join වෙන්න:",
+      "headline": "Telegram Channels + Bot දෙකටම Join වෙන්න:",
       "channels": [
         {
           "icon": "lk",
@@ -251,10 +222,11 @@
       ]
     },
     {
-      "id": "s16",
-      "act": 2,
-      "weight": 1.3,
-      "type": "ae-search-cta",
+      "id": "s11",
+      "act": 5,
+      "weight": 1.0,
+      "type": "mm-search-cta",
+      "mode": "dark",
       "font_mood": "impact",
       "transition": "zoom-punch",
       "sfx": "boom",
