@@ -1,0 +1,23 @@
+name: keepalive
+
+on:
+  schedule:
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Weekly heartbeat commit (prevents 60-day schedule disable)
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .heartbeat
+          git config user.name "gignilo-bot"
+          git config user.email "bot@gignilo.local"
+          git add .heartbeat
+          git commit -m "chore: weekly schedule keepalive" || exit 0
+          git push

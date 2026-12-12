@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+out/
+.venv/
+engine/node_modules/
+engine/public/cache/*
+!engine/public/cache/.gitkeep

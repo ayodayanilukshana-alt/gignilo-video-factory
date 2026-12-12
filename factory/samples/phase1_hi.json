@@ -1,0 +1,60 @@
+{
+  "hook": "98% Global Internet Samundar Ke Neeche Se Chalta Hai",
+  "footer": "Pay & eligibility vary • Never pay to apply",
+  "display_script": "Zyadatar log sochte hain internet satellite se aata hai. Asal mein 98 percent global data samundar ke chaar hazaar meter neeche fiber cables se travel karta hai. Isi wajah se aaj India mein baith kar worldwide remote roles par apply karna bilkul practical hai. GIGNILO roz scam-screened remote jobs aur bounties Telegram par bhejta hai. Yaad rakho, kabhi bhi job ke liye registration fee mat dena. Bio link se @GigniloBot free start karo.",
+  "spoken_script": "ज़्यादातर लोग सोचते हैं इंटरनेट सैटेलाइट से आता है। असल में 98 प्रतिशत ग्लोबल डेटा समुद्र के चार हज़ार मीटर नीचे फाइबर केबल्स से ट्रैवल करता है। इसी वजह से आज इंडिया में बैठकर वर्ल्डवाइड रिमोट रोल्स पर अप्लाई करना बिल्कुल प्रैक्टिकल है। GIGNILO रोज़ स्कैम स्क्रीन्ड रिमोट जॉब्स और बाउंटीज़ टेलीग्राम पर भेजता है। याद रखो, कभी भी जॉब के लिए रजिस्ट्रेशन फीस मत देना। बायो लिंक से @GigniloBot फ्री स्टार्ट करो।",
+  "scenes": [
+    {
+      "id": "s1",
+      "type": "hook-type",
+      "mode": "light",
+      "duration_s": 4.2,
+      "kicker": "REAL INFRASTRUCTURE",
+      "headline": "98% Internet Samundar Ke Neeche Se Chalta Hai",
+      "highlight": "98%"
+    },
+    {
+      "id": "s2",
+      "type": "stat-hero",
+      "mode": "dark",
+      "duration_s": 5.5,
+      "kicker": "SUBSEA FIBER",
+      "stat_value": "4,000m",
+      "stat_label": "Samundar Ki Gehraai Mein",
+      "subtext": "India se global teams tak millisecond speed."
+    },
+    {
+      "id": "s3",
+      "type": "telegram-card",
+      "mode": "dark",
+      "duration_s": 6.5,
+      "kicker": "INDIA OK • WFH",
+      "job_title": "Remote Support, Tech & Bounties",
+      "company": "Global Screened Teams",
+      "pay": "USD / INR",
+      "subtext": "Fresher aur skilled dono ke liye daily openings"
+    },
+    {
+      "id": "s4",
+      "type": "checklist",
+      "mode": "light",
+      "duration_s": 5.5,
+      "kicker": "SCAM SHIELD",
+      "headline": "Apply Se Pehle 3 Check",
+      "items": [
+        "Kabhi registration ya training fee mat bhejo",
+        "Company ka official domain check karo",
+        "@GigniloBot par free Scam Check use karo"
+      ]
+    },
+    {
+      "id": "s5",
+      "type": "outro-brand",
+      "mode": "dark",
+      "duration_s": 5.0,
+      "headline": "Asli Remote Openings. Zero Fee.",
+      "subtext": "Bio link se 20 sec mein free feed set karo",
+      "handle": "@GigniloBot"
+    }
+  ]
+}

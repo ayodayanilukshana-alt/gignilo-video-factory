@@ -1,0 +1,60 @@
+{
+  "hook": "ලෝක ඉන්ටර්නෙට් එකෙන් 98%ක්ම යන්නේ මුහුද යටින්",
+  "footer": "Pay & eligibility vary • Never pay to apply",
+  "display_script": "ගොඩක් අය හිතන්නේ ඉන්ටර්නෙට් එන්නේ සැටලයිට් වලින් කියලා. ඒත් ඇත්තටම ලෝකේ දත්ත වලින් සියයට 98කට වඩා යන්නේ මුහුදු පතුලේ මීටර් හාරදාහක් යටින් ඇදපු fiber cables වලින්. ඒ නිසාම අද ලංකාවේ ඉඳන්ම ලෝකේ ඕනෑම තැනක remote jobs වලට apply කරන්න පුළුවන්. GIGNILO එකේ දිනපතා scam-screen කරපු remote jobs නොමිලේ එනවා. කිසිම job එකකට deposit ගෙවන්න එපා. Bio link එකෙන් @GigniloBot දැන්ම start කරන්න.",
+  "spoken_script": "ගොඩක් අය හිතන්නේ ඉන්ටර්නෙට් එන්නේ සැටලයිට් වලින් කියලා. ඒත් ඇත්තටම ලෝකේ දත්ත වලින් සියයට අනූ අටකට වඩා යන්නේ මුහුදු පතුලේ මීටර් හාරදාහක් යටින් ඇදපු ෆයිබර් කේබල්ස් වලින්. ඒ නිසාම අද ලංකාවේ ඉඳන්ම ලෝකේ ඕනෑම තැනක remote jobs වලට ඇප්ලයි කරන්න පුළුවන්. GIGNILO එකේ දිනපතා scam screen කරපු remote jobs නොමිලේ එනවා. කිසිම ජොබ් එකකට ඩිපොසිට් ගෙවන්න එපා. බයෝ ලින්ක් එකෙන් @GigniloBot දැන්ම ස්ටාට් කරන්න.",
+  "scenes": [
+    {
+      "id": "s1",
+      "type": "hook-type",
+      "mode": "light",
+      "duration_s": 4.2,
+      "kicker": "REAL TECH FACT",
+      "headline": "ඉන්ටර්නෙට් එකෙන් 98%ක්ම යන්නේ මුහුද යටින්",
+      "highlight": "98%ක්ම"
+    },
+    {
+      "id": "s2",
+      "type": "stat-hero",
+      "mode": "dark",
+      "duration_s": 5.5,
+      "kicker": "SUBSEA CABLES",
+      "stat_value": "4,000m",
+      "stat_label": "මුහුදු පතුලේ Fiber Cables",
+      "subtext": "ලංකාව සහ ලෝකය millisecond ගාණකින් සම්බන්ධයි."
+    },
+    {
+      "id": "s3",
+      "type": "telegram-card",
+      "mode": "dark",
+      "duration_s": 6.5,
+      "kicker": "SRI LANKA OK",
+      "job_title": "Remote Support & Creative Openings",
+      "company": "Screened Global Employers",
+      "pay": "USD Remote",
+      "subtext": "ලංකාවේ ඉඳන්ම apply කරන්න පුළුවන් roles"
+    },
+    {
+      "id": "s4",
+      "type": "checklist",
+      "mode": "light",
+      "duration_s": 5.5,
+      "kicker": "SAFETY CHECK",
+      "headline": "Scam වලට අහුවෙන්න එපා",
+      "items": [
+        "Registration fee හෝ deposit කවදාවත් ගෙවන්න එපා",
+        "Official company website එක check කරන්න",
+        "@GigniloBot එකේ නොමිලේ Scam Check කරගන්න"
+      ]
+    },
+    {
+      "id": "s5",
+      "type": "outro-brand",
+      "mode": "dark",
+      "duration_s": 5.0,
+      "headline": "Scam-Screened Remote Jobs නොමිලේ",
+      "subtext": "Bio Link එකෙන් තත්පර 20න් start කරන්න",
+      "handle": "@GigniloBot"
+    }
+  ]
+}

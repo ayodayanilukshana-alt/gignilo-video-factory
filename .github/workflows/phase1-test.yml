@@ -1,0 +1,92 @@
+name: phase1-test
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Test step to run"
+        required: true
+        default: "init_db"
+        type: choice
+        options:
+          - init_db
+          - pron_lab
+          - smoke_render
+      lang:
+        description: "Language for smoke_render"
+        required: true
+        default: "en"
+        type: choice
+        options:
+          - en
+          - si
+          - hi
+      fps:
+        description: "Frame rate (30 = fast test, 60 = broadcast)"
+        required: true
+        default: "30"
+        type: choice
+        options:
+          - "30"
+          - "60"
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TURSO_URL: ${{ secrets.TURSO_URL }}
+      TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+      RELAY_BASE_URL: ${{ secrets.RELAY_BASE_URL }}
+      RELAY_API_KEY: ${{ secrets.RELAY_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
+      MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - uses: actions/setup-node@v4
+        if: inputs.mode == 'smoke_render'
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: "engine/package-lock.json"
+
+      - name: Install Python dependencies & FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install -r requirements.txt
+
+      - name: Install Remotion & Chromium libs (smoke_render only)
+        if: inputs.mode == 'smoke_render'
+        run: |
+          sudo apt-get install -y --no-install-recommends libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          cd engine && npm install
+
+      - name: Run Phase 1 CLI
+        run: |
+          if [ "${{ inputs.mode }}" = "init_db" ]; then
+            python -m factory.cli init-db
+          elif [ "${{ inputs.mode }}" = "pron_lab" ]; then
+            python -m factory.cli pron-lab
+          else
+            python -m factory.cli smoke-render --lang "${{ inputs.lang }}" --fps "${{ inputs.fps }}"
+          fi
+
+      - name: Upload output artifact (safety backup)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-${{ inputs.mode }}-${{ inputs.lang }}-${{ github.run_id }}
+          path: out/
+          retention-days: 3
+          if-no-files-found: ignore

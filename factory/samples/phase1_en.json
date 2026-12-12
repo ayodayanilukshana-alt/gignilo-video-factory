@@ -1,0 +1,71 @@
+{
+  "hook": "99% of Global Internet Runs Under The Ocean",
+  "footer": "Pay & eligibility vary • Never pay to apply",
+  "display_script": "Almost everyone thinks global internet travels through satellites. In reality, over 98 percent of international data moves through fiber-optic cables resting four thousand meters under the ocean. Because those undersea cables connect Asia directly to global hubs in milliseconds, companies worldwide now hire remote talent without borders. Right now on GIGNILO, screened remote roles open worldwide include Customer Support and Motion Design. Remember: never pay a registration fee to apply. Tap the link in bio for @GigniloBot and get your free daily matched feed.",
+  "spoken_script": "Almost everyone thinks global internet travels through satellites. In reality, over 98 percent of international data moves through fiber-optic cables resting four thousand meters under the ocean. Because those undersea cables connect Asia directly to global hubs in milliseconds, companies worldwide now hire remote talent without borders. Right now on GIGNILO, screened remote roles open worldwide include Customer Support and Motion Design. Remember: never pay a registration fee to apply. Tap the link in bio for @GigniloBot and get your free daily matched feed.",
+  "scenes": [
+    {
+      "id": "s1",
+      "type": "hook-type",
+      "mode": "light",
+      "duration_s": 4.2,
+      "kicker": "INFRASTRUCTURE FACT",
+      "headline": "98% of Global Internet Runs Under The Ocean",
+      "highlight": "98%"
+    },
+    {
+      "id": "s2",
+      "type": "stat-hero",
+      "mode": "dark",
+      "duration_s": 5.5,
+      "kicker": "SUBMARINE FIBER OPTICS",
+      "stat_value": "4,000m",
+      "stat_label": "Beneath The Ocean Surface",
+      "subtext": "Connecting Asia, Europe, and the US in milliseconds."
+    },
+    {
+      "id": "s3",
+      "type": "comparison-split",
+      "mode": "light",
+      "duration_s": 5.8,
+      "kicker": "HOW WORK CHANGED",
+      "top_label": "OLD GEOGRAPHY",
+      "top_text": "Local offices & strict borders",
+      "bottom_label": "FIBER-CONNECTED WORLD",
+      "bottom_text": "Remote USD contracts from anywhere"
+    },
+    {
+      "id": "s4",
+      "type": "telegram-card",
+      "mode": "dark",
+      "duration_s": 6.5,
+      "kicker": "SCREENED OPENING",
+      "job_title": "Remote Customer Support & Design Roles",
+      "company": "Global Remote Teams",
+      "pay": "USD Remote",
+      "subtext": "Open to Sri Lanka, India & Worldwide"
+    },
+    {
+      "id": "s5",
+      "type": "checklist",
+      "mode": "light",
+      "duration_s": 5.5,
+      "kicker": "BEFORE YOU APPLY",
+      "headline": "Zero Fee Rule",
+      "items": [
+        "Check the official company domain",
+        "Never pay training or registration fees",
+        "Use free Scam Check inside @GigniloBot"
+      ]
+    },
+    {
+      "id": "s6",
+      "type": "outro-brand",
+      "mode": "dark",
+      "duration_s": 5.0,
+      "headline": "Real Remote Roles. Scam-Screened.",
+      "subtext": "Free personal feed in 20 seconds",
+      "handle": "@GigniloBot"
+    }
+  ]
+}
