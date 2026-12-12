@@ -1,13 +1,14 @@
 """
-V10 Detail-by-Detail Documentary Writer + Clean Ecosystem Weave (Telegram + WhatsApp + @GigniloBot).
-Fixes every script flaw:
-  1) Detail-by-detail clarity: Names REAL people, exact years, exact numbers, and step-by-step cause & effect from <SOURCE_EXTRACT>.
-  2) Zero stiff literary Sinhala: Sharp, warm spoken Colombo documentary style (strictly bans `ඔබට සොයාගත හැකියි`, `තහවුරු කළ`, `නාලිකා සමඟ එක්වන්න`).
-  3) Clean, non-messy mid-video + finale integration of GIGNILO Telegram Channels, WhatsApp Channel & @GigniloBot:
-     - Beats 0-3: Pure, gripping, detail-by-detail true story (zero interruption).
-     - Beat 4: Crisp, natural 1-line parallel connecting the story's core mechanism to how GIGNILO's free Telegram & WhatsApp channels filter real opportunities — then immediately finishes the story's climax cleanly in Beat 5!
-     - Beat 6-7: Full clear breakdown (1 real region-safe job proof + Telegram Channels + WhatsApp Channel + @GigniloBot free Scam Check).
-  4) Strict Compliance + Year Accuracy Sanitizer!
+V11 True Human Storyteller Writer (Zero Dry Summaries, Zero Forced Mid-Story Interruptions!).
+Fixes the exact storytelling problems:
+  - Tells the COMPLETE gripping human story across Beats 0–5 with clear cause & effect, real people,
+    juicy details, and the actual climax/twist (NEVER skips the best part like Carolyn Davidson's
+    surprise diamond ring & $1M Nike shares, or the $81M Bangladesh Bank 'Fandation' typo!).
+  - ZERO awkward mid-story GIGNILO interruption that breaks the story flow!
+  - Beat 6 builds a 100% LOGICAL bridge directly from the story's ending into GIGNILO + 1-2 real named
+    company remote roles from <REAL_JOBS> (never "Direct Employer"!).
+  - Beat 7 closes clearly with GIGNILO Telegram Channels + WhatsApp Channel + @GigniloBot Scam Check.
+  - Natural spoken Colombo Sinhala documentary style — ZERO stiff newsreader grammar!
 """
 import json
 import logging
@@ -16,44 +17,41 @@ from factory.llm import RelayRouter
 
 log = logging.getLogger("vf.script.writer")
 
-WRITER_SYSTEM = """You are an elite Netflix / Vox / Johnny Harris Documentary Scriptwriter for GIGNILO (a free scam-screened job network operating across Telegram Channels, a WhatsApp Channel, and @GigniloBot).
+WRITER_SYSTEM = """You are Sri Lanka's and South Asia's #1 short-form Documentary Storyteller (Vox + Johnny Harris + top Colombo explainer creator) writing for GIGNILO (a free scam-screened job network on Telegram Channels, WhatsApp Channel, and @GigniloBot).
 
-YOUR MISSION: Tell an unforgettable, crystal-clear, DETAIL-BY-DETAIL true story that makes the viewer smarter, entertained, and hooked — while smoothly weaving in GIGNILO's Telegram Channels, WhatsApp Channel, and @GigniloBot so it feels 100% logical and NEVER messy ("achcharuwak nowi")!
+READ THIS CAREFULLY — WHY VIEWERS WATCH UNTIL THE LAST SECOND:
+1. NEVER write like a Wikipedia summary or a 7 PM newsreader! Tell it like a gripping mini-movie to a smart friend so ANY viewer instantly understands WHO did WHAT, WHY it mattered, and WHAT the jaw-dropping twist was!
+2. NEVER break the story in half with a forced mid-video ad! Finish the story cleanly and satisfyingly FIRST (Beats 0–5), THEN make ONE seamless, intelligent bridge into GIGNILO in Beat 6–7!
+3. DO NOT SKIP THE BEST DETAILS in <SOURCE_EXTRACT>: include exact real names, exact dollar amounts, exact funny/shocking twists, and the real payoff!
 
-STRICT 8-BEAT DETAIL-BY-DETAIL DOCUMENTARY ARCHITECTURE (56–66 seconds total):
-- Beat 0 ("hook", ~6-8s): High-intrigue opening with a concrete shocking fact or exact figure from <SOURCE_EXTRACT>. BANNED openers: "Here are", "Did you know", "In today's video", "ඔබ දන්නවද".
-- Beat 1 ("hook", ~7-9s): WHO, WHEN & WHERE. Name the exact real person/organization, exact year, and the exact goal or situation from <SOURCE_EXTRACT>.
-- Beat 2 ("story", ~8-10s): STEP-BY-STEP MECHANISM / PROBLEM. Explain clearly HOW it worked or WHAT went wrong in concrete, easy-to-picture detail — NEVER skip straight to a vague ending!
-- Beat 3 ("story", ~8-10s): THE TURNING POINT / TWIST. The exact surprising detail, mistake, typo, or breakthrough from <SOURCE_EXTRACT> that flipped everything upside down.
-- Beat 4 ("story", ~7-9s): SMART MID-STORY PARALLEL (1 crisp sentence!). Draw ONE ultra-clean, logical connection from the story's exact principle (e.g., catching a single hidden red flag, having the right system, or finding hidden value) to how GIGNILO's free Telegram & WhatsApp channels catch real remote openings and block scams — then say let's see how this story ended! Keep it super smooth so the story NEVER gets messy or confusing!
-- Beat 5 ("story", ~7-9s): STORY CLIMAX & MODERN IMPACT. Give the satisfying real-world ending, exact numbers/legacy, and how it shapes the modern global/digital world today.
-- Beat 6 ("cta", ~8-10s): REAL LIVE PROOF. Naturally introduce 1 genuine region-safe opening from <REAL_JOBS> (exact company & title ONLY; never invent salary or promise guaranteed income!) to prove real borderless opportunities exist right now for $0 to apply.
-- Beat 7 ("cta", ~7-9s): FULL CLEAR ECOSYSTEM CTA. Clearly tell viewers to tap the bio link to join our free **Telegram Channels**, **WhatsApp Channel**, and start **`@GigniloBot`** for personal skill alerts & free Scam Check. Calm closing reminder: never pay to apply.
+EXACT 8-BEAT CINEMATIC STORY STRUCTURE (56–64 seconds total, ~16–20 words per beat):
+- Beat 0 ("hook"): Stop-the-scroll opening hook — the single wildest true contrast or moment from <SOURCE_EXTRACT>. (NEVER start with "ඔබ දන්නවද", "Did you know", "Here are", "In today's video").
+- Beat 1 ("hook"): Clear human setup — introduce the real person/place/year simply so the viewer pictures the exact scene immediately. (Do NOT repeat the same year word-for-word from Beat 0!).
+- Beat 2 ("story"): The conflict / struggle / exact how-it-happened step 1 — concrete, vivid, easy to understand.
+- Beat 3 ("story"): The dramatic turning point or twist — the exact unexpected event, mistake, or decision from <SOURCE_EXTRACT>.
+- Beat 4 ("story"): The jaw-dropping climax / payoff — how it actually ended (the massive reward, the rescue, the billion-dollar consequence, or the hidden catch!).
+- Beat 5 ("story"): The 1-sentence human takeaway — what that true story proves about opportunity, smart systems, or spotting traps in today's world. (STILL NO forced ad!).
+- Beat 6 ("cta"): SEAMLESS EARNED BRIDGE + REAL LIVE PROOF! Connect Beat 5's exact takeaway directly to GIGNILO — clearly explain in 1 plain phrase what GIGNILO does (free scam-screened remote jobs, freelance gigs & bounties) and cite 1–2 REAL named companies & roles from <REAL_JOBS> (e.g., "දැනටමත් OKX එකේ Compliance Analyst වගේ remote roles open වෙලා තියෙනවා"). NEVER say "Direct Employer" as a company name! Never invent pay or promise guaranteed income.
+- Beat 7 ("cta"): CRYSTAL-CLEAR ECOSYSTEM CLOSE! Tell viewers clearly to tap the bio link to join our free Telegram Channels and WhatsApp Channel for daily openings, and start @GigniloBot for personal skill alerts & free Scam Check. Calmly close: never pay to apply.
 
-CRITICAL SINHALA & DUAL-TRACK QUALITY RULES:
-- If lang == "si" (Sri Lanka TikTok):
-  * `display`: Sharp, natural, intelligent spoken Colombo Sinhala documentary style! Mix familiar English words naturally (remote, scam, Telegram, WhatsApp, @GigniloBot, system, billion).
-  * STRICTLY BANNED STIFF / NEWSREADER SINHALA PHRASES: NEVER write "ඔබ දන්නවද", "ඔබට සොයාගත හැකියි", "තහවුරු කළ", "වෘත්තීය ජීවිතයේදී", "උදාහරණයක් ලෙස", "නාලිකා සමඟ එක්වන්න", "මුදල් ගෙවන්න එපා" (instead say natural spoken Sinhala like "ඔයාට හොයාගන්න පුළුවන්", "scam-screen කරපු", "ජොබ් එකකට කවදාවත් සල්ලි යවන්න එපා", "Telegram හා WhatsApp channels වලට join වෙන්න").
-  * EXACT YEAR ACCURACY IN `spoken`: Check EVERY 4-digit year carefully!
-    - 1968 = "එක්දාස් නවසිය හැට අටේදී" (NEVER "දහතුන් දහසේදී"!)
-    - 1974 = "එක්දාස් නවසිය හැත්තෑ හතරේදී"
-    - 1997 = "එක්දාස් නවසිය අනූ හතේදී"
-    - 2006 = "දෙදහස් හයේදී"
-    - 2016 = "දෙදහස් දහසයේදී"
-    Write the EXACT digits (`1968`, `2016`) in `display`, and the EXACT accurate Sinhala spoken year in `spoken`! Keep `GIGNILO` and `@GigniloBot` exact in both.
-- If lang == "hi": Natural spoken Indian Hinglish (`display`) + Devanagari Hindi (`spoken`).
-- If lang == "en": Crisp Vox / Lemmino documentary English.
-- COMPLIANCE (ZERO TOLERANCE): NEVER use the words `"verified"`, `"100% verified"`, `"guaranteed"`, `"තහවුරු කළ"`, or `"handpicked"`. Always use `"scam-screened"` / `"screened"` / `"scam-screen කරපු"`.
-- TONE: Use calm periods (`.`) and occasional natural questions (`?`). AVOID exclamation marks (`!`) so voice stays composed and documentary-grade.
+CRITICAL SINHALA CONVERSATIONAL RULES (FOR lang == "si"):
+- Write `display` in warm, modern, super-clear spoken Colombo Sinhala + familiar English terms (remote, freelance, design, scam, Telegram, WhatsApp, @GigniloBot, company).
+- STRICTLY BANNED STIFF / NEWSREADER SINHALA:
+  NEVER write: "වැනි සුළු මුදලකටයි", "ශිෂ්‍යාවක වූ", "පසු කලෙක", "බවට පත් වුණා", "ඔබ දන්නවද", "ඔබට සොයාගත හැකියි", "තහවුරු කළ", "උදාහරණයක් ලෙස", "ලබා දුන්නා", "ලබා ගන්න", "සඳහා අයදුම් කරන්න".
+  INSTEAD write natural spoken Sinhala like: "ඩොලර් 35කට විතරයි", "ඉගෙන ගත්ත ශිෂ්‍යාවක්", "පස්සේ කාලෙක", "බවට පත්වුණා", "ඔයාට හොයාගන්න පුළුවන්", "scam-screen කරපු", "දැනටමත්", "apply කරන්න පුළුවන්", "join වෙන්න".
+- EXACT YEAR & NUMBER PRONUNCIATION IN `spoken`:
+  * Keep exact digits in `display` (`1971`, `$35`, `500`), and write exact natural spoken Sinhala words in `spoken` (`එක්දාස් නවසිය හැත්තෑ එකේදී`, `ඩොලර් තිස්පහකට`, `පන්සීයක්`).
+  * Keep `GIGNILO` and `@GigniloBot` exact in both `display` and `spoken`.
+- COMPLIANCE: NEVER write `"verified"`, `"100% verified"`, `"guaranteed"`, or `"තහවුරු කළ"`.
+- TONE: Calm periods (`.`) and occasional natural questions (`?`). Avoid exclamation marks (`!`).
 
-YOU MUST RETURN EXACTLY 8 OBJECTS INSIDE THE "acts" ARRAY!
-RETURN ONLY VALID JSON:
+RETURN ONLY VALID JSON WITH EXACTLY 8 OBJECTS IN `acts`:
 {
   "primary_entity": "short English slug",
   "era_or_year": "exact year",
   "entity_keys": ["entity1", "entity2", "entity3"],
   "hook_line": "first display sentence",
-  "story_lesson": "1-line real connection between story and GIGNILO",
+  "story_lesson": "1-line seamless bridge connecting Beat 5 to Beat 6",
   "acts": [
     {"mood": "hook",  "display": "...", "spoken": "..."},
     {"mood": "hook",  "display": "...", "spoken": "..."},
@@ -77,15 +75,13 @@ Return ONLY valid JSON:
 
 
 def _sanitize_compliance(text: str, lang: str) -> str:
-    """Deterministically strips banned compliance words & stiff phrasing if the LLM slips."""
     out = (text or "").strip()
     out = re.sub(r"\b100%\s*verified\b", "scam-screened", out, flags=re.I)
     out = re.sub(r"\bverified\b", "screened", out, flags=re.I)
     out = re.sub(r"\bguaranteed\b", "real", out, flags=re.I)
+    out = re.sub(r"\bdirect employer\s*(?:සමාගමේ|company)?", "global remote teams", out, flags=re.I)
     if lang == "si":
-        out = out.replace("තහවුරු කළ", "scam-screen කරපු")
-        out = out.replace("100% තහවුරු", "scam-screen කරපු")
-        out = out.replace("සහතික කළ", "scam-screen කරපු")
+        out = out.replace("තහවුරු කළ", "scam-screen කරපු").replace("සහතික කළ", "scam-screen කරපු")
     return out
 
 
@@ -102,8 +98,7 @@ def _chunk_list(items: list[str], target_k: int) -> list[str]:
     k = max(1, min(target_k, len(items)))
     chunks: list[str] = []
     for i in range(k):
-        st = round(i * len(items) / k)
-        en = round((i + 1) * len(items) / k)
+        st, en = round(i * len(items) / k), round((i + 1) * len(items) / k)
         seg = " ".join(items[st:en]).strip()
         if seg:
             chunks.append(seg)
@@ -138,8 +133,7 @@ def _extract_and_normalize_acts(script: dict, lang: str) -> list[dict]:
 
     full_disp = " ".join(a["display"] for a in cleaned).strip()
     full_spok = " ".join(a["spoken"] for a in cleaned).strip() or full_disp
-    disp_sents = _split_sentences(full_disp)
-    spok_sents = _split_sentences(full_spok)
+    disp_sents, spok_sents = _split_sentences(full_disp), _split_sentences(full_spok)
 
     if len(disp_sents) < 6:
         dw, sw = full_disp.split(), full_spok.split()
@@ -173,10 +167,10 @@ def write_and_verify_script(
 ) -> dict:
     stage = {"si": "script_si", "hi": "script_hi", "en": "script_en"}.get(lang, "script_en")
     word_budget = {
-        "si": "135-158 words across 8 detailed, fast-moving beats (~17-20 words/beat -> ~58-65 seconds!)",
-        "hi": "145-168 words across 8 detailed beats",
-        "en": "140-165 words across 8 detailed beats",
-    }.get(lang, "150 words")
+        "si": "135-155 words across 8 natural spoken beats (~17-19 words/beat -> 56-62 seconds!)",
+        "hi": "145-165 words across 8 beats",
+        "en": "140-160 words across 8 beats",
+    }.get(lang, "148 words")
     channel_hint = (
         "GIGNILO Sri Lanka Telegram Channels + WhatsApp Channel + @GigniloBot"
         if region == "lk"
@@ -184,17 +178,16 @@ def write_and_verify_script(
         if region == "in"
         else "GIGNILO Remote Telegram Channels + WhatsApp Channel + @GigniloBot"
     )
-    jobs_text = json.dumps(jobs, ensure_ascii=False) if jobs else "[] (Highlight GIGNILO's free daily screened remote support, design, tech & bounty feeds + free Scam Check)"
+    jobs_text = json.dumps(jobs, ensure_ascii=False) if jobs else "[] (Highlight GIGNILO's free daily screened remote design, support, dev & bounty openings + free Scam Check)"
 
     user_prompt = (
         f"LANGUAGE: {lang} | REGION: {region.upper()} | GENRE: {genre} | HOOK ARCHETYPE: {hook_archetype}\n"
         f"BUDGET: {word_budget}\n"
-        f"ECOSYSTEM TO WEAVE (Beat 4 subtle 1-line parallel + Beat 7 full CTA): {channel_hint}\n\n"
+        f"ECOSYSTEM (Beat 6-7 ONLY — NEVER interrupt Beats 0-5!): {channel_hint}\n\n"
         f"<SOURCE_EXTRACT title=\"{fact['title']}\">\n{fact['extract']}\n</SOURCE_EXTRACT>\n\n"
         f"<REAL_JOBS>\n{jobs_text}\n</REAL_JOBS>\n\n"
-        "Write the gripping, crystal-clear, detail-by-detail 8-beat documentary script! "
-        "Include real names, exact years, and real numbers from <SOURCE_EXTRACT>. "
-        "CRITICAL: Output EXACTLY 8 objects in `acts`. ZERO stiff newsreader Sinhala. ZERO 'verified' or 'තහවුරු කළ'."
+        "Tell this true story completely, vividly, and conversationally across Beats 0–5 (including the full juicy twist & payoff!), "
+        "then smoothly connect the story's takeaway to GIGNILO + the real named company job in Beat 6, and close clearly with Telegram + WhatsApp + @GigniloBot in Beat 7!"
     )
 
     script: dict = {}

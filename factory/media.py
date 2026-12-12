@@ -75,7 +75,7 @@ def fetch_wikipedia_lead_image(source_url: str, cache_dir: Path) -> tuple[str, s
     return None
 
 
-def _vision_pick_best(router: RelayRouter | None, query: str, thumb_urls: list[str]) -> int:
+def _vision_pick_best(router: RelayRouter | None, query: str, thumb_urls: list[str], story_topic: str = "") -> int:
     if not thumb_urls:
         return 0
     if not router or (not router.api_key and not os.getenv("GEMINI_API_KEY")):
@@ -114,14 +114,14 @@ def _vision_pick_best(router: RelayRouter | None, query: str, thumb_urls: list[s
                     "content": (
                         "You are a strict documentary video editor. Look at the numbered 2x2 grid (#1-#4). "
                         "Pick the ONE image that cleanly, accurately depicts the topic query. "
-                        "STRICTLY REJECT: chewing gum on shoes, empty foggy windows, generic blue binary padlocks, flowers, landfills, trash, water bottles, cartoonish 3D clip-art, watermarks, or blurry/dark empty frames. "
+                        "STRICTLY REJECT: cartoon astronauts/rockets (unless space story), giant MS-paint arrows, server racks (unless server story), dark blank frames with thin red/orange lines, legs/feet on floors, chewing gum, flowers, landfills, water bottles, watermarks, or anything unrelated to the story context! "
                         'If NONE genuinely match, return {"pick": 0}. Return ONLY JSON: {"pick": 0|1|2|3|4, "reason": "short"}'
                     ),
                 },
                 {
                     "role": "user",
                     "content": [
-                        {"type": "text", "text": f"Topic query: '{query}'. Which thumbnail (#1-#{len(imgs)}) genuinely shows this? Return ONLY JSON."},
+                        {"type": "text", "text": f"Story context: '{story_topic}'. Visual query: '{query}'. Which thumbnail (#1-#{len(imgs)}) genuinely, tastefully fits this exact story scene? Return pick:0 if none fit! Return ONLY JSON."},
                         {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
                     ],
                 },
@@ -144,6 +144,7 @@ def _fetch_verified_pixabay(
     api_key: str,
     used_ids: set[int],
     router: RelayRouter | None,
+    story_topic: str = "",
 ) -> tuple[str, str] | None:
     if not api_key or not query:
         return None
@@ -175,7 +176,7 @@ def _fetch_verified_pixabay(
                 else:
                     thumbs.append(h.get("previewURL") or h.get("webformatURL") or "")
 
-            pick_idx = _vision_pick_best(router, q_try, [t for t in thumbs if t])
+            pick_idx = _vision_pick_best(router, q_try, [t for t in thumbs if t], story_topic=story_topic)
             if pick_idx == 0:
                 continue
             chosen = cands[min(len(cands) - 1, pick_idx - 1)]
@@ -208,6 +209,7 @@ def populate_scene_media(
     cache_dir: Path,
     router: RelayRouter | None = None,
     source_url: str = "",
+    story_topic: str = "",
 ) -> list[dict]:
     """Attaches official Wikipedia lead photo (if requested) + Vision-verified Pixabay HD videos/photos for every beat!"""
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -230,10 +232,10 @@ def populate_scene_media(
         q = str(sc2.get("media_query") or "").strip()
         kind = str(sc2.get("media_kind") or "video").lower()
         if q and not sc2.get("media_file"):
-            res = _fetch_verified_pixabay(q, kind, cache_dir, px_key, used_ids, router)
+            res = _fetch_verified_pixabay(q, kind, cache_dir, px_key, used_ids, router, story_topic=story_topic)
             if not res:
                 alt = "photo" if kind == "video" else "video"
-                res = _fetch_verified_pixabay(q, alt, cache_dir, px_key, used_ids, router)
+                res = _fetch_verified_pixabay(q, alt, cache_dir, px_key, used_ids, router, story_topic=story_topic)
             if res:
                 sc2["media_file"], sc2["media_type"] = res
 
@@ -241,7 +243,7 @@ def populate_scene_media(
         for slot_i, qk, fk, tk in [(2, "media_query_2", "media_file_2", "media_type_2"), (3, "media_query_3", "media_file_3", "media_type_3")]:
             qs = str(sc2.get(qk) or "").strip()
             if qs:
-                res_s = _fetch_verified_pixabay(qs, "photo", cache_dir, px_key, used_ids, router) or _fetch_verified_pixabay(qs, "video", cache_dir, px_key, used_ids, router)
+                res_s = _fetch_verified_pixabay(qs, "photo", cache_dir, px_key, used_ids, router, story_topic=story_topic) or _fetch_verified_pixabay(qs, "video", cache_dir, px_key, used_ids, router, story_topic=story_topic)
                 if res_s:
                     sc2[fk], sc2[tk] = res_s
 

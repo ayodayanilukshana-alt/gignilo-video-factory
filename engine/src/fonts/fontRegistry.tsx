@@ -81,13 +81,13 @@ export function computeHeadlineSize(
   const cmp = compact ? 0.84 : 1.0;
 
   let base: number;
-  if (len <= 14) base = isSi ? 96 : 114;
-  else if (len <= 26) base = isSi ? 78 : 92;
-  else if (len <= 40) base = isSi ? 66 : 76;
-  else if (len <= 58) base = isSi ? 56 : 64;
-  else base = isSi ? 48 : 54;
+  if (len <= 14) base = isSi ? 104 : 120;
+  else if (len <= 26) base = isSi ? 84 : 96;
+  else if (len <= 40) base = isSi ? 72 : 82;
+  else if (len <= 58) base = isSi ? 62 : 70;
+  else base = isSi ? 54 : 60;
 
-  return Math.round(Math.max(46, Math.min(134, base * mult * cmp)));
+  return Math.round(Math.max(54, Math.min(136, base * mult * cmp)));
 }
 
 export const HighlightText: React.FC<{

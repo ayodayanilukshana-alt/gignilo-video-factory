@@ -67,6 +67,8 @@ export interface FactoryScene {
   font_mood?: FontMood;
   transition?: TransitionType;
   sfx?: "boom" | "whoosh" | "pop" | "click" | "none";
+  start_s?: number;
+  end_s?: number;
   duration_s: number;
   media_query?: string;
   media_kind?: "video" | "photo";

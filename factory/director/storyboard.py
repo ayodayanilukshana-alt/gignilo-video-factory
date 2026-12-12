@@ -66,7 +66,7 @@ EXACT FIELD SCHEMA PER SCENE TYPE (YOU MUST USE THESE EXACT KEY NAMES!):
 RULES:
 - NEVER write 'Beat 0', 'බීට් 1', 'Verified', or 'තහවුරු කළ' inside ANY kicker or badge! Use crisp documentary kickers like 'THE MYSTERY', '1997 • PIXAR', 'KEY CLUE', 'SCAM SHIELD', 'LIVE OPENING'. NEVER repeat the same `type` back-to-back. Alternate `"light"` and `"dark"` modes cleanly.
 - Include 8–10 real video/photo scenes (`dc-full-broll-cut`, `dc-cinema-window`, `dc-doc-cutout`, `dc-media-collage`, `dc-split-clash`) + 4–5 rich 2D motion/diagram scenes + 5–6 rapid kinetic punch scenes!
-- Beats 0–3 = 100% pure detailed story! Beat 4 = clean mid-story ecosystem callback (`dc-2d-diagram` with `art_id: "ecosystem_hub_2d"`). Beat 5 = gripping story climax! Beat 6 = live job proof (`dc-phone-3d`). Beat 7 = `dc-channels-hub` (Telegram + WhatsApp + @GigniloBot) + `dc-search-cta`!
+- Beats 0–5 = 100% PURE STORY VISUALS (ZERO GIGNILO cards in Beats 0–5!). Beat 6 = Real Named Company Job Proof (`dc-phone-3d` + `dc-domain-scan` or `dc-2d-diagram`). Beat 7 = `dc-channels-hub` (Telegram + WhatsApp + @GigniloBot) + `dc-search-cta`! CRITICAL: Do NOT spam empty text-only `dc-giant-type` or `dc-kinetic-slam` — use at most 2 kinetic text punches in the whole video! Every other scene MUST be a rich visual (`dc-full-broll-cut`, `dc-cinema-window`, `dc-doc-cutout`, `dc-media-collage`, `dc-2d-diagram` with custom `art_data`, `dc-stat-slam`, `dc-red-circle`, `dc-phone-3d`, `dc-channels-hub`)!
 - ZERO raw flag emojis anywhere!
 
 RETURN ONLY VALID JSON: {"scenes": [ ...20 to 22 complete scene objects... ]}
@@ -172,6 +172,19 @@ def normalize_and_repair_scenes(
         if sc.get("type") == "dc-stat-slam" and str(sc.get("stat_value") or "").strip() in ("0%", "100%"):
             sc["stat_value"] = sc.get("stat_value") if sc.get("stat_value") != "0%" else "$0 FEE"
 
+        # 2.8) STRICT BEAT-TO-ROLE LOCK (Prevents GIGNILO phone/CTA cards from EVER jumping into Beats 0-5!)
+        if act_idx < max_act - 1 and st in ("dc-phone-3d", "dc-channels-hub", "dc-search-cta"):
+            sc["type"] = "dc-2d-diagram"
+            st = "dc-2d-diagram"
+            sc["art_id"] = sc.get("art_id") or "dynamic_flow_3step"
+        if act_idx < max_act and st in ("dc-channels-hub", "dc-search-cta"):
+            sc["act"] = max_act
+            act_idx = max_act
+
+        # Ensure every dc-2d-diagram has an explicit art_id so it NEVER defaults to ocean cables for non-ocean stories!
+        if st == "dc-2d-diagram" and not sc.get("art_id"):
+            sc["art_id"] = "forensic_doc_scan" if act_idx <= 2 else ("dynamic_growth_curve" if act_idx <= 4 else "ecosystem_hub_2d")
+
         # 3) Guarantee EVERY scene has a non-empty punchy headline!
         if not str(sc.get("headline") or "").strip():
             sc["headline"] = _extract_punchy_phrase(beat_disp, max_words=6)
@@ -252,6 +265,31 @@ def normalize_and_repair_scenes(
 
         cleaned.append(sc)
 
+    # 5.5) Guarantee Beat 6 has dc-phone-3d showcasing the real named job, and Beat 7 has BOTH dc-channels-hub + dc-search-cta!
+    if max_act >= 2:
+        has_phone = any(s["type"] == "dc-phone-3d" for s in cleaned)
+        if not has_phone:
+            p_sc = {"id": "sp", "act": max_act - 1, "weight": 1.2, "type": "dc-phone-3d", "mode": "dark", "bg_word": "JOBS", "font_mood": "modern", "transition": "zoom-punch", "sfx": "pop"}
+            p_sc["notif_app"] = "GIGNILO Sri Lanka" if region == "lk" else ("GIGNILO India WFH" if region == "in" else "GIGNILO Remote")
+            p_sc["notif_badge"] = "SCREENED"
+            if top_job:
+                p_sc["notif_title"] = f"{top_job['company']} — {top_job['title']}"
+                p_sc["notif_body"] = f"{top_job['pay']} • Direct official apply link via GIGNILO."
+            else:
+                p_sc["notif_title"] = "Remote Support, Design & Bounties"
+                p_sc["notif_body"] = "ලංකාවට apply කරන්න පුළුවන් screened openings දිනපතා." if lang == "si" else "Daily scam-screened remote openings — $0 to apply."
+            p_sc["bubble_text"] = "100% Free Telegram + WhatsApp"
+            cleaned.append(p_sc)
+
+        has_hub = any(s["type"] == "dc-channels-hub" for s in cleaned)
+        if not has_hub:
+            cleaned.append({
+                "id": "sh", "act": max_act, "weight": 1.2, "type": "dc-channels-hub", "mode": "light", "bg_word": "JOIN",
+                "font_mood": "modern", "transition": "whip-up", "sfx": "click", "kicker": "ALL LINKS IN BIO",
+                "headline": "Telegram + WhatsApp + Bot Join වෙන්න" if lang == "si" else "Join Free Channels + Bot",
+                "channels": _default_channels(region, lang),
+            })
+
     # 6) Guarantee final beat ALWAYS ends cleanly with Channels Hub + Search CTA!
     if cleaned and cleaned[-1]["type"] != "dc-search-cta":
         cleaned.append({
@@ -273,7 +311,13 @@ def normalize_and_repair_scenes(
                 "font_mood": "impact", "transition": "flash-cut", "sfx": "pop",
                 "headline": _extract_punchy_phrase(str(acts[a_i].get("display") or ""), 5),
             })
-    cleaned.sort(key=lambda x: int(x["act"]))
+    # Keep Beat 7 order strict: Channels Hub BEFORE Search CTA!
+    def _sort_key(x: dict) -> tuple[int, int]:
+        a = int(x["act"])
+        t = x["type"]
+        sub = 99 if t == "dc-search-cta" else (90 if t == "dc-channels-hub" else 10)
+        return (a, sub)
+    cleaned.sort(key=_sort_key)
     for idx_f, s in enumerate(cleaned):
         s["id"] = f"s{idx_f+1:02d}"
 

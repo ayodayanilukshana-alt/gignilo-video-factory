@@ -98,7 +98,7 @@ const HighContrastCaptions: React.FC<{ words: AlignedWord[]; lang: string; accen
                 borderRadius: 10,
                 background: lit ? ensureVividAccent(accent, "#D4FF00") : "transparent",
                 color: lit ? inkOnColor(ensureVividAccent(accent, "#D4FF00")) : "#FFFFFF",
-                fontSize: lit ? (lang === "si" ? 44 : 48) : (lang === "si" ? 40 : 44),
+                fontSize: lit ? (lang === "si" ? 48 : 52) : (lang === "si" ? 44 : 48),
                 fontWeight: 900,
               }}
             >
@@ -119,10 +119,18 @@ export const FactoryComposition: React.FC<FactoryProps> = (props) => {
 
   let cursor = 0;
   const timeline = (props.scenes || []).map((sc, i) => {
-    const start = cursor;
     const isLast = i === props.scenes.length - 1;
-    const dur = isLast ? Math.max(24, durationInFrames - start) : Math.max(20, Math.round(sc.duration_s * fps));
-    cursor += dur;
+    const start = typeof sc.start_s === "number" ? Math.round(sc.start_s * fps) : cursor;
+    const nextSc = props.scenes[i + 1];
+    const end = isLast
+      ? durationInFrames
+      : typeof nextSc?.start_s === "number"
+      ? Math.round(nextSc.start_s * fps)
+      : typeof sc.end_s === "number"
+      ? Math.round(sc.end_s * fps)
+      : start + Math.max(20, Math.round(sc.duration_s * fps));
+    const dur = Math.max(18, end - start);
+    cursor = start + dur;
     return { sc, start, dur, idx: i };
   });
 
