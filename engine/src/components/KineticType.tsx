@@ -37,7 +37,13 @@ export const KineticHeadline: React.FC<{
         const delay = Math.min(12, i * 2);
         const fLocal = Math.max(0, frame - delay);
         const sp = spring({ frame: fLocal, fps, config: { damping: 10, stiffness: 390, mass: 0.4 } });
-        const isHl = Boolean(hlLower && (w.toLowerCase().includes(hlLower) || hlLower.includes(w.toLowerCase())));
+        const wClean = w.toLowerCase().replace(/[.,!?;:"'()]/g, "");
+        const hlTokens = hlLower.split(/\s+/).filter((t) => t.length >= 2);
+        const isHl = Boolean(
+          wClean.length >= 2 &&
+          hlLower &&
+          (wClean === hlLower || (hlLower.length >= 3 && wClean.includes(hlLower)) || hlTokens.includes(wClean))
+        );
         const sweep = interpolate(fLocal - 1, [0, 7], [0, 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
         const breathe = isHl ? 1 + Math.sin(frame * 0.19) * 0.035 : 1;
         const fromX = i % 3 === 0 ? -42 : i % 3 === 1 ? 42 : 0;

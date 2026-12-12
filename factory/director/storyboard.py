@@ -41,10 +41,14 @@ VALID_SCENE_TYPES = {
 
 TRANSITION_CYCLE = ["whip-left", "flash-cut", "whip-up", "zoom-punch", "whip-right", "diagonal-wipe", "whip-down", "zoom-out"]
 
-DIRECTOR_SYSTEM = """You are an elite Vox / Johnny Harris / After Effects Senior Editor building a SECOND-BY-SECOND FAST-CUT 9:16 documentary reel (25 to 28 ULTRA-FAST, HIGH-RETENTION scenes across 8 beats = 3 to 4 rapid visual cuts per beat, avg ~1.8s–2.1s/cut — voice stays calm while visuals move FAST!).
+DIRECTOR_SYSTEM = """You are an elite Vox / Johnny Harris / After Effects Senior Editor building a SECOND-BY-SECOND FAST-CUT 9:16 documentary reel (26 to 30 ULTRA-FAST, HIGH-RETENTION scenes across 10 beats = 2 to 3 rapid visual cuts per beat, avg ~2.3s/cut across a 70–84s deep documentary!).
+
+CRITICAL ON-SCREEN LANGUAGE RULE (ZERO EXCEPTIONS!):
+- WHEN LANGUAGE == `si` (Sri Lanka Sinhala): EVERY visible `headline`, `subtext`, `top_text`, `bottom_text`, `stat_label`, `bad_note`, `good_note`, and `cta_sub` MUST BE WRITTEN IN NATURAL SPOKEN COLOMBO SINHALA UNICODE SCRIPT! Mix ONLY proper nouns (Pixar, NASA, OKX, GIGNILO, @GigniloBot) or everyday terms (remote, scam, Telegram, WhatsApp). NEVER write pure English headlines like "Disney wanted it on VHS" or "Nobody expected this" on a Sinhala video!
+- Keep `media_query`, `media_query_2`, `media_query_3`, and `bg_word` in simple concrete English (e.g., `"vintage cinema projector"`, `"rocket launch night"`, `"person typing laptop"`, `"stock chart red"`).
 
 EXACT FIELD SCHEMA PER SCENE TYPE (YOU MUST USE THESE EXACT KEY NAMES!):
-- EVERY scene MUST include: `id`, `act` (0..7), `type`, `mode` ("light"|"dark"), `text_scale` ("massive"|"large"|"medium"), `bg_word` (1 short uppercase English word), `font_mood` ("impact"|"editorial"|"poster"|"modern"), `transition` ("whip-left"|"whip-right"|"whip-up"|"whip-down"|"zoom-punch"|"zoom-out"|"diagonal-wipe"|"flash-cut"), `sfx` ("boom"|"whoosh"|"pop"|"click"), `weight` (0.8..1.6), AND `headline` (REQUIRED — 3 to 7 punchy words!).
+- EVERY scene MUST include: `id`, `act` (0..9), `type`, `mode` ("light"|"dark"), `text_scale` ("massive"|"large"|"medium"), `bg_word` (1 short uppercase English word), `font_mood` ("impact"|"editorial"|"poster"|"modern"), `transition` ("whip-left"|"whip-right"|"whip-up"|"whip-down"|"zoom-punch"|"zoom-out"|"diagonal-wipe"|"flash-cut"), `sfx` ("boom"|"whoosh"|"pop"|"click"), `weight` (0.8..1.6), AND `headline` (REQUIRED — 3 to 7 punchy words!).
 - `"dc-hook-burst"` (USE AS SCENE #1 s01 IN BEAT 0!): Explosive 1.6s scroll-stop visual opener with starburst energy rays, instant kinetic word slam, and hook badge! Required: `kicker`, `headline` (3-5 ultra-punchy words!), `highlight`, `subtext`.
 - `"dc-kinetic-slam"`: Fast 1.5s kinetic word slam. Required: `kicker`, `headline`, `highlight` (1-2 word substring of headline), `subtext`.
 - `"dc-full-broll-cut"`: Full-bleed moving HD video B-roll + lower-third kinetic headline. Required: `kicker`, `headline`, `highlight`, `media_query` (2-4 concrete English words for Pixabay video!), `media_kind` ("video").
@@ -68,7 +72,7 @@ EXACT FIELD SCHEMA PER SCENE TYPE (YOU MUST USE THESE EXACT KEY NAMES!):
 RULES:
 - NEVER write 'Beat 0', 'බීට් 1', 'Verified', or 'තහවුරු කළ' inside ANY kicker or badge! Use crisp documentary kickers like 'THE MYSTERY', '1997 • PIXAR', 'KEY CLUE', 'SCAM SHIELD', 'LIVE OPENING'. NEVER repeat the same `type` back-to-back. Alternate `"light"` and `"dark"` modes cleanly.
 - Include 8–10 real video/photo scenes (`dc-full-broll-cut`, `dc-cinema-window`, `dc-doc-cutout`, `dc-media-collage`, `dc-split-clash`) + 4–5 rich 2D motion/diagram scenes + 5–6 rapid kinetic punch scenes!
-- Beats 0–5 = 100% PURE STORY VISUALS (ZERO GIGNILO cards in Beats 0–5!). Beat 6 = Real Named Company Job Proof (`dc-phone-3d` + `dc-domain-scan` or `dc-2d-diagram`). Beat 7 = `dc-channels-hub` (Telegram + WhatsApp + @GigniloBot) + `dc-search-cta`! CRITICAL: Do NOT spam empty text-only `dc-giant-type` or `dc-kinetic-slam` — use at most 2 kinetic text punches in the whole video! Every other scene MUST be a rich visual (`dc-full-broll-cut`, `dc-cinema-window`, `dc-doc-cutout`, `dc-media-collage`, `dc-2d-diagram` with custom `art_data`, `dc-stat-slam`, `dc-red-circle`, `dc-phone-3d`, `dc-channels-hub`)!
+- Beats 0–7 = 100% PURE STORY VISUALS (ZERO GIGNILO cards in Beats 0–7!). Beat 8 = Real Named Company Job Proof (`dc-phone-3d` + `dc-domain-scan` or `dc-2d-diagram`). Beat 9 = `dc-channels-hub` (Telegram + WhatsApp + @GigniloBot) + `dc-search-cta`! CRITICAL: Do NOT spam empty text-only `dc-giant-type` or `dc-kinetic-slam` — use at most 2 kinetic text punches in the whole video! Every other scene MUST be a rich visual (`dc-full-broll-cut`, `dc-cinema-window`, `dc-doc-cutout`, `dc-media-collage`, `dc-2d-diagram` with custom `art_data`, `dc-stat-slam`, `dc-red-circle`, `dc-phone-3d`, `dc-channels-hub`)!
 - ZERO raw flag emojis anywhere!
 
 RETURN ONLY VALID JSON: {"scenes": [ ...20 to 22 complete scene objects... ]}
@@ -86,6 +90,13 @@ def _clean_editorial_text(val: str, lang: str, fallback: str = "") -> str:
     if lang == "si":
         txt = txt.replace("තහවුරු කළ", "scam-screen කරපු").replace("100% තහවුරු", "scam-screen කරපු")
     return txt or fallback
+
+
+
+def _si_ratio(text: str) -> float:
+    si = sum(1 for c in (text or "") if 0x0D80 <= ord(c) <= 0x0DFF)
+    lat = sum(1 for c in (text or "") if ("a" <= c.lower() <= "z"))
+    return (si / (si + lat)) if (si + lat) > 0 else 0.0
 
 
 def _extract_punchy_phrase(beat_text: str, max_words: int = 6) -> str:
@@ -131,7 +142,7 @@ def normalize_and_repair_scenes(
     wiki_used = False
     top_job = jobs[0] if jobs else None
 
-    for i, raw_sc in enumerate(raw_scenes[:32]):
+    for i, raw_sc in enumerate(raw_scenes[:36]):
         sc = dict(raw_sc) if isinstance(raw_sc, dict) else {}
 
         # 1) Normalize common LLM field aliases
@@ -187,9 +198,15 @@ def normalize_and_repair_scenes(
         if st == "dc-2d-diagram" and not sc.get("art_id"):
             sc["art_id"] = "forensic_doc_scan" if act_idx <= 2 else ("dynamic_growth_curve" if act_idx <= 4 else "ecosystem_hub_2d")
 
-        # 3) Guarantee EVERY scene has a non-empty punchy headline!
+        # 3) Guarantee EVERY scene has a non-empty punchy headline IN THE TARGET LANGUAGE!
         if not str(sc.get("headline") or "").strip():
             sc["headline"] = _extract_punchy_phrase(beat_disp, max_words=6)
+        elif lang == "si" and st not in ("dc-phone-3d",) and _si_ratio(str(sc["headline"])) < 0.25 and _si_ratio(beat_disp) >= 0.35:
+            # Hard Sinhala Screen Lock: NEVER allow pure English headlines on a Sinhala video!
+            sc["headline"] = _extract_punchy_phrase(beat_disp, max_words=6)
+            sc["highlight"] = ""
+        if lang == "si" and sc.get("subtext") and _si_ratio(str(sc["subtext"])) < 0.20 and st not in ("dc-phone-3d", "dc-search-cta", "dc-channels-hub"):
+            sc["subtext"] = ""
 
         # 4) Prevent duplicate Wikipedia archival photo across scenes!
         if st == "dc-doc-cutout" or sc.get("use_source_image"):
@@ -250,8 +267,8 @@ def normalize_and_repair_scenes(
             sc["kicker"] = sc.get("kicker") or "NEVER PAY TO APPLY"
             if not sc.get("headline") or len(str(sc["headline"])) < 4:
                 sc["headline"] = "Bio Link එකෙන් දැන්ම Join වෙන්න" if lang == "si" else "Join Free Via Bio Link"
-            sc["search_query"] = sc.get("search_query") or "@GigniloBot • Bio Link"
-            sc["cta_sub"] = sc.get("cta_sub") or "Free Telegram Channels + Free Scam Check"
+            sc["search_query"] = "@GigniloBot • Bio Link"
+            sc["cta_sub"] = ("Telegram • WhatsApp • @GigniloBot • Save & Comment" if lang == "si" else "Free Telegram + WhatsApp Channels • @GigniloBot")
 
         elif st == "dc-stat-slam":
             if isinstance(sc.get("bars"), list):
@@ -388,14 +405,16 @@ def build_ae_storyboard(
         f"ORGANIC MARKETING BRIDGE: {script.get('marketing_bridge', '')}\n\n"
         f"{acts_txt}\n\n"
         f"REAL REGION-SAFE JOBS: {json.dumps(jobs, ensure_ascii=False)}\n\n"
-        f"Plan a SECOND-BY-SECOND HIGH-VELOCITY storyboard of 26–28 rapid scenes across ALL {len(acts)} beats (3–4 rapid cuts per beat, avg ~1.9s each! Scene s01 MUST be `dc-hook-burst`!). "
+        f"Plan a SECOND-BY-SECOND HIGH-VELOCITY storyboard of 26–30 rapid scenes across ALL {len(acts)} beats (2–3 rapid cuts per beat, avg ~2.3s each across a 70–84s documentary! Scene s01 MUST be `dc-hook-burst`!).  "
         "Mix 8–10 real video/photo cuts (`dc-full-broll-cut`, `dc-cinema-window`, `dc-media-collage`, `dc-split-clash`, plus ONE `dc-doc-cutout` with `use_source_image: true` if HAS_OFFICIAL_WIKI_PHOTO is True), "
         "4–5 dynamic 2D motion/diagram scenes, and 5–6 fast kinetic slams with flash-cuts & whip-pans! "
         "Keep Beats 0–4 100% pure story, Beat 5 organic pivot, Beat 6 `dc-phone-3d` real job showcase, Beat 7 `dc-channels-hub` + `dc-search-cta`!"
     )
 
+    # Route Sinhala storyboards to Gemini 3.7/3.8 (`script_si`) so ALL on-screen headlines are native Colombo Sinhala!
+    sb_stage = "script_si" if lang == "si" else "storyboard"
     res = router.complete_messages(
-        "storyboard",
+        sb_stage,
         [{"role": "system", "content": DIRECTOR_SYSTEM}, {"role": "user", "content": user_prompt}],
         expect_json=True,
         temperature=0.45,

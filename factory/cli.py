@@ -118,10 +118,10 @@ def cmd_init_db(db: TursoDB) -> None:
         raise RuntimeError("TURSO_URL and TURSO_TOKEN must be set!")
     n1 = db.apply_sql_file(ROOT / "cloud" / "003_video_factory.sql")
     n2 = db.apply_sql_file(ROOT / "cloud" / "004_style_dnas_7refs.sql")
-    for mig in ("005_fix_style_palettes.sql", "006_upgrade_story_vault.sql"):
+    for mig in ("005_fix_style_palettes.sql", "006_upgrade_story_vault.sql", "007_vault_v13_upgrade.sql"):
         if (ROOT / "cloud" / mig).exists():
             db.apply_sql_file(ROOT / "cloud" / mig)
-    n_facts = harvest_facts(db, limit_wiki=35)
+    n_facts = harvest_facts(db, limit_wiki=45)
     styles = db.execute("SELECT COUNT(*) AS c FROM reference_styles WHERE status='ready' AND enabled=1")[0]["c"]
     print(f"✅ V6 INIT COMPLETE: SQL(003={n1}, 004={n2}) | Facts={n_facts} | Ready Styles={styles}")
 
@@ -188,7 +188,7 @@ def _render_video_bundle(
     final_mp4 = work / out_name
     mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
 
-    ff_qc = check_rendered_mp4(final_mp4, min_dur=15.0, max_dur=95.0)
+    ff_qc = check_rendered_mp4(final_mp4, min_dur=20.0, max_dur=94.0)
     if not ff_qc["ok"]:
         raise RuntimeError(f"FFprobe QC failed: {ff_qc['defects']}")
     vqc = run_vision_qc(router, final_mp4, lang, work)
@@ -389,7 +389,7 @@ def main() -> None:
     db = TursoDB()
     tdate = getattr(args, "date", "") or local_today_ist()
     if args.cmd == "init-db": cmd_init_db(db)
-    elif args.cmd == "harvest": harvest_facts(db, limit_wiki=35)
+    elif args.cmd == "harvest": harvest_facts(db, limit_wiki=45)
     elif args.cmd == "smoke-render": cmd_smoke_render(db, lang=args.lang, fps=args.fps, voice=args.voice, style=args.style)
     elif args.cmd == "produce": cmd_produce_slot(db, slot_key=args.slot, target_date=tdate, mode=args.mode, fps=args.fps, voice=args.voice, style=args.style)
     elif args.cmd == "extract-style": cmd_extract_style(db, url=args.url, name=args.name)

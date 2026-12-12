@@ -1,13 +1,7 @@
 """
-V10 Premium Documentary Story Vault & Deep Fact Harvester.
-Curated ONLY for high-fascination, intelligent, detail-rich true stories people LOVE watching:
-  - Jaw-dropping real cyber/bank heists & engineering disasters
-  - Mind-blowing world history twists & business pivots
-  - Deep space, ocean & archaeological mysteries
-  - Sharp human psychology & global money systems
-  - Documented Sri Lanka CERT / India I4C / FTC cyber scam breakdowns
-Fetches FULL multi-paragraph Wikipedia extracts (~2,800 chars with exact names, dates, numbers & twists)
-so scripts are rich, crystal-clear, and detail-by-detail!
+V13 Ultimate 45-Story Viral Documentary Vault & Deep Multi-Section Fact Harvester.
+Pulls rich 3,800–4,200 character factual extracts (names, exact numbers, dates, twists & payoffs)
+so 70–85 second documentaries are crystal-clear, entertaining, intelligent, and detail-rich!
 """
 import logging
 import re
@@ -17,52 +11,79 @@ from factory.turso import TursoDB
 
 log = logging.getLogger("vf.story.harvest")
 
-# 36 High-Fascination, Documentary-Grade Real Stories (ZERO boring/childish stubs!)
+# 42 High-Fascination, Entertaining & Mind-Blowing True Stories (ZERO boring stubs!)
 WIKI_SEEDS: list[tuple[str, str]] = [
-    # History Twist (Mind-blowing real events & hidden turns)
+    # History Twist (Mind-blowing real events, heists & wild turns)
     ("History twist", "Bangladesh_Bank_robbery"),          # $81M SWIFT heist stopped by a single typo "Fandation"!
-    ("History twist", "Mars_Climate_Orbiter"),             # $125M NASA probe lost because of metric vs imperial mix-up!
-    ("History twist", "Carolyn_Davidson_(graphic_designer)"),  # $35 design student who created the Nike Swoosh!
-    ("History twist", "Toy_Story_2"),                      # Accidental rm -rf deleted the whole movie — saved by remote backup!
+    ("History twist", "Mars_Climate_Orbiter"),             # $125M NASA probe destroyed by metric vs imperial bug!
+    ("History twist", "Apollo_13"),                        # "Houston, we've had a problem" — saved with duct tape & cardboard!
+    ("History twist", "Carolyn_Davidson_(graphic_designer)"),  # $35 student who designed the Nike Swoosh & got $1M+ shares!
     ("History twist", "Project_Azorian"),                  # CIA built a fake mining ship to lift a Soviet sub 5km deep!
-    ("History twist", "Transatlantic_telegraph_cable"),    # 1858 ocean cable that cut messages from 10 days to minutes!
-    ("History twist", "Tulip_mania"),                      # 1637 Dutch bubble where 1 flower bulb cost a luxury house!
-    ("History twist", "Year_2000_problem"),                # Y2K billion-dollar global race against midnight!
-    # Science & Space / Ocean Wonders
+    ("History twist", "Diners_Club"),                      # First credit card invented because a guy forgot his wallet at dinner!
+    ("History twist", "Tulip_mania"),                      # 1637 Dutch mania where 1 flower bulb cost a luxury mansion!
+    ("History twist", "Year_2000_problem"),                # Y2K billion-dollar race against midnight!
+    ("History twist", "Transatlantic_telegraph_cable"),    # 1858 ocean cable cutting messages from 10 days to 2 minutes!
+    # Tech Shift (Wild real tech breakthroughs & accidental miracles)
+    ("Tech shift", "Wi-Fi"),                               # Invented in Australia while searching for exploding black holes!
+    ("Tech shift", "Global_Positioning_System"),           # Military GPS unlocked for the world after Flight 007 tragedy!
+    ("Tech shift", "Nvidia"),                              # 30 days from bankruptcy to powering the global AI era!
+    ("Tech shift", "Linux"),                               # Finnish student's hobby OS that now runs 96% of world servers!
+    ("Tech shift", "World_Wide_Web"),                      # Tim Berners-Lee invented the Web & gave it away for $0!
+    ("Tech shift", "ARPANET"),                             # First internet message crashed after 2 letters: "LO"!
+    ("Tech shift", "Git"),                                 # Built in 10 days out of frustration — now powers all code!
+    ("Tech shift", "Enigma_machine"),                      # How Alan Turing cracked the unbreakable WWII code!
+    ("Tech shift", "Pixar"),                               # How a failing hardware division created modern cinema!
+    # Science, Space & Deep Ocean Wonders
     ("Science", "2006_Hengchun_earthquakes"),              # Night 8 subsea cables snapped & froze Asia's internet!
-    ("Science", "Point_Nemo"),                             # Most remote spot on Earth — the Spacecraft Cemetery!
+    ("Science", "Point_Nemo"),                             # Most remote point on Earth — the Spacecraft Cemetery!
     ("Science", "Voyager_1"),                              # 1977 probe 24 billion km away still talking on 20 watts!
-    ("Science", "Kessler_syndrome"),                       # Chain reaction of space debris that could trap Earth!
+    ("Science", "Kessler_syndrome"),                       # Space junk chain reaction that could trap humanity on Earth!
     ("Science", "Mariana_Trench"),                         # 11km deep ocean pressure that crushes steel submarines!
     ("Science", "Submarine_communications_cable"),         # How 98% of global internet rides hair-thin ocean glass!
-    # Tech Shift (Wild real tech breakthroughs)
-    ("Tech shift", "Nvidia"),                              # 30 days from bankruptcy to powering the AI revolution!
-    ("Tech shift", "Linux"),                               # Finnish student's hobby OS that now runs 96% of servers!
-    ("Tech shift", "World_Wide_Web"),                      # Tim Berners-Lee gave the Web away for $0!
-    ("Tech shift", "ARPANET"),                             # First internet message crashed after 2 letters: "LO"!
-    ("Tech shift", "Git"),                                 # Built in 10 days out of frustration — now powers all software!
-    ("Tech shift", "Enigma_machine"),                      # How Alan Turing cracked the unbreakable code & birthed computers!
-    # Work & Money History (Real financial power & global systems)
-    ("Work and money history", "SWIFT"),                   # The hidden messaging network moving trillions daily!
+    ("Science", "Chernobyl_disaster"),                     # The 3 divers who entered radioactive water to prevent a second blast!
+    # Work & Money History (Real financial power, bubbles & global systems)
+    ("Work and money history", "SWIFT"),                   # The hidden messaging network moving trillions every day!
     ("Work and money history", "Bretton_Woods_system"),    # How the US Dollar became the world's reserve currency!
     ("Work and money history", "Nixon_shock"),             # 1971 night the gold standard ended forever!
-    ("Work and money history", "Suez_Canal_obstruction"),  # 2021 Ever Given ship blocking $9.6B/day in global trade!
-    ("Work and money history", "Dutch_East_India_Company"),# First stock market & richest company in human history!
-    # Psychology Quirk (Sharp real mental biases)
+    ("Work and money history", "Suez_Canal_obstruction"),  # 2021 Ever Given ship blocking $9.6B/day of global trade!
+    ("Work and money history", "Dutch_East_India_Company"),# First stock exchange & richest company in human history!
+    ("Work and money history", "Laszlo_Hanyecz"),          # The 10,000 Bitcoin Pizza — worth hundreds of millions today!
+    ("Work and money history", "2008_financial_crisis"),   # How bundled bad loans shook the entire global economy!
+    # Psychology Quirk (Sharp real mental biases & human behavior)
     ("Psychology quirk", "Dunning%E2%80%93Kruger_effect"), # Why beginners overestimate skills while experts doubt!
     ("Psychology quirk", "Sunk_cost"),                     # Why humans keep pouring money into losing traps!
-    ("Psychology quirk", "Anchoring_effect"),              # How the first number you see secretly controls your brain!
-    ("Psychology quirk", "Pareto_principle"),              # Why 20% of actions drive 80% of real income & results!
-    ("Psychology quirk", "Parkinson%27s_law"),             # Why work expands to fill all available time!
+    ("Psychology quirk", "Anchoring_effect"),              # How the first number you see secretly controls your decisions!
+    ("Psychology quirk", "Pareto_principle"),              # Why 20% of effort creates 80% of real income & results!
+    ("Psychology quirk", "Parkinson%27s_law"),             # Why work expands to fill whatever deadline you give it!
+    ("Psychology quirk", "IKEA_effect"),                   # Why we overvalue things simply because we helped build them!
     # Unsolved / Documented Mysteries
     ("Unsolved mystery", "Antikythera_mechanism"),         # 2,000-year-old ancient Greek bronze analog computer!
-    ("Unsolved mystery", "Voynich_manuscript"),            # 600-year-old illustrated book no cryptographer can read!
+    ("Unsolved mystery", "Voynich_manuscript"),            # 600-year-old coded book no cryptographer has ever cracked!
     ("Unsolved mystery", "Wow!_signal"),                   # 1977 72-second deep-space radio signal never heard again!
-    ("Unsolved mystery", "D._B._Cooper"),                  # 1971 skyjacker who parachuted with $200k and vanished!
+    ("Unsolved mystery", "D._B._Cooper"),                  # 1971 skyjacker who jumped with $200,000 and vanished forever!
     ("Unsolved mystery", "Bloop"),                         # 1997 ultra-low deep ocean sound heard 5,000 km away!
 ]
 
-DOCUMENTED_SCAMS: list[dict] = [
+# Special curated high-drama true stories whose best details are buried deep in Wikipedia!
+CURATED_DEEP_STORIES: list[dict] = [
+    {
+        "genre": "History twist",
+        "region": "ww",
+        "title": "How One Typo Deleted Toy Story 2 — And One Remote Backup Saved Pixar",
+        "url": "https://en.wikipedia.org/wiki/Toy_Story_2#Production",
+        "host": "en.wikipedia.org",
+        "extract": (
+            "In 1998, while Pixar was deep in production on Toy Story 2, a single accidental Unix command ('/bin/rm -r -f *') "
+            "was executed on the studio's master servers. Within seconds, animators watched Woody's hat, boots, and entire "
+            "3D character models literally vanish off their screens — wiping out 90% of two years of work. Panic hit even "
+            "harder when Pixar discovered their official studio backup system had silently failed a month earlier. The entire "
+            "sequel seemed dead. Then technical director Galyn Susman realized she had been working remotely from home while "
+            "on maternity leave, syncing weekly copies of the entire movie onto a Silicon Graphics workstation at her house. "
+            "Engineers carefully wrapped her home computer in blankets, buckled it into a car with seatbelts, drove it slowly "
+            "back to Pixar, and restored almost the entire film — turning Toy Story 2 into a $497 million box office smash."
+        ),
+        "license_note": "Documented Pixar production history (Wikipedia)",
+    },
     {
         "genre": "Documented scam",
         "region": "lk",
@@ -71,13 +92,13 @@ DOCUMENTED_SCAMS: list[dict] = [
         "host": "cert.gov.lk",
         "extract": (
             "Sri Lanka CERT and Police Cyber Crimes Division have issued urgent warnings about fake part-time online "
-            "job offers spreading on WhatsApp and Telegram. Here is the exact 4-step trap: Step 1 — Scammers send an "
-            "unsolicited WhatsApp message offering LKR 3,000 to 10,000 a day for simple tasks like liking YouTube videos "
-            "or rating hotels. Step 2 — They genuinely transfer a small first payout (LKR 500–1,500) to the victim's bank "
-            "account to manufacture trust. Step 3 — Victims are moved into a VIP Telegram group filled with fake accounts "
-            "posting edited profit screenshots, then asked to deposit LKR 10,000 to 500,000 for 'prepaid merchant tasks'. "
-            "Step 4 — Whenever the victim tries to withdraw, scammers invent 'frozen account' or 'tax clearance' fees "
-            "until the victim's savings are wiped out. Genuine employers never require applicants to deposit personal money."
+            "job offers spreading on WhatsApp and Telegram. Here is the exact 4-step psychological trap: Step 1 — Scammers "
+            "send an unsolicited WhatsApp message offering LKR 3,000 to 10,000 a day for simple tasks like liking YouTube "
+            "videos or rating hotels. Step 2 — They genuinely transfer a small first payout (LKR 500–1,500) to the victim's "
+            "bank account to manufacture trust. Step 3 — Victims are moved into a VIP Telegram group filled with fake accounts "
+            "posting edited profit screenshots, then pressured to deposit LKR 10,000 to 500,000 for 'prepaid merchant tasks'. "
+            "Step 4 — Whenever the victim tries to withdraw, scammers invent 'frozen account' or 'tax clearance' fees until "
+            "the victim's savings are wiped out. Genuine employers never require applicants to deposit personal money."
         ),
         "license_note": "Public consumer cyber-safety advisory summary",
     },
@@ -116,7 +137,7 @@ DOCUMENTED_SCAMS: list[dict] = [
 
 
 def _fetch_deep_wiki_extract(client: httpx.Client, slug: str) -> tuple[str, str, str] | None:
-    """Fetches a rich ~2,800-char documentary extract (intro + key history/mechanics) from Wikipedia MediaWiki API!"""
+    """Fetches a rich ~4,000-char documentary extract from Wikipedia MediaWiki API!"""
     clean_title = slug.replace("%27", "'").replace("%E2%80%93", "–").replace("_", " ")
     r = client.get(
         "https://en.wikipedia.org/w/api.php",
@@ -125,7 +146,7 @@ def _fetch_deep_wiki_extract(client: httpx.Client, slug: str) -> tuple[str, str,
             "prop": "extracts|info",
             "inprop": "url",
             "explaintext": "1",
-            "exchars": "3000",
+            "exchars": "4200",
             "redirects": "1",
             "titles": clean_title,
             "format": "json",
@@ -139,18 +160,18 @@ def _fetch_deep_wiki_extract(client: httpx.Client, slug: str) -> tuple[str, str,
             continue
         title = str(pg.get("title") or clean_title)
         extract = re.sub(r"==+[^=]+==+", " ", str(pg.get("extract") or ""))
-        extract = re.sub(r"\s+", " ", extract).strip()[:2800]
+        extract = re.sub(r"\s+", " ", extract).strip()[:4000]
         url = str(pg.get("fullurl") or f"https://en.wikipedia.org/wiki/{slug}")
-        if len(extract) >= 450:
+        if len(extract) >= 500:
             return title, extract, url
     return None
 
 
-def harvest_facts(db: TursoDB, limit_wiki: int = 35) -> int:
+def harvest_facts(db: TursoDB, limit_wiki: int = 42) -> int:
     inserted = 0
-    hdrs = {"User-Agent": "GigniloVideoFactory/3.0 (https://gignilo.org; documentary research)"}
+    hdrs = {"User-Agent": "GigniloVideoFactory/3.3 (https://gignilo.org; documentary research)"}
 
-    for sc in DOCUMENTED_SCAMS:
+    for sc in CURATED_DEEP_STORIES:
         try:
             db.execute(
                 """
@@ -162,7 +183,7 @@ def harvest_facts(db: TursoDB, limit_wiki: int = 35) -> int:
             )
             inserted += 1
         except Exception as e:
-            log.debug("Scam seed skip: %s", e)
+            log.debug("Curated seed skip: %s", e)
 
     with httpx.Client(timeout=22, headers=hdrs, follow_redirects=True) as client:
         for genre, slug in WIKI_SEEDS[:limit_wiki]:
@@ -191,7 +212,7 @@ def harvest_facts(db: TursoDB, limit_wiki: int = 35) -> int:
                     title = (item.findtext("title") or "").strip()
                     link = (item.findtext("link") or "").strip()
                     desc = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
-                    desc = re.sub(r"\s+", " ", desc).strip()[:1600]
+                    desc = re.sub(r"\s+", " ", desc).strip()[:1800]
                     if title and link and len(desc) > 150 and any(w in (title + desc).lower() for w in ("job", "scam", "fake", "pay", "fraud", "crypto", "text")):
                         db.execute(
                             "INSERT OR IGNORE INTO vf_source_facts (genre, region, title, url, host, extract, license_note) VALUES ('Documented scam', 'ww', ?, ?, 'consumer.ftc.gov', ?, 'Public domain (FTC)')",
@@ -201,5 +222,5 @@ def harvest_facts(db: TursoDB, limit_wiki: int = 35) -> int:
         except Exception as e:
             log.debug("FTC RSS skip: %s", e)
 
-    log.info("V10 Documentary Vault harvested/updated %d deep facts!", inserted)
+    log.info("V13 Documentary Vault harvested/updated %d deep facts!", inserted)
     return inserted
