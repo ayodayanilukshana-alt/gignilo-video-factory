@@ -29,6 +29,17 @@ on:
         options:
           - "30"
           - "60"
+      style:
+        description: "Reference Style DNA preset"
+        required: false
+        default: "ae_mixed_pro"
+        type: choice
+        options:
+          - ae_mixed_pro
+          - ref01_cursor_grid
+          - ref02_earnedits_ui
+          - ref05_kinetic_teal
+          - ref07_purple_motion
 
 permissions:
   contents: read
@@ -78,7 +89,7 @@ jobs:
           elif [ "${{ inputs.mode }}" = "pron_lab" ]; then
             python -m factory.cli pron-lab
           else
-            python -m factory.cli smoke-render --lang "${{ inputs.lang }}" --fps "${{ inputs.fps }}"
+            python -m factory.cli smoke-render --lang "${{ inputs.lang }}" --fps "${{ inputs.fps }}" --style "${{ inputs.style }}"
           fi
 
       - name: Upload output artifact (safety backup)

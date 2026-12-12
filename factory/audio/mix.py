@@ -19,20 +19,19 @@ def _write_mono_wav(path: Path, samples: list[float], sr: int) -> None:
         wf.writeframes(bytes(frames))
 
 
-def ensure_builtin_music_and_sfx(cache_dir: Path) -> tuple[Path, Path, Path]:
-    """Generates clean royalty-free editorial pulse bed + crisp whoosh + subtle pop SFX."""
+def ensure_builtin_music_and_sfx(cache_dir: Path) -> tuple[Path, Path, Path, Path]:
     cache_dir.mkdir(parents=True, exist_ok=True)
-    music_wav = cache_dir / "editorial_bed.wav"
+    music_wav = cache_dir / "ae_modern_pulse.wav"
     whoosh_wav = cache_dir / "whoosh.wav"
     pop_wav = cache_dir / "pop.wav"
+    click_wav = cache_dir / "click.wav"
 
     if not music_wav.exists():
         sr, sec = 24000, 24
         total = sr * sec
-        # Modern Vox/documentary plucked pulse + warm bass
         chords = [110.0, 110.0, 87.31, 98.0]
         arp = [220.0, 261.63, 329.63, 392.0, 220.0, 329.63, 293.66, 261.63]
-        bpm = 110.0
+        bpm = 114.0
         step = 60.0 / bpm / 2.0
         out = []
         for i in range(total):
@@ -42,41 +41,51 @@ def ensure_builtin_music_and_sfx(cache_dir: Path) -> tuple[Path, Path, Path]:
             bar = (st_idx // 8) % len(chords)
             root = chords[bar]
             note = arp[st_idx % len(arp)]
-            pluck = math.sin(2 * math.pi * note * t) * math.exp(-st_t * 7.0) * 0.16
-            bass = (math.sin(2 * math.pi * root * t) * 0.30 + math.sin(2 * math.pi * root * 2 * t) * 0.10) * (0.6 + 0.4 * math.exp(-((t % (step * 2)) / (step * 2)) * 4.5))
+            pluck = math.sin(2 * math.pi * note * t) * math.exp(-st_t * 7.5) * 0.15
+            bass = (math.sin(2 * math.pi * root * t) * 0.28 + math.sin(2 * math.pi * root * 2 * t) * 0.09) * (0.62 + 0.38 * math.exp(-((t % (step * 2)) / (step * 2)) * 5.0))
             fade = min(1.0, t / 0.5, (sec - t) / 0.5)
-            out.append((pluck + bass) * 0.48 * fade)
+            out.append((pluck + bass) * 0.46 * fade)
         _write_mono_wav(music_wav, out, sr)
 
     if not whoosh_wav.exists():
         random.seed(11)
-        sr, n = 48000, int(48000 * 0.24)
+        sr, n = 48000, int(48000 * 0.20)
         lp = 0.0
         out = []
         for i in range(n):
             t = i / n
             env = math.sin(math.pi * t) ** 1.6
-            lp += (0.05 + 0.34 * math.sin(math.pi * t)) * (random.uniform(-1.0, 1.0) - lp)
-            tone = 0.12 * math.sin(2 * math.pi * (160 + 520 * t) * (i / sr))
-            out.append((lp * 0.85 + tone) * env * 0.48)
+            lp += (0.06 + 0.36 * math.sin(math.pi * t)) * (random.uniform(-1.0, 1.0) - lp)
+            tone = 0.12 * math.sin(2 * math.pi * (180 + 560 * t) * (i / sr))
+            out.append((lp * 0.85 + tone) * env * 0.45)
         _write_mono_wav(whoosh_wav, out, sr)
 
     if not pop_wav.exists():
-        sr, n = 48000, int(48000 * 0.11)
+        sr, n = 48000, int(48000 * 0.10)
         ph = 0.0
         out = []
         for i in range(n):
             t = i / n
-            ph += 2 * math.pi * (380 + 680 * (1 - (1 - t) ** 2)) / sr
-            env = math.exp(-t * 14.0) * math.sin(min(1.0, t * 25.0) * math.pi / 2)
-            out.append(math.sin(ph) * env * 0.50)
+            ph += 2 * math.pi * (400 + 700 * (1 - (1 - t) ** 2)) / sr
+            env = math.exp(-t * 15.0) * math.sin(min(1.0, t * 25.0) * math.pi / 2)
+            out.append(math.sin(ph) * env * 0.48)
         _write_mono_wav(pop_wav, out, sr)
 
-    return music_wav, whoosh_wav, pop_wav
+    if not click_wav.exists():
+        random.seed(23)
+        sr, n = 48000, int(48000 * 0.055)
+        out = []
+        for i in range(n):
+            t = i / sr
+            c = math.sin(2 * math.pi * 1900 * t) * math.exp(-t * 95.0) * 0.55
+            thud = random.uniform(-1.0, 1.0) * math.exp(-t * 110.0) * 0.45
+            out.append((c + thud) * 0.72)
+        _write_mono_wav(click_wav, out, sr)
+
+    return music_wav, whoosh_wav, pop_wav, click_wav
 
 
-def _build_sfx_track(cut_events: list[tuple[float, str]], total_dur: float, whoosh_wav: Path, pop_wav: Path, out_sfx: Path) -> Path:
-    """Places restrained transition SFX at exact scene cut timestamps (pure Python PCM mix, ultra-fast)."""
+def _build_sfx_track(cut_events: list[tuple[float, str]], total_dur: float, w_wav: Path, p_wav: Path, c_wav: Path, out_sfx: Path) -> Path:
     sr = 48000
     total_samples = max(sr, int(math.ceil(total_dur * sr)))
     mix = [0.0] * total_samples
@@ -87,14 +96,11 @@ def _build_sfx_track(cut_events: list[tuple[float, str]], total_dur: float, whoo
             vals = struct.unpack(f"<{len(raw)//2}h", raw)
             return [v / 32767.0 for v in vals]
 
-    w_pcm = load_pcm(whoosh_wav)
-    p_pcm = load_pcm(pop_wav)
-
+    banks = {"whoosh": (load_pcm(w_wav), 0.28), "pop": (load_pcm(p_wav), 0.34), "click": (load_pcm(c_wav), 0.36)}
     for ts, kind in cut_events:
-        if ts <= 0.15 or ts >= total_dur - 0.5:
+        if ts <= 0.12 or ts >= total_dur - 0.4:
             continue
-        src = p_pcm if kind == "pop" else w_pcm
-        gain = 0.36 if kind == "pop" else 0.30
+        src, gain = banks.get(kind, banks["whoosh"])
         start_i = int(ts * sr)
         for j, smp in enumerate(src):
             idx = start_i + j
@@ -113,9 +119,8 @@ def mix_and_mux(
     music_path: Path | None = None,
     cut_events: list[tuple[float, str]] | None = None,
 ) -> dict:
-    """Voice cleanup + sidechain-ducked editorial music + scene-synced SFX + 2-pass -14 LUFS + H.264 copy mux."""
     work_dir.mkdir(parents=True, exist_ok=True)
-    default_music, whoosh_wav, pop_wav = ensure_builtin_music_and_sfx(work_dir)
+    default_music, w_wav, p_wav, c_wav = ensure_builtin_music_and_sfx(work_dir)
     bed = music_path if (music_path and music_path.exists()) else default_music
 
     vid_dur = float(
@@ -125,19 +130,18 @@ def mix_and_mux(
         ).strip()
     )
     dur = max(5.0, vid_dur)
-    fade_st = max(0.5, dur - 2.2)
+    fade_st = max(0.5, dur - 2.0)
 
-    sfx_wav = _build_sfx_track(cut_events or [], dur, whoosh_wav, pop_wav, work_dir / "sfx_track.wav")
+    sfx_wav = _build_sfx_track(cut_events or [], dur, w_wav, p_wav, c_wav, work_dir / "sfx_track.wav")
     mix_wav = work_dir / "mix.wav"
     final_wav = work_dir / "final.wav"
 
-    # Pad voice cleanly to full video duration so final words NEVER cut off; gentle noise gate softens breaths
     fc = (
         f"[0:a]apad=whole_dur={dur:.2f},highpass=f=75,"
         f"acompressor=threshold=-18dB:ratio=3:attack=5:release=90,asplit=2[v1][v2];"
-        f"[1:a]volume=-17dB,atrim=0:{dur:.2f},afade=t=out:st={fade_st:.2f}:d=2.2[m];"
+        f"[1:a]volume=-17dB,atrim=0:{dur:.2f},afade=t=out:st={fade_st:.2f}:d=2.0[m];"
         f"[m][v1]sidechaincompress=threshold=0.035:ratio=7:attack=15:release=280[md];"
-        f"[2:a]volume=-10dB,atrim=0:{dur:.2f}[sx];"
+        f"[2:a]volume=-9dB,atrim=0:{dur:.2f}[sx];"
         f"[v2][md][sx]amix=inputs=3:normalize=0,alimiter=limit=0.89[mix]"
     )
     subprocess.run(

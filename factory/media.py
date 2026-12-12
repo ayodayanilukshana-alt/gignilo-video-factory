@@ -7,168 +7,86 @@ import httpx
 log = logging.getLogger("vf.media")
 
 
-def _slug(q: str, tag: str) -> str:
-    h = hashlib.sha1(f"{q}|{tag}".encode("utf-8")).hexdigest()[:10]
+def _slug(q: str) -> str:
+    h = hashlib.sha1(q.encode("utf-8")).hexdigest()[:10]
     clean = "".join(ch if ch.isalnum() else "_" for ch in q.lower()).strip("_")[:22]
-    return f"{clean}_{h}"
+    return f"vid_{clean}_{h}.mp4"
 
 
-def _download(url: str, dest: Path) -> bool:
+def _download_mp4(url: str, dest: Path) -> bool:
     try:
-        with httpx.Client(timeout=35, follow_redirects=True) as client:
-            r = client.get(url, headers={"User-Agent": "GigniloVideoFactory/1.6 (https://gignilo.org)"})
-            if r.status_code != 200 or len(r.content) < 6000:
+        with httpx.Client(timeout=40, follow_redirects=True) as client:
+            r = client.get(url, headers={"User-Agent": "GigniloVideoFactory/1.7"})
+            if r.status_code != 200 or len(r.content) < 25_000:
                 return False
             dest.write_bytes(r.content)
             return True
     except Exception as e:
-        log.debug("Download failed for %s: %s", url[:80], e)
+        log.debug("Video download failed (%s): %s", url[:60], e)
         return False
 
 
-def _try_pixabay_video(query: str, cache_dir: Path, api_key: str) -> tuple[str, str] | None:
-    if not api_key:
+def fetch_video_only(query: str, cache_dir: Path, api_key: str, used_ids: set[int]) -> str | None:
+    """Strictly fetches a real moving MP4 clip from Pixabay Video API. NEVER returns static images."""
+    if not api_key or not query:
         return None
     try:
         with httpx.Client(timeout=20) as client:
             r = client.get(
                 "https://pixabay.com/api/videos/",
-                params={"key": api_key, "q": query, "per_page": 6, "safesearch": "true"},
+                params={"key": api_key, "q": query, "per_page": 10, "safesearch": "true"},
             )
             if r.status_code != 200:
+                log.warning("Pixabay video HTTP %d for '%s'", r.status_code, query)
                 return None
             hits = r.json().get("hits") or []
             if not hits:
                 return None
-            # Prefer portrait/vertical clips if present, else crisp medium clip
-            pick = next(
-                (h for h in hits if ((h.get("videos") or {}).get("medium") or {}).get("height", 0) > ((h.get("videos") or {}).get("medium") or {}).get("width", 0)),
-                hits[0],
-            )
+            # Avoid repeating the exact same clip ID across scenes in one video!
+            fresh = [h for h in hits if int(h.get("id") or 0) not in used_ids] or hits
+            # Prefer crisp medium/small H.264 clips with duration >= 5s
+            pick = next((h for h in fresh if int(h.get("duration") or 0) >= 5), fresh[0])
+            used_ids.add(int(pick.get("id") or 0))
             vids = pick.get("videos") or {}
             url = (vids.get("medium") or {}).get("url") or (vids.get("small") or {}).get("url")
             if not url:
                 return None
-            fname = f"{_slug(query, 'pv')}.mp4"
+            fname = _slug(f"{query}_{pick.get('id')}")
             dest = cache_dir / fname
-            if dest.exists() or _download(url, dest):
-                return fname, "video"
+            if dest.exists() or _download_mp4(url, dest):
+                return fname
     except Exception as e:
         log.debug("Pixabay video error (%s): %s", query, e)
     return None
 
 
-def _try_pixabay_photo(query: str, cache_dir: Path, api_key: str) -> tuple[str, str] | None:
-    if not api_key:
-        return None
-    try:
-        with httpx.Client(timeout=20) as client:
-            r = client.get(
-                "https://pixabay.com/api/",
-                params={"key": api_key, "q": query, "image_type": "photo", "per_page": 6, "safesearch": "true"},
-            )
-            if r.status_code != 200:
-                return None
-            hits = r.json().get("hits") or []
-            if not hits:
-                return None
-            url = hits[0].get("largeImageURL") or hits[0].get("webformatURL")
-            if not url:
-                return None
-            fname = f"{_slug(query, 'pp')}.jpg"
-            dest = cache_dir / fname
-            if dest.exists() or _download(url, dest):
-                return fname, "image"
-    except Exception as e:
-        log.debug("Pixabay photo error (%s): %s", query, e)
-    return None
-
-
-def _try_wikimedia_image(query: str, cache_dir: Path) -> tuple[str, str] | None:
-    try:
-        with httpx.Client(timeout=20) as client:
-            r = client.get(
-                "https://commons.wikimedia.org/w/api.php",
-                params={
-                    "action": "query",
-                    "generator": "search",
-                    "gsrsearch": query,
-                    "gsrnamespace": 6,
-                    "gsrlimit": 5,
-                    "prop": "imageinfo",
-                    "iiprop": "url|mime",
-                    "iiurlwidth": 1200,
-                    "format": "json",
-                },
-                headers={"User-Agent": "GigniloVideoFactory/1.6 (https://gignilo.org)"},
-            )
-            if r.status_code != 200:
-                return None
-            pages = (r.json().get("query") or {}).get("pages") or {}
-            for pg in pages.values():
-                info = (pg.get("imageinfo") or [{}])[0]
-                mime = str(info.get("mime") or "")
-                if "jpeg" not in mime and "png" not in mime:
-                    continue
-                url = info.get("thumburl") or info.get("url")
-                if not url:
-                    continue
-                ext = ".png" if "png" in mime else ".jpg"
-                fname = f"{_slug(query, 'wiki')}{ext}"
-                dest = cache_dir / fname
-                if dest.exists() or _download(url, dest):
-                    return fname, "image"
-    except Exception as e:
-        log.debug("Wikimedia error (%s): %s", query, e)
-    return None
-
-
-def _try_nasa_image(query: str, cache_dir: Path) -> tuple[str, str] | None:
-    try:
-        with httpx.Client(timeout=20) as client:
-            r = client.get("https://images-api.nasa.gov/search", params={"q": query, "media_type": "image"})
-            if r.status_code != 200:
-                return None
-            items = ((r.json().get("collection") or {}).get("items")) or []
-            for it in items[:5]:
-                link = next((l.get("href") for l in (it.get("links") or []) if str(l.get("href", "")).endswith(".jpg")), None)
-                if link:
-                    fname = f"{_slug(query, 'nasa')}.jpg"
-                    dest = cache_dir / fname
-                    if dest.exists() or _download(link, dest):
-                        return fname, "image"
-    except Exception as e:
-        log.debug("NASA error (%s): %s", query, e)
-    return None
-
-
 def populate_scene_media(scenes: list[dict], cache_dir: Path) -> list[dict]:
-    """Downloads real topic-matched B-roll clips/photos into engine/public/cache/ for scenes with visual_query."""
+    """Populates real moving MP4 video clips ONLY (never static photos) for scenes requesting video_query or mosaic_queries."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     px_key = os.getenv("PIXABAY_API_KEY", "").strip()
+    used_ids: set[int] = set()
     out: list[dict] = []
 
     for sc in scenes:
         sc2 = dict(sc)
-        q = str(sc2.get("visual_query") or "").strip()
-        if not q:
-            out.append(sc2)
-            continue
+        vq = str(sc2.get("video_query") or "").strip()
+        if vq:
+            fname = fetch_video_only(vq, cache_dir, px_key, used_ids)
+            if fname:
+                sc2["media_file"] = fname
+                sc2["media_type"] = "video"
+                log.info("Video [%s] '%s' -> %s", sc2.get("id"), vq, fname)
 
-        hint = str(sc2.get("media_hint") or "video").lower()
-        res = None
-        if hint == "nasa":
-            res = _try_nasa_image(q, cache_dir) or _try_pixabay_video(q, cache_dir, px_key) or _try_wikimedia_image(q, cache_dir)
-        elif hint == "photo":
-            res = _try_pixabay_photo(q, cache_dir, px_key) or _try_wikimedia_image(q, cache_dir) or _try_pixabay_video(q, cache_dir, px_key)
-        else:
-            res = _try_pixabay_video(q, cache_dir, px_key) or _try_pixabay_photo(q, cache_dir, px_key) or _try_wikimedia_image(q, cache_dir)
+        m_queries = sc2.get("mosaic_queries") or []
+        if m_queries:
+            m_files = []
+            for mq in m_queries[:4]:
+                fn = fetch_video_only(str(mq), cache_dir, px_key, used_ids)
+                if fn:
+                    m_files.append(fn)
+            if m_files:
+                sc2["mosaic_files"] = m_files
+                log.info("Mosaic [%s] -> %d live videos", sc2.get("id"), len(m_files))
 
-        if res:
-            sc2["media_file"], sc2["media_type"] = res
-            log.info("Media [%s] '%s' -> %s (%s)", sc2.get("id"), q, res[0], res[1])
-        else:
-            log.info("Media [%s] '%s' -> editorial surface fallback", sc2.get("id"), q)
         out.append(sc2)
-
     return out

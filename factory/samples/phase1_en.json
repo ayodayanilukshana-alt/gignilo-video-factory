@@ -1,79 +1,57 @@
 {
   "hook": "Why Half of Asia Went Offline in One Night",
   "footer": "Pay & eligibility vary • Never pay to apply",
-  "display_script": "On December 26, 2006, banks froze and millions across Asia suddenly lost the internet. Everyone blamed a failed satellite. The truth? An underwater earthquake off Taiwan snapped eight submarine fiber-optic cables resting four thousand meters beneath the sea. Over ninety-eight percent of international data does not move through space — it moves through ocean-floor cables. Today, that high-speed fiber mesh connects Asia to Europe and the US in milliseconds, letting skilled talent work remote USD roles from anywhere. The trap? Job boards are flooded with fake deposit and training-fee scams. Never pay to apply. That is why we built GIGNILO — a free Telegram job network that screens remote jobs, freelance gigs, and bounties daily. Join our free Telegram channels in the bio link for daily feeds, and start @GigniloBot for 20-second personal skill alerts plus a free Scam Check.",
-  "spoken_script": "On December twenty-sixth, two thousand six, banks froze and millions across Asia suddenly lost the internet! Everyone blamed a failed satellite. The truth? An underwater earthquake off Taiwan snapped eight submarine fiber-optic cables resting four thousand meters beneath the sea. Over ninety-eight percent of international data does not move through space — it moves through ocean-floor cables! Today, that high-speed fiber mesh connects Asia to Europe and the US in milliseconds, letting skilled talent work remote USD roles from anywhere. The trap? Job boards are flooded with fake deposit and training-fee scams. Never pay to apply! That is why we built GIGNILO — a free Telegram job network that screens remote jobs, freelance gigs, and bounties daily. Join our free Telegram channels in the bio link for daily feeds, and start @GigniloBot for twenty-second personal skill alerts plus a free Scam Check.",
+  "display_script": "On December 26, 2006, banks froze and millions across Asia suddenly lost the internet. Everyone blamed a satellite. In reality, an underwater earthquake snapped eight fiber-optic cables resting four thousand meters beneath the ocean. Over ninety-eight percent of global internet traffic runs through ocean-floor cables, not space. Today that fiber mesh connects Asia to Europe and the US in milliseconds, letting skilled talent work remote USD roles from anywhere. The catch? Public boards are flooded with fake registration-fee scams. Legit employers never charge applicants. That is why we built GIGNILO — a free Telegram job network that screens remote jobs, freelance gigs, and bounties daily. Join our free Telegram channels via the bio link, and start @GigniloBot for 20-second personal skill alerts plus a free Scam Check.",
+  "spoken_script": "On December twenty-sixth, two thousand six, banks froze and millions across Asia suddenly lost the internet. Everyone blamed a satellite. In reality, an underwater earthquake snapped eight fiber-optic cables resting four thousand meters beneath the ocean. Over ninety-eight percent of global internet traffic runs through ocean-floor cables, not space. Today that fiber mesh connects Asia to Europe and the US in milliseconds, letting skilled talent work remote USD roles from anywhere. The catch? Public boards are flooded with fake registration-fee scams. Legit employers never charge applicants. That is why we built GIGNILO — a free Telegram job network that screens remote jobs, freelance gigs, and bounties daily. Join our free Telegram channels via the bio link, and start @GigniloBot for twenty-second personal skill alerts plus a free Scam Check.",
   "scenes": [
     {
       "id": "e01",
-      "type": "broll-hook",
+      "type": "ae-cursor-box",
       "transition": "hard-cut",
-      "duration_s": 2.4,
-      "visual_query": "deep ocean underwater dark waves",
-      "corner_top": "DEC 26 • 2006",
-      "corner_bottom": "01 // ASIA BLACKOUT",
-      "kicker": "REAL HISTORY",
-      "headline": "Why Half of Asia Went Offline in One Night",
-      "highlight": "Offline"
+      "duration_s": 2.6,
+      "kicker": "DEC 26 • 2006",
+      "headline": "Why Half of Asia Went Offline Overnight",
+      "subtext": "REAL INFRASTRUCTURE STORY"
     },
     {
       "id": "e02",
-      "type": "broll-story",
-      "transition": "flash-cut",
-      "duration_s": 2.2,
-      "visual_query": "satellite earth space orbit",
-      "media_hint": "nasa",
-      "corner_top": "THE MYTH",
-      "corner_bottom": "02 // WRONG GUESS",
-      "kicker": "EVERYONE BLAMED",
-      "headline": "A Failed Satellite in Space",
-      "highlight": "Satellite"
+      "type": "ae-video-card-3d",
+      "mode": "light",
+      "transition": "whip-left",
+      "duration_s": 2.6,
+      "video_query": "ocean dark waves aerial",
+      "kicker": "THE ASSUMPTION",
+      "headline": "Not a Satellite...",
+      "highlight": "OCEAN FLOOR",
+      "subtext": "Everyone blamed space — the answer was underwater."
     },
     {
       "id": "e03",
-      "type": "sticker-alert",
-      "mode": "alert",
-      "transition": "zoom-punch",
-      "duration_s": 1.9,
-      "corner_top": "REALITY",
-      "corner_bottom": "03 // NOT SPACE",
-      "headline": "NOT SATELLITES!",
-      "subtext": "Look 4,000 meters underwater"
+      "type": "ae-kinetic-flip",
+      "mode": "dark",
+      "transition": "flash-cut",
+      "duration_s": 2.2,
+      "kicker": "7.0 EARTHQUAKE",
+      "headline": "8 Subsea Cables Snapped",
+      "highlight": "UNDERWATER LANDSLIDE"
     },
     {
       "id": "e04",
-      "type": "broll-story",
-      "transition": "whip-left",
-      "duration_s": 2.6,
-      "visual_query": "underwater ocean seabed dark blue",
-      "corner_top": "TAIWAN QUAKE",
-      "corner_bottom": "04 // LANDSLIDES",
-      "kicker": "7.0 EARTHQUAKE",
-      "headline": "Underwater landslides snapped 8 fiber cables at once",
-      "highlight": "8 fiber cables"
-    },
-    {
-      "id": "e05",
-      "type": "broll-stat",
+      "type": "ae-masked-stat",
       "transition": "zoom-punch",
-      "duration_s": 2.3,
-      "visual_query": "fiber optic glowing cables dark",
-      "corner_top": "OCEAN FLOOR",
-      "corner_bottom": "05 // DEPTH",
-      "kicker": "SUBSEA INFRASTRUCTURE",
+      "duration_s": 2.5,
+      "video_query": "fiber optic technology lights",
+      "kicker": "OCEAN FLOOR",
       "stat_num": 4000,
       "stat_suffix": "m",
       "stat_label": "Beneath The Ocean Surface"
     },
     {
-      "id": "e06",
-      "type": "chart-bar",
-      "mode": "light",
+      "id": "e05",
+      "type": "ae-bar-minimal",
       "transition": "whip-up",
-      "duration_s": 2.8,
-      "corner_top": "GLOBAL DATA",
-      "corner_bottom": "06 // VERIFIED TRAFFIC",
-      "kicker": "REAL DATA",
+      "duration_s": 2.9,
+      "kicker": "GLOBAL DATA TRAFFIC",
       "headline": "How International Internet Moves",
       "bars": [
         {
@@ -90,140 +68,123 @@
       ]
     },
     {
-      "id": "e07",
-      "type": "map-route",
-      "mode": "dark",
+      "id": "e06",
+      "type": "ae-video-mosaic-4",
+      "mode": "brand",
       "transition": "whip-left",
-      "duration_s": 2.8,
-      "corner_top": "GLOBAL MESH",
-      "corner_bottom": "07 // LATENCY",
-      "kicker": "MILLISECOND LINKS",
-      "headline": "Asia Connected Directly to Global Hiring Hubs",
-      "nodes": [
-        "Colombo",
-        "Mumbai",
-        "London",
-        "New York"
+      "duration_s": 3.0,
+      "mosaic_queries": [
+        "laptop work desk",
+        "coding computer screen",
+        "video editing studio",
+        "coffee laptop typing"
       ],
-      "route_badge": "LIVE FIBER"
+      "kicker": "BORDERLESS WORK",
+      "headline": "Remote USD Talent Anywhere"
+    },
+    {
+      "id": "e07",
+      "type": "ae-notes-typing",
+      "transition": "whip-up",
+      "duration_s": 3.2,
+      "note_title": "The Catch: Fake Job Scams",
+      "note_body": "Public job boards are flooded with deposit & training-fee traps. Legit employers NEVER charge you to apply."
     },
     {
       "id": "e08",
-      "type": "broll-story",
-      "transition": "flash-cut",
-      "duration_s": 2.5,
-      "visual_query": "laptop remote work desk coffee night",
-      "corner_top": "BORDERLESS WORK",
-      "corner_bottom": "08 // REMOTE ECONOMY",
-      "kicker": "GLOBAL ROLES",
-      "headline": "Remote USD talent now works from anywhere",
-      "highlight": "anywhere"
+      "type": "ae-domain-bar",
+      "transition": "whip-left",
+      "duration_s": 3.0,
+      "kicker": "5-SECOND CHECK",
+      "headline": "Spot Fake Offers Instantly",
+      "bad_url": "easy-wfh-pay.xyz/fee",
+      "bad_note": "Asks for deposit or training fee = 100% SCAM",
+      "good_url": "company.com/careers",
+      "good_note": "Official employer portal — always $0 to apply"
     },
     {
       "id": "e09",
-      "type": "split-impact",
-      "mode": "alert",
-      "transition": "zoom-punch",
-      "duration_s": 1.9,
-      "corner_top": "THE CATCH",
-      "corner_bottom": "09 // SCAM FLOOD",
-      "kicker": "WATCH OUT",
-      "headline": "FAKE JOBS",
-      "subtext": "Deposit & Training Fee Traps"
+      "type": "ae-kinetic-flip",
+      "mode": "light",
+      "transition": "flash-cut",
+      "duration_s": 2.2,
+      "kicker": "MEET THE NETWORK",
+      "headline": "GIGNILO",
+      "highlight": "FREE TELEGRAM JOB NETWORK"
     },
     {
       "id": "e10",
-      "type": "domain-compare",
-      "mode": "light",
-      "transition": "whip-up",
-      "duration_s": 2.9,
-      "corner_top": "SCAM SHIELD",
-      "corner_bottom": "10 // CHECK DOMAIN",
-      "kicker": "ZERO FEE RULE",
-      "headline": "Spot Fake Offers in 5 Seconds",
-      "bad_url": "easy-wfh-pay.xyz/fee",
-      "bad_note": "Registration / deposit fee = 100% SCAM",
-      "good_url": "company.com/careers",
-      "good_note": "Official employer portal — $0 to apply"
+      "type": "ae-phone-3d-notif",
+      "mode": "dark",
+      "transition": "zoom-punch",
+      "duration_s": 3.2,
+      "video_query": "digital network globe dark",
+      "notif_app": "GIGNILO Remote",
+      "notif_badge": "SCREENED",
+      "notif_title": "Remote Support, Design & Bounties",
+      "notif_body": "Direct employer apply links open to Asia & Worldwide — screened daily."
     },
     {
       "id": "e11",
-      "type": "sticker-alert",
-      "mode": "light",
-      "transition": "flash-cut",
-      "duration_s": 1.9,
-      "corner_top": "GOLDEN RULE",
-      "corner_bottom": "11 // ZERO EXCEPTIONS",
-      "headline": "NO PAYMENT",
-      "subtext": "Legit employers NEVER charge applicants"
+      "type": "ae-hanging-polaroids",
+      "transition": "whip-left",
+      "duration_s": 3.4,
+      "headline": "3 Free Tools Inside GIGNILO",
+      "polaroids": [
+        {
+          "num": "01",
+          "title": "Screened Feeds",
+          "sub": "Zero pay-to-apply spam"
+        },
+        {
+          "num": "02",
+          "title": "Topic Channels",
+          "sub": "Remote • Gigs • Bounties"
+        },
+        {
+          "num": "03",
+          "title": "Free Scam Check",
+          "sub": "Paste any offer in bot"
+        }
+      ]
     },
     {
       "id": "e12",
-      "type": "split-impact",
-      "mode": "light",
-      "transition": "whip-left",
-      "duration_s": 2.3,
-      "corner_top": "MEET GIGNILO",
-      "corner_bottom": "12 // WHAT IS GIGNILO?",
-      "kicker": "FREE TELEGRAM JOB NETWORK",
-      "headline": "GIGNILO",
-      "subtext": "Daily Scam-Screened Remote Jobs, Gigs & Bounties"
-    },
-    {
-      "id": "e13",
-      "type": "telegram-card",
-      "mode": "dark",
+      "type": "ae-channels-grid",
       "transition": "whip-up",
-      "duration_s": 2.9,
-      "corner_top": "SCREENED LISTING",
-      "corner_bottom": "13 // WORLDWIDE OK",
-      "kicker": "OPEN WORLDWIDE",
-      "job_title": "Remote Support, Design & Open Bounties",
-      "company": "Global Screened Employers",
-      "pay": "USD Remote • $0 Fee",
-      "subtext": "Direct employer apply links — zero scam spam."
-    },
-    {
-      "id": "e14",
-      "type": "channels-hub",
-      "mode": "light",
-      "transition": "zoom-punch",
       "duration_s": 4.2,
-      "corner_top": "ALL LINKS IN BIO",
-      "corner_bottom": "14 // CHANNELS + BOT",
-      "kicker": "FREE TELEGRAM CHANNELS + BOT",
-      "headline": "Join the free channels + bot via the link below:",
+      "kicker": "ALL LINKS IN BIO",
+      "headline": "Join Free Channels + Bot Below:",
       "channels": [
         {
-          "name": "🌍 GIGNILO Remote Jobs & Tasks",
-          "desc": "Daily screened global USD & starter listings",
+          "icon": "globe",
+          "name": "Remote Jobs & Tasks",
+          "desc": "Daily global USD & starter listings",
           "tag": "CHANNELS"
         },
         {
-          "name": "💼 Gigs & 🏆 Open Bounties",
-          "desc": "Direct freelance leads & no-CV cash bounties",
+          "icon": "shield",
+          "name": "Gigs & Open Bounties",
+          "desc": "Direct freelance leads & no-CV cash prizes",
           "tag": "CHANNELS"
         },
         {
-          "name": "🤖 @GigniloBot",
+          "icon": "bot",
+          "name": "@GigniloBot",
           "desc": "20-sec personal skill alerts + Free Scam Check",
           "tag": "BOT"
         }
       ]
     },
     {
-      "id": "e15",
-      "type": "outro-brand",
-      "mode": "dark",
-      "transition": "flash-cut",
-      "duration_s": 3.5,
-      "corner_top": "GIGNILO • GLOBAL",
-      "corner_bottom": "15 // JOIN FREE",
+      "id": "e13",
+      "type": "ae-search-cta",
+      "transition": "zoom-punch",
+      "duration_s": 3.8,
       "kicker": "NEVER PAY TO APPLY",
-      "headline": "Telegram Channels + @GigniloBot",
-      "subtext": "Tap the link in bio / description to join free",
-      "handle": "Links Below • Free Access",
-      "channels_note": "Remote Jobs • Gigs • Bounties • Tasks • @GigniloBot"
+      "headline": "Start Free Via Link Below",
+      "search_query": "@GigniloBot • Bio Link",
+      "cta_sub": "Free Telegram Channels + Personal Bot Alerts"
     }
   ]
 }

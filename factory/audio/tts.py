@@ -14,9 +14,9 @@ from factory.turso import TursoDB
 log = logging.getLogger("vf.tts")
 
 EDGE_VOICES = {
-    "si": ("si-LK-ThiliniNeural", "+10%"),
-    "hi": ("hi-IN-MadhurNeural", "+10%"),
-    "en": ("en-US-AndrewMultilingualNeural", "+8%"),
+    "si": ("si-LK-ThiliniNeural", "+5%"),
+    "hi": ("hi-IN-MadhurNeural", "+5%"),
+    "en": ("en-US-AndrewMultilingualNeural", "+4%"),
 }
 
 GEMINI_VOICES = {
@@ -31,18 +31,18 @@ GEMINI_LANG_CODES = {
     "en": "en-US",
 }
 
-# Brisk, punchy short-form creator delivery — eliminates sleepy slow narration!
+# Confident, crisp, natural storytelling pace (neither sleepy nor breathless!)
 GEMINI_STYLES = {
-    "si": "energetic, brisk, sharp TikTok storyteller in Sri Lankan Sinhala, fast engaging pace, punchy emphasis, zero sleepy slow pauses",
-    "hi": "energetic, brisk, punchy young Indian Reels creator, fast crisp pacing, lively engaging delivery, zero slow pauses",
-    "en": "energetic, fast-paced Vox-style short-form explainer narrator, crisp punchy rhythm, high retention delivery, zero slow drawl",
+    "si": "clear, confident, engaging Sri Lankan narrator, natural crisp storytelling pace with clean pauses between thoughts, energetic yet easy to follow",
+    "hi": "clear, confident, lively young Indian creator, natural crisp storytelling pace, engaging and easy to follow",
+    "en": "clear, confident, engaging documentary narrator like Vox, brisk yet unhurried rhythm, crisp enunciation",
 }
 
-# Natural pitch-preserving FFmpeg tempo boost + dead-air trim so audio hits <60s with zero sleepiness
+# Goldilocks tempo boost: faster than raw Gemini (1.00), calmer & clearer than 1.14
 TEMPO_BOOST = {
-    "si": 1.14,
-    "hi": 1.12,
-    "en": 1.08,
+    "si": 1.06,
+    "hi": 1.06,
+    "en": 1.04,
 }
 
 DEFAULT_PRON_DICT = {
@@ -100,12 +100,12 @@ def apply_pron_dict(text: str, mapping: dict[str, str]) -> str:
 
 
 def _polish_voice_file(in_path: Path, out_wav: Path, lang: str) -> None:
-    """Removes sleepy pauses >0.18s, applies natural pitch-preserving tempo boost, and adds clean 0.45s tail."""
-    tempo = TEMPO_BOOST.get(lang, 1.10)
+    """Trims only long dead pauses >0.28s, applies gentle natural tempo boost, keeps clean 0.55s ending."""
+    tempo = TEMPO_BOOST.get(lang, 1.05)
     af = (
-        f"silenceremove=start_periods=1:start_threshold=-42dB:"
-        f"stop_periods=-1:stop_duration=0.18:stop_threshold=-36dB,"
-        f"atempo={tempo:.2f},apad=pad_dur=0.45"
+        f"silenceremove=start_periods=1:start_threshold=-44dB:"
+        f"stop_periods=-1:stop_duration=0.28:stop_threshold=-39dB,"
+        f"atempo={tempo:.2f},apad=pad_dur=0.55"
     )
     subprocess.run(
         ["ffmpeg", "-y", "-i", str(in_path), "-af", af, "-ar", "48000", "-ac", "1", str(out_wav)],
@@ -249,7 +249,7 @@ def synthesize_voice(
     prefer_edge: bool = False,
     voice_override: str | None = None,
 ) -> dict:
-    """Synthesizes brisk, energetic 48kHz mono WAV with zero sleepy pauses."""
+    """Synthesizes Goldilocks-paced 48kHz mono WAV (natural, crisp, zero sleepiness or rush)."""
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     pdict = load_pron_dict(db, lang)
     clean_spoken = apply_pron_dict(spoken_text, pdict)

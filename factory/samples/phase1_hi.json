@@ -1,80 +1,58 @@
 {
   "hook": "2006 Mein Ek Raat Mein Aadhe Asia Ka Internet Band Kaise Hua?",
   "footer": "Pay & eligibility vary • Never pay to apply",
-  "display_script": "26 December 2006 ki raat, achanak Asia ke banks aur internet ek saath ruk gaye. Sabko laga satellite fail ho gaya. Sach? Taiwan ke paas samundar ke neeche earthquake se chaar hazaar meter gehraai mein aath fiber cables ek saath toot gaye. Duniya ka 98 percent data satellite se nahi, samundar ke neeche cables se chalta hai. Aaj wahi high-speed cables India ko London aur US se milliseconds mein jodte hain — matlab ghar baithe global USD remote kaam possible hai. Bas fake WhatsApp task aur registration fee scams se bachna — asli company kabhi apply karne ka paisa nahi maangti. Isi liye humne GIGNILO banaya — ek free Telegram job network jo roz scam-screened WFH jobs, gigs aur bounties bhejta hai. Bio link se hamare GIGNILO India aur Remote Telegram channels join karo, aur personal skill alerts plus free Scam Check ke liye @GigniloBot start karo.",
-  "spoken_script": "छब्बीस दिसंबर दो हज़ार छह की रात, अचानक एशिया के बैंक्स और इंटरनेट एक साथ रुक गए! सबको लगा सैटेलाइट फेल हो गया। सच? ताइवान के पास समुद्र के नीचे भूकंप से चार हज़ार मीटर गहराई में आठ फाइबर केबल्स एक साथ टूट गए। दुनिया का 98 प्रतिशत डेटा सैटेलाइट से नहीं, समुद्र के नीचे केबल्स से चलता है! आज वही हाई स्पीड केबल्स इंडिया को लंदन और अमेरिका से मिलीसेकंड्स में जोड़ते हैं, मतलब घर बैठे ग्लोबल डॉलर रिमोट काम पॉसिबल है। बस फेक वॉट्सऐप टास्क और रजिस्ट्रेशन फीस स्कैम्स से बचना — असली कंपनी कभी अप्लाई करने का पैसा नहीं मांगती! इसी लिए हमने GIGNILO बनाया — एक फ्री टेलीग्राम जॉब नेटवर्क जो रोज़ स्कैम स्क्रीन्ड वर्क फ्रॉम होम जॉब्स, गिग्स और बाउंटीज़ भेजता है। बायो लिंक से हमारे इंडिया और रिमोट टेलीग्राम चैनल्स जॉइन करो, और पर्सनल स्किल अलर्ट्स प्लस फ्री स्कैम चेक के लिए @GigniloBot स्टार्ट करो।",
+  "display_script": "26 December 2006 ki raat, achanak Asia ke banks aur internet ek saath ruk gaye. Sabko laga satellite fail ho gaya. Asal mein Taiwan ke paas samundar ke neeche earthquake se chaar hazaar meter gehraai mein aath fiber cables ek saath toot gaye. Duniya ka 98 percent internet satellite se nahi, samundar ke neeche cables se chalta hai. Aaj wahi high-speed network India ko London aur US se milliseconds mein jodta hai — matlab ghar baithe global USD remote kaam possible hai. Bas fake WhatsApp task aur registration fee scams se bachna — asli company kabhi apply karne ka paisa nahi maangti. Isi liye humne GIGNILO banaya — ek free Telegram job network jo roz scam-screened WFH jobs, gigs aur bounties bhejta hai. Bio link se hamare GIGNILO India aur Remote Telegram channels join karo, aur personal skill alerts plus free Scam Check ke liye @GigniloBot start karo.",
+  "spoken_script": "छब्बीस दिसंबर दो हज़ार छह की रात, अचानक एशिया के बैंक्स और इंटरनेट एक साथ रुक गए। सबको लगा सैटेलाइट फेल हो गया। असल में ताइवान के पास समुद्र के नीचे भूकंप से चार हज़ार मीटर गहराई में आठ फाइबर केबल्स एक साथ टूट गए। दुनिया का 98 प्रतिशत इंटरनेट सैटेलाइट से नहीं, समुद्र के नीचे केबल्स से चलता है। आज वही हाई स्पीड नेटवर्क इंडिया को लंदन और अमेरिका से मिलीसेकंड्स में जोड़ता है, मतलब घर बैठे ग्लोबल डॉलर रिमोट काम पॉसिबल है। बस फेक वॉट्सऐप टास्क और रजिस्ट्रेशन फीस स्कैम्स से बचना। असली कंपनी कभी अप्लाई करने का पैसा नहीं मांगती। इसी लिए हमने GIGNILO बनाया — एक फ्री टेलीग्राम जॉब नेटवर्क जो रोज़ स्कैम स्क्रीन्ड वर्क फ्रॉम होम जॉब्स, गिग्स और बाउंटीज़ भेजता है। बायो लिंक से हमारे इंडिया और रिमोट टेलीग्राम चैनल्स जॉइन करो, और पर्सनल स्किल अलर्ट्स प्लस फ्री स्कैम चेक के लिए @GigniloBot स्टार्ट करो।",
   "scenes": [
     {
       "id": "h01",
-      "type": "broll-hook",
+      "type": "ae-cursor-box",
       "transition": "hard-cut",
-      "duration_s": 2.4,
-      "visual_query": "deep ocean underwater dark waves",
-      "corner_top": "DEC 26 • 2006",
-      "corner_bottom": "01 // ASIA BLACKOUT",
-      "kicker": "REAL STORY",
-      "headline": "Ek Raat Mein Aadhe Asia Ka Internet Band Kaise Hua?",
-      "highlight": "Internet Band"
+      "duration_s": 2.6,
+      "kicker": "DEC 26 • 2006",
+      "headline": "Ek Raat Mein Aadhe Asia Ka Internet Band!",
+      "subtext": "REAL INFRASTRUCTURE STORY"
     },
     {
       "id": "h02",
-      "type": "broll-story",
-      "transition": "flash-cut",
-      "duration_s": 2.2,
-      "visual_query": "satellite earth space orbit",
-      "media_hint": "nasa",
-      "corner_top": "WRONG GUESS",
-      "corner_bottom": "02 // MYTH",
-      "kicker": "SABKO LAGA",
-      "headline": "Koi Satellite Fail Ho Gaya Hai",
-      "highlight": "Satellite"
+      "type": "ae-video-card-3d",
+      "mode": "light",
+      "transition": "whip-left",
+      "duration_s": 2.6,
+      "video_query": "ocean dark waves aerial",
+      "kicker": "GALAT ANDAZA",
+      "headline": "Satellite Nahi...",
+      "highlight": "OCEAN FLOOR",
+      "subtext": "Asli wajah 4,000 meter samundar ke neeche thi."
     },
     {
       "id": "h03",
-      "type": "sticker-alert",
-      "mode": "alert",
-      "transition": "zoom-punch",
-      "duration_s": 1.9,
-      "corner_top": "ASLI SACH",
-      "corner_bottom": "03 // UNDERWATER",
-      "headline": "NOT SATELLITES!",
-      "subtext": "Asli raaz 4,000 meter samundar ke neeche!"
+      "type": "ae-kinetic-flip",
+      "mode": "dark",
+      "transition": "flash-cut",
+      "duration_s": 2.2,
+      "kicker": "7.0 EARTHQUAKE",
+      "headline": "8 Fiber Cables Ek Saath Toote!",
+      "highlight": "SUBSEA BLACKOUT"
     },
     {
       "id": "h04",
-      "type": "broll-story",
-      "transition": "whip-left",
-      "duration_s": 2.6,
-      "visual_query": "underwater ocean seabed dark blue",
-      "corner_top": "TAIWAN QUAKE",
-      "corner_bottom": "04 // 8 CABLES SNAPPED",
-      "kicker": "7.0 EARTHQUAKE",
-      "headline": "Samundar ke neeche 8 fiber cables ek saath toot gaye!",
-      "highlight": "8 fiber cables"
-    },
-    {
-      "id": "h05",
-      "type": "broll-stat",
+      "type": "ae-masked-stat",
       "transition": "zoom-punch",
-      "duration_s": 2.3,
-      "visual_query": "fiber optic glowing cables dark",
-      "corner_top": "OCEAN DEPTH",
-      "corner_bottom": "05 // SUBSEA",
-      "kicker": "GEHRAAI",
+      "duration_s": 2.5,
+      "video_query": "fiber optic technology lights",
+      "kicker": "OCEAN DEPTH",
       "stat_num": 4000,
       "stat_suffix": "m",
       "stat_label": "Samundar Ke Neeche Fiber Mesh"
     },
     {
-      "id": "h06",
-      "type": "chart-bar",
-      "mode": "light",
+      "id": "h05",
+      "type": "ae-bar-minimal",
       "transition": "whip-up",
-      "duration_s": 2.8,
-      "corner_top": "DATA TRAFFIC",
-      "corner_bottom": "06 // FACT CHECK",
-      "kicker": "VERIFIED DATA",
-      "headline": "Internet Kaise Travel Karta Hai?",
+      "duration_s": 2.9,
+      "kicker": "GLOBAL TRAFFIC",
+      "headline": "Internet Data Kaise Chalta Hai?",
       "bars": [
         {
           "label": "Subsea Fiber Cables",
@@ -90,140 +68,123 @@
       ]
     },
     {
-      "id": "h07",
-      "type": "map-route",
-      "mode": "dark",
+      "id": "h06",
+      "type": "ae-video-mosaic-4",
+      "mode": "brand",
       "transition": "whip-left",
-      "duration_s": 2.8,
-      "corner_top": "DIRECT FIBER",
-      "corner_bottom": "07 // INDIA CONNECTED",
-      "kicker": "MILLISECOND SPEED",
-      "headline": "India Se Global Companies Tak Direct Link",
-      "nodes": [
-        "Mumbai",
-        "Singapore",
-        "London",
-        "US"
+      "duration_s": 3.0,
+      "mosaic_queries": [
+        "laptop work desk",
+        "coding computer screen",
+        "video editing studio",
+        "coffee laptop typing"
       ],
-      "route_badge": "WFH BOOM"
+      "kicker": "REMOTE ECONOMY",
+      "headline": "Ghar Baithe Global USD Kaam!"
+    },
+    {
+      "id": "h07",
+      "type": "ae-notes-typing",
+      "transition": "whip-up",
+      "duration_s": 3.2,
+      "note_title": "Par Ek Bada Trap Hai...",
+      "note_body": "WhatsApp task aur registration fee scams har jagah hain. Asli company kabhi apply karne ka paisa nahi maangti!"
     },
     {
       "id": "h08",
-      "type": "broll-story",
-      "transition": "flash-cut",
-      "duration_s": 2.5,
-      "visual_query": "laptop remote work desk coffee night",
-      "corner_top": "REMOTE WORK",
-      "corner_bottom": "08 // GLOBAL PAY",
-      "kicker": "WFH REALITY",
-      "headline": "Ghar baithe worldwide USD roles possible hain",
-      "highlight": "USD roles"
+      "type": "ae-domain-bar",
+      "transition": "whip-left",
+      "duration_s": 3.0,
+      "kicker": "5-SECOND CHECK",
+      "headline": "Fake WFH Offer Kaise Pakdein",
+      "bad_url": "daily-task-pay.xyz/fee",
+      "bad_note": "Registration ya deposit fee = 100% SCAM",
+      "good_url": "company.com/careers",
+      "good_note": "Official career portal — apply karna hamesha ₹0"
     },
     {
       "id": "h09",
-      "type": "split-impact",
-      "mode": "alert",
-      "transition": "zoom-punch",
-      "duration_s": 1.9,
-      "corner_top": "SCAM ALERT",
-      "corner_bottom": "09 // WATCH OUT",
-      "kicker": "DHOKA",
-      "headline": "FAKE JOBS",
-      "subtext": "WhatsApp Task & Registration Fee Scams"
+      "type": "ae-kinetic-flip",
+      "mode": "light",
+      "transition": "flash-cut",
+      "duration_s": 2.2,
+      "kicker": "ISILIYE BANAYA",
+      "headline": "GIGNILO",
+      "highlight": "FREE TELEGRAM JOB NETWORK"
     },
     {
       "id": "h10",
-      "type": "domain-compare",
-      "mode": "light",
-      "transition": "whip-up",
-      "duration_s": 2.9,
-      "corner_top": "SCAM SHIELD",
-      "corner_bottom": "10 // CHECK DOMAIN",
-      "kicker": "NEVER PAY TO APPLY",
-      "headline": "Fake Offer 5 Second Mein Pakdo",
-      "bad_url": "daily-task-pay.xyz/fee",
-      "bad_note": "Registration / deposit fee = 100% SCAM",
-      "good_url": "company.com/careers",
-      "good_note": "Official career page — apply karna hamesha ₹0"
+      "type": "ae-phone-3d-notif",
+      "mode": "dark",
+      "transition": "zoom-punch",
+      "duration_s": 3.2,
+      "video_query": "digital network globe dark",
+      "notif_app": "GIGNILO India WFH",
+      "notif_badge": "SCREENED",
+      "notif_title": "Remote Support, Design & Bounties",
+      "notif_body": "India ke liye screened WFH jobs aur open bounties roz free milte hain."
     },
     {
       "id": "h11",
-      "type": "sticker-alert",
-      "mode": "light",
-      "transition": "flash-cut",
-      "duration_s": 1.9,
-      "corner_top": "GOLDEN RULE",
-      "corner_bottom": "11 // ZERO FEE",
-      "headline": "NO PAYMENT",
-      "subtext": "Apply karne ka kabhi paisa mat do!"
+      "type": "ae-hanging-polaroids",
+      "transition": "whip-left",
+      "duration_s": 3.4,
+      "headline": "GIGNILO Par Kya Milta Hai?",
+      "polaroids": [
+        {
+          "num": "01",
+          "title": "Screened WFH Jobs",
+          "sub": "Zero deposit scams"
+        },
+        {
+          "num": "02",
+          "title": "Telegram Channels",
+          "sub": "India • Remote • Bounties"
+        },
+        {
+          "num": "03",
+          "title": "Free Scam Check",
+          "sub": "Koi bhi offer check karo"
+        }
+      ]
     },
     {
       "id": "h12",
-      "type": "split-impact",
-      "mode": "light",
-      "transition": "whip-left",
-      "duration_s": 2.3,
-      "corner_top": "MEET GIGNILO",
-      "corner_bottom": "12 // WHAT IS GIGNILO?",
-      "kicker": "FREE TELEGRAM JOB NETWORK",
-      "headline": "GIGNILO",
-      "subtext": "Daily Scam-Screened WFH Jobs, Gigs & Bounties"
-    },
-    {
-      "id": "h13",
-      "type": "telegram-card",
-      "mode": "dark",
+      "type": "ae-channels-grid",
       "transition": "whip-up",
-      "duration_s": 2.9,
-      "corner_top": "INDIA ELIGIBLE",
-      "corner_bottom": "13 // LIVE FEED",
-      "kicker": "INDIA OK • DAILY",
-      "job_title": "Remote Support, Design & Open Bounties",
-      "company": "Global Screened Employers",
-      "pay": "USD / INR • ₹0 Fee",
-      "subtext": "Direct apply links — zero pay-to-apply scams."
-    },
-    {
-      "id": "h14",
-      "type": "channels-hub",
-      "mode": "light",
-      "transition": "zoom-punch",
       "duration_s": 4.2,
-      "corner_top": "ALL LINKS IN BIO",
-      "corner_bottom": "14 // CHANNELS + BOT",
-      "kicker": "FREE TELEGRAM CHANNELS + BOT",
-      "headline": "Bio link se free channels aur bot dono join karo:",
+      "kicker": "ALL LINKS IN BIO",
+      "headline": "Channels aur Bot Dono Free Join Karo:",
       "channels": [
         {
-          "name": "🇮🇳 GIGNILO India WFH",
+          "icon": "in",
+          "name": "GIGNILO India WFH",
           "desc": "Daily Hinglish remote jobs & internships",
           "tag": "CHANNEL"
         },
         {
-          "name": "🌍 Remote • Gigs • Bounties",
-          "desc": "Worldwide USD roles & no-CV cash bounties",
+          "icon": "globe",
+          "name": "Remote • Gigs • Bounties",
+          "desc": "Global USD openings & no-CV cash bounties",
           "tag": "CHANNELS"
         },
         {
-          "name": "🤖 @GigniloBot",
+          "icon": "bot",
+          "name": "@GigniloBot",
           "desc": "20-sec personal skill alerts + Free Scam Check",
           "tag": "BOT"
         }
       ]
     },
     {
-      "id": "h15",
-      "type": "outro-brand",
-      "mode": "dark",
-      "transition": "flash-cut",
-      "duration_s": 3.5,
-      "corner_top": "GIGNILO • INDIA",
-      "corner_bottom": "15 // JOIN FREE",
+      "id": "h13",
+      "type": "ae-search-cta",
+      "transition": "zoom-punch",
+      "duration_s": 3.8,
       "kicker": "NEVER PAY TO APPLY",
-      "headline": "Telegram Channels + @GigniloBot",
-      "subtext": "Bio link se abhi free join karo",
-      "handle": "Link in Bio • Free Access",
-      "channels_note": "India Channel • Remote • Gigs • Bounties • @GigniloBot"
+      "headline": "Bio Link Se Abhi Join Karo",
+      "search_query": "@GigniloBot • Bio Link",
+      "cta_sub": "Free Telegram Channels + Personal Bot Alerts"
     }
   ]
 }

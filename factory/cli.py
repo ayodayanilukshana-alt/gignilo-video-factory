@@ -30,12 +30,16 @@ ENGINE = ROOT / "engine"
 def cmd_init_db(db: TursoDB) -> None:
     if not db.enabled:
         raise RuntimeError("TURSO_URL and TURSO_TOKEN must be set!")
-    n = db.apply_sql_file(ROOT / "cloud" / "003_video_factory.sql")
-    slots = db.execute("SELECT slot_key, local_time, lang FROM vf_slots ORDER BY local_time")
+    n1 = db.apply_sql_file(ROOT / "cloud" / "003_video_factory.sql")
+    n2 = 0
+    mig4 = ROOT / "cloud" / "004_style_dnas_7refs.sql"
+    if mig4.exists():
+        n2 = db.apply_sql_file(mig4)
+    slots = db.execute("SELECT slot_key FROM vf_slots")
     routes = db.execute("SELECT COUNT(*) AS c FROM vf_model_routes")
-    styles = db.execute("SELECT id, name, status FROM reference_styles")
-    print(f"✅ Migration 003 applied ({n} statements)")
-    print(f"   Slots: {len(slots)} | Model Routes: {routes[0]['c']} | Styles: {len(styles)}")
+    styles = db.execute("SELECT id, name, status FROM reference_styles ORDER BY id")
+    print(f"✅ Migrations applied (003={n1}, 004={n2})")
+    print(f"   Slots: {len(slots)} | Model Routes: {routes[0]['c']} | Ready Reference Styles: {len(styles)}")
 
 
 def cmd_pron_lab(db: TursoDB) -> None:
@@ -46,34 +50,36 @@ def cmd_pron_lab(db: TursoDB) -> None:
         ("pron_hi.wav", "hi", "Puck", "GIGNILO ek free Telegram job network hai. Bio link se channels join karo aur @GigniloBot start karo."),
         ("pron_si_sulafat.wav", "si", "Sulafat", "GIGNILO කියන්නේ නොමිලේ scam-screen කරපු remote jobs දෙන Telegram network එකක්. Bio link එකෙන් channels join වෙලා @GigniloBot start කරන්න."),
     ]
-    tag = "pron-lab"
     for idx, (fname, lang, v_ovr, txt) in enumerate(tests):
         if idx > 0:
             time.sleep(3.0)
         wav = lab_dir / fname
         res = synthesize_voice(txt, lang, wav, db=db, voice_override=v_ovr)
-        up = upload_to_media_release(wav, tag=tag, asset_name=fname)
+        up = upload_to_media_release(wav, tag="pron-lab", asset_name=fname)
         print(f"🎙  [{fname}] engine={res['engine']} voice={res['voice']} uploaded={up['uploaded']}")
 
 
-def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30) -> None:
-    """Phase 1.6 High-Velocity (<60s) Hybrid B-Roll + Editorial Motion Render."""
+def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30, style: str = "ae_mixed_pro") -> None:
+    """Phase 1.7 High-End After Effects Motion Graphics Render (Zero static photos, 16 fast cuts, ~50s)."""
     work = OUT / f"smoke_{lang}"
     work.mkdir(parents=True, exist_ok=True)
 
-    dna_row = None
+    dna = json.loads((ENGINE / "src" / "default_dna.json").read_text(encoding="utf-8"))
     if db.enabled:
-        rows = db.execute("SELECT id, name, dna_json FROM reference_styles WHERE status = 'ready' ORDER BY id ASC LIMIT 1")
-        dna_row = rows[0] if rows else None
+        if style and style != "ae_mixed_pro":
+            rows = db.execute("SELECT dna_json FROM reference_styles WHERE dna_json LIKE ? LIMIT 1", [f'%"{style}"%'])
+        else:
+            rows = db.execute("SELECT dna_json FROM reference_styles WHERE status = 'ready' ORDER BY id DESC LIMIT 1")
+        if rows:
+            dna = json.loads(rows[0]["dna_json"])
 
-    dna = json.loads(dna_row["dna_json"]) if dna_row else json.loads((ENGINE / "src" / "default_dna.json").read_text(encoding="utf-8"))
     sample_path = ROOT / "factory" / "samples" / f"phase1_{lang}.json"
     sample = json.loads(sample_path.read_text(encoding="utf-8"))
 
     # 1. Glyph gate
     all_texts = [sample["hook"], sample["footer"]]
     for sc in sample["scenes"]:
-        for k in ("kicker", "headline", "highlight", "subtext", "stat_value", "stat_label", "job_title", "company", "pay"):
+        for k in ("kicker", "headline", "highlight", "subtext", "stat_label", "note_title", "note_body", "notif_title", "notif_body"):
             if sc.get(k):
                 all_texts.append(str(sc[k]))
     font_files = list((ENGINE / "public" / "fonts").glob("*.ttf")) + list((ENGINE / "public" / "fonts").glob("*.otf"))
@@ -82,10 +88,10 @@ def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30) -> None:
         raise RuntimeError(f"Glyph gate FAILED: {glyph_issues}")
     log.info("Glyph gate PASSED (%d strings checked)", len(all_texts))
 
-    # 2. Fetch topic-matched real B-Roll clips / documentary photos into engine/public/cache/
-    scenes_with_media = populate_scene_media(sample["scenes"], ENGINE / "public" / "cache")
+    # 2. Fetch STRICTLY MOVING HD MP4 videos (ZERO static photos!)
+    scenes_with_video = populate_scene_media(sample["scenes"], ENGINE / "public" / "cache")
 
-    # 3. Energetic fast-paced voice synthesis (silence trimmed + natural tempo boost!)
+    # 3. Goldilocks-paced Voiceover (neither sleepy nor rushed!)
     voice_wav = work / "voice.wav"
     tts_res = synthesize_voice(sample["spoken_script"], lang, voice_wav, db=db)
     log.info("TTS OK: engine=%s voice=%s", tts_res["engine"], tts_res["voice"])
@@ -96,22 +102,23 @@ def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30) -> None:
     dur_s = align_res["duration_s"]
     log.info("Alignment OK: rung=%d voice_duration=%.2fs words=%d", align_res["rung"], dur_s, len(align_res["words"]))
 
-    # Scale fast scenes to exact voice duration + 1.0s clean outro tail (strictly under 60s!)
-    target_dur = round(dur_s + 1.0, 2)
-    raw_sum = sum(float(s["duration_s"]) for s in scenes_with_media)
+    target_dur = round(dur_s + 1.1, 2)
+    raw_sum = sum(float(s["duration_s"]) for s in scenes_with_video)
     ratio = target_dur / max(1.0, raw_sum)
 
     scaled_scenes = []
     cut_events: list[tuple[float, str]] = []
     cursor_s = 0.0
-    for idx, s in enumerate(scenes_with_media):
+    for idx, s in enumerate(scenes_with_video):
         sc2 = dict(s)
         sc2["duration_s"] = round(float(s["duration_s"]) * ratio, 2)
         if idx > 0:
-            # Punchy subtle SFX on every key visual hit
-            if sc2["type"] in ("sticker-alert", "split-impact", "telegram-card", "channels-hub", "broll-stat"):
+            stype = sc2["type"]
+            if stype in ("ae-cursor-box", "ae-notes-typing", "ae-search-cta"):
+                cut_events.append((round(cursor_s, 2), "click"))
+            elif stype in ("ae-phone-3d-notif", "ae-kinetic-flip", "ae-masked-stat", "ae-channels-grid"):
                 cut_events.append((round(cursor_s, 2), "pop"))
-            elif idx % 2 == 1:
+            else:
                 cut_events.append((round(cursor_s, 2), "whoosh"))
         cursor_s += sc2["duration_s"]
         scaled_scenes.append(sc2)
@@ -121,7 +128,6 @@ def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30) -> None:
         "regionCode": {"si": "LK", "hi": "IN", "en": "GLOBAL"}.get(lang, "GLOBAL"),
         "fps": fps,
         "totalDurationSec": target_dur,
-        "showBottomCaptions": False,  # Clean like video_2.mp4 — zero noisy bottom bar clutter!
         "footer": sample["footer"],
         "dna": dna,
         "scenes": scaled_scenes,
@@ -130,18 +136,18 @@ def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30) -> None:
     props_path = work / "props.json"
     props_path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 5. Remotion render
+    # 5. Remotion Render
     silent_mp4 = work / "silent.mp4"
     npx = "npx.cmd" if sys.platform == "win32" else "npx"
     cmd = [
         npx, "remotion", "render", "src/index.ts", "Factory", str(silent_mp4),
         f"--props={props_path}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p", "--muted",
     ]
-    log.info("Rendering High-Velocity Hybrid Engine (%d fast cuts, %dfps, %.1fs)...", len(scaled_scenes), fps, target_dur)
+    log.info("Rendering AE Motion Graphics Engine V2 (%d cuts, %dfps, %.1fs)...", len(scaled_scenes), fps, target_dur)
     subprocess.run(cmd, cwd=str(ENGINE), check=True, shell=(sys.platform == "win32"))
 
-    # 6. FFmpeg audio mix + ducking + cut SFX + -14 LUFS + mux
-    final_mp4 = work / f"gignilo_p16_{lang}.mp4"
+    # 6. Audio Mix + Cut SFX + 2-Pass -14 LUFS + Mux
+    final_mp4 = work / f"gignilo_ae_v2_{lang}.mp4"
     mix_info = mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
     log.info("Audio mix & mux OK: %s", mix_info)
 
@@ -154,19 +160,18 @@ def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30) -> None:
     # 8. Vision QC
     router = RelayRouter(db)
     vqc = run_vision_qc(router, final_mp4, lang, work)
-    qc_score = vqc["score"]
-    log.info("Vision QC (%s, status=%s): score=%d", vqc["model"], vqc.get("status"), qc_score)
+    log.info("Vision QC (%s, status=%s): score=%d", vqc["model"], vqc.get("status"), vqc["score"])
 
     # 9. Upload MP4 + QC sheet to private gignilo-media Releases
     tag = f"v-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}"
     up = upload_to_media_release(final_mp4, tag=tag, asset_name=final_mp4.name)
     sheet = work / "qc_frames" / "contact_sheet.jpg"
     if sheet.exists():
-        upload_to_media_release(sheet, tag=tag, asset_name=f"qc_p16_{lang}.jpg")
+        upload_to_media_release(sheet, tag=tag, asset_name=f"qc_ae_v2_{lang}.jpg")
     print(
-        f"✅ PHASE 1.6 PRO RENDER COMPLETE: {final_mp4.name} | {ff_qc['duration_s']}s | "
+        f"✅ PHASE 1.7 AE MOTION RENDER COMPLETE: {final_mp4.name} | {ff_qc['duration_s']}s | "
         f"Cuts={len(scaled_scenes)} | Voice={tts_res['engine']} ({tts_res['voice']}) | "
-        f"QC={qc_score} ({vqc['model']}) | Release={up.get('uploaded')}"
+        f"QC={vqc['score']} ({vqc['model']}) | Release={up.get('uploaded')}"
     )
 
 
@@ -179,6 +184,7 @@ def main() -> None:
     p_smoke = sub.add_parser("smoke-render")
     p_smoke.add_argument("--lang", choices=["en", "si", "hi"], default="si")
     p_smoke.add_argument("--fps", type=int, default=30)
+    p_smoke.add_argument("--style", default="ae_mixed_pro")
 
     args = parser.parse_args()
     db = TursoDB()
@@ -187,7 +193,7 @@ def main() -> None:
     elif args.cmd == "pron-lab":
         cmd_pron_lab(db)
     elif args.cmd == "smoke-render":
-        cmd_smoke_render(db, lang=args.lang, fps=args.fps)
+        cmd_smoke_render(db, lang=args.lang, fps=args.fps, style=args.style)
 
 
 if __name__ == "__main__":
