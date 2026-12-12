@@ -1,10 +1,11 @@
 """
-V6 Bold-Verified Unicode Sinhala Font Loader.
-Checks BOTH:
-  1) True Unicode Sinhala cmap (U+0D85..U+0DC6) -> quarantines ASCII-hacked FM/DL fonts.
-  2) OS/2 weight >= 600 -> quarantines thin/spindly handwriting fonts that look tiny & broken on mobile!
-Built-in Google Fonts (Noto Sans Sinhala 800/900, Gemunu Libre 800, Abhaya Libre 800, Yaldevi 700)
-remain the rock-solid primary display fonts so text is ALWAYS massive, sharp, and legible!
+V9 Strict Sinhala Font Loader.
+Only registers custom .ttf/.otf fonts that pass ALL 3 checks:
+  1) Standard Unicode Sinhala cmap (U+0D85..U+0DC6) -> blocks ASCII-hacked FM/DL legacy fonts.
+  2) Proper OpenType GSUB shaping table -> blocks broken vowel/rakaranshaya ligatures!
+  3) Bold OS/2 weight >= 700 -> blocks thin/spindly fonts that vanish on mobile.
+Built-in Google Fonts (Noto Sans Sinhala 700/800/900, Gemunu Libre 800, Abhaya Libre 800, Yaldevi 700)
+provide guaranteed 100% broadcast-grade Sinhala typography.
 """
 import json
 import logging
@@ -15,24 +16,26 @@ from factory.storage import download_from_media_release
 
 log = logging.getLogger("vf.fonts")
 
-REQUIRED_SINHALA_CPS = {0x0D85, 0x0D9A, 0x0DAD, 0x0DB1, 0x0DB8, 0x0DCA, 0x0DCF, 0x0DD9}
-BAD_STYLE_HINTS = ("hand", "script", "thin", "light", "ital", "cursive", "callig", "narrow", "cond")
+REQUIRED_SINHALA_CPS = {0x0D85, 0x0D9A, 0x0DAD, 0x0DB1, 0x0DB8, 0x0DCA, 0x0DCF, 0x0DD9, 0x0DD0}
+BAD_HINTS = ("hand", "script", "thin", "light", "ital", "cursive", "callig", "narrow", "cond", "fm-", "fm_", "dl-", "dl_", "isi")
 
 
 def inspect_sinhala_font(font_path: Path) -> tuple[bool, int]:
-    """Returns (is_valid_bold_unicode, weight_class)."""
     low = font_path.stem.lower()
-    if any(k in low for k in BAD_STYLE_HINTS):
+    if any(k in low for k in BAD_HINTS):
         return False, 0
     try:
         tt = TTFont(str(font_path), lazy=True)
+        if "GSUB" not in tt:
+            tt.close()
+            return False, 0
         cmaps: set[int] = set()
         for table in tt["cmap"].tables:
             if table.isUnicode():
                 cmaps.update(table.cmap.keys())
         weight = int(tt["OS/2"].usWeightClass) if "OS/2" in tt else 400
         tt.close()
-        return REQUIRED_SINHALA_CPS.issubset(cmaps) and weight >= 600, weight
+        return REQUIRED_SINHALA_CPS.issubset(cmaps) and weight >= 700, weight
     except Exception:
         return False, 0
 
@@ -63,7 +66,7 @@ def sync_custom_sinhala_fonts(engine_dir: Path) -> list[dict]:
         ok, wt = inspect_sinhala_font(fp)
         if ok:
             low = fp.stem.lower()
-            mood = "editorial" if any(k in low for k in ("abhaya", "serif", "classic", "malithi")) else "impact"
+            mood = "editorial" if any(k in low for k in ("abhaya", "serif", "classic")) else "impact"
             family = "BoldSi_" + "".join(ch if ch.isalnum() else "_" for ch in fp.stem)[:28]
             registry.append({
                 "family": family,
@@ -77,5 +80,5 @@ def sync_custom_sinhala_fonts(engine_dir: Path) -> list[dict]:
             skipped += 1
 
     manifest_path.write_text(json.dumps({"count": len(registry), "fonts": registry}, indent=2), encoding="utf-8")
-    log.info("V6 Bold Font Registry: %d verified bold Unicode Sinhala custom fonts (%d legacy/thin quarantined)", len(registry), skipped)
+    log.info("V9 Strict Font Registry: %d verified GSUB+Bold custom Sinhala fonts (%d legacy/thin/unshaped skipped)", len(registry), skipped)
     return registry

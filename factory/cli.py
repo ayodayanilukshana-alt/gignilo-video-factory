@@ -6,6 +6,7 @@ import logging
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 import httpx
@@ -77,13 +78,38 @@ def local_today_ist() -> str:
     return datetime.datetime.now(ist).strftime("%Y-%m-%d")
 
 
+
+def _sanitize_dna_palette(dna: dict) -> dict:
+    """Guarantees accent[0] and roles.highlight are NEVER dark (#111113) so captions & lines stay bright!"""
+    d = dict(dna or {})
+    pal = dict(d.get("palette") or {})
+    acc = list(pal.get("accent") or ["#D4FF00", "#38BDF8"])
+    roles = dict(pal.get("roles") or {})
+
+    def _lum(hx: str) -> float:
+        m = re.match(r"^#?([0-9a-fA-F]{6})$", (hx or "").strip())
+        if not m:
+            return 0.0
+        v = int(m.group(1), 16)
+        return (0.2126 * ((v >> 16) & 255) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255)) / 255.0
+
+    if not acc or _lum(str(acc[0])) < 0.36:
+        acc = ["#D4FF00", acc[1] if len(acc) > 1 and _lum(str(acc[1])) >= 0.36 else "#10B981"]
+    if _lum(str(roles.get("highlight") or "")) < 0.36:
+        roles["highlight"] = acc[0]
+    pal["accent"] = acc
+    pal["roles"] = roles
+    d["palette"] = pal
+    return d
+
+
 def _resolve_style_world(db: TursoDB, requested: str, target_date: str, video_id: int | None = None) -> tuple[int | None, dict]:
     if requested and requested != "auto" and requested in STYLE_WORLDS:
-        return None, STYLE_WORLDS[requested]
+        return None, _sanitize_dna_palette(STYLE_WORLDS[requested])
     if db.enabled:
         sid, dna = pick_style_dna(db, target_date, ENGINE / "src" / "default_dna.json", video_id=video_id)
         if dna and dna.get("palette"):
-            return sid, dna
+            return sid, _sanitize_dna_palette(dna)
     return None, random.choice(list(STYLE_WORLDS.values()))
 
 
@@ -92,6 +118,8 @@ def cmd_init_db(db: TursoDB) -> None:
         raise RuntimeError("TURSO_URL and TURSO_TOKEN must be set!")
     n1 = db.apply_sql_file(ROOT / "cloud" / "003_video_factory.sql")
     n2 = db.apply_sql_file(ROOT / "cloud" / "004_style_dnas_7refs.sql")
+    if (ROOT / "cloud" / "005_fix_style_palettes.sql").exists():
+        db.apply_sql_file(ROOT / "cloud" / "005_fix_style_palettes.sql")
     n_facts = harvest_facts(db, limit_wiki=25)
     styles = db.execute("SELECT COUNT(*) AS c FROM reference_styles WHERE status='ready' AND enabled=1")[0]["c"]
     print(f"✅ V6 INIT COMPLETE: SQL(003={n1}, 004={n2}) | Facts={n_facts} | Ready Styles={styles}")

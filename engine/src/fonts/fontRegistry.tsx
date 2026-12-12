@@ -57,10 +57,10 @@ export function resolveFontFamily(lang: string, mood: FontMood = "impact", seed 
   const customPrefix = pool.length > 0 ? `"${pool[Math.abs(seed) % pool.length].family}", ` : "";
 
   const builtin: Record<FontMood, string> = {
-    impact: `${customPrefix}${notoSi}, ${interFont}, sans-serif`,
-    poster: `${customPrefix}${gemunuSi}, ${notoSi}, ${interFont}, sans-serif`,
-    editorial: `${customPrefix}${abhayaSi}, ${notoSi}, ${interFont}, serif`,
-    modern: `${customPrefix}${yaldeviSi}, ${notoSi}, ${interFont}, sans-serif`,
+    impact: `${notoSi}, ${customPrefix}${interFont}, sans-serif`,
+    poster: `${gemunuSi}, ${notoSi}, ${interFont}, sans-serif`,
+    editorial: `${abhayaSi}, ${notoSi}, ${interFont}, serif`,
+    modern: `${yaldeviSi}, ${notoSi}, ${interFont}, sans-serif`,
   };
   return builtin[mood] || builtin.impact;
 }

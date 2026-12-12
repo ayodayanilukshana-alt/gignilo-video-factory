@@ -214,14 +214,16 @@ def populate_scene_media(
     px_key = os.getenv("PIXABAY_API_KEY", "").strip()
     used_ids: set[int] = set()
     wiki_lead = fetch_wikipedia_lead_image(source_url, cache_dir) if source_url else None
+    wiki_used = False
     out: list[dict] = []
 
     for sc in scenes:
         sc2 = dict(sc)
 
         # 1) Exact archival Wikipedia photo for `dc-doc-cutout` (or explicit use_source_image)
-        if sc2.get("use_source_image") and wiki_lead:
+        if sc2.get("use_source_image") and wiki_lead and not wiki_used:
             sc2["media_file"], sc2["media_type"] = wiki_lead
+            wiki_used = True
             log.info("Archival Source Media [%s] -> %s", sc2.get("id"), wiki_lead[0])
 
         # 2) Primary Pixabay vision-verified media

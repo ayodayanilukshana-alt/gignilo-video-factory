@@ -19,7 +19,7 @@ WRITER_SYSTEM = """You are an elite Netflix/Vox Documentary Scriptwriter & Organ
 
 CRITICAL MARKETING & STORYTELLING LAW — NEVER FORCE OR SHOEHORN THE BRAND!
 - NEVER say "Just like GIGNILO..." in the middle of a historical/science story! That breaks immersion and sounds like a cheap forced ad.
-- Instead, follow this exact 8-BEAT EARNED-BRIDGE MARKETING ARCHITECTURE (56–66 seconds total):
+- Instead, follow this exact 8-BEAT EARNED-BRIDGE MARKETING ARCHITECTURE (52–62 seconds total — crisp, zero fluff, high retention!):
   * Beat 0 ("hook", ~6-8s): Calm, intriguing opening fact/question from <SOURCE_EXTRACT>. Everyday spoken language — ZERO academic jargon. Banned openers: "Here are", "Did you know", "In today's video", "Check out".
   * Beat 1 ("hook", ~6-8s): Clear human setup — what happened and why people misunderstood it.
   * Beat 2 ("story", ~7-9s): The core engineering/historical/psychological twist with concrete facts & numbers from <SOURCE_EXTRACT>.
@@ -83,9 +83,9 @@ def write_and_verify_script(
 ) -> dict:
     stage = {"si": "script_si", "hi": "script_hi", "en": "script_en"}.get(lang, "script_en")
     word_budget = {
-        "si": "140-165 words across 8 short beats (~18-21 words/beat)",
-        "hi": "155-180 words across 8 short beats",
-        "en": "150-175 words across 8 short beats",
+        "si": "118-138 words across 8 crisp beats (~15-17 words/beat -> 55-62 seconds total!)",
+        "hi": "130-150 words across 8 crisp beats (~55-62 seconds total!)",
+        "en": "125-145 words across 8 crisp beats (~55-62 seconds total!)",
     }.get(lang, "155 words")
     channel_hint = (
         "GIGNILO Sri Lanka, Remote Jobs, Gigs & Bounties Telegram channels + @GigniloBot"

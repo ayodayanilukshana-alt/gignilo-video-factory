@@ -4,6 +4,7 @@ import { computeHeadlineSize, HighlightText, resolveFontFamily, UNIVERSAL_UI_FON
 import type { FactoryScene, StyleDNA } from "../types";
 import { EditorialArt2D } from "./EditorialArt2D";
 import { KineticHeadline } from "./KineticType";
+import { ensureVividAccent, inkOnColor } from "../utils/colorGuard";
 import { VectorIcon } from "./VectorIcons";
 
 /**
@@ -14,7 +15,7 @@ const LayeredBackdrop: React.FC<{ dna: StyleDNA; isDark: boolean; bgWord?: strin
   const frame = useCurrentFrame();
   const bg = isDark ? dna.palette.bg[1] : dna.palette.bg[0];
   const fg = isDark ? dna.palette.fg[1] : dna.palette.fg[0];
-  const acc0 = dna.palette.accent[0] || "#D4FF00";
+  const acc0 = ensureVividAccent(dna.palette.accent[0], "#D4FF00");
   const lineCol = isDark ? "rgba(255,255,255,0.06)" : "rgba(17,19,23,0.065)";
   const step = dna.surface?.grid?.step_px || 46;
   const isDot = dna.surface?.grid?.kind === "dot";
@@ -149,10 +150,12 @@ export const DirectorsCutSceneView: React.FC<{
   const isSi = lang === "si";
   const isDark = scene.mode === "dark";
   const fg = isDark ? dna.palette.fg[1] : dna.palette.fg[0];
-  const accent = dna.palette.accent[0] || "#D4FF00";
-  const accent2 = dna.palette.accent[1] || "#2563EB";
+  const accent = ensureVividAccent(dna.palette.accent[0], "#D4FF00");
+  const accent2 = ensureVividAccent(dna.palette.accent[1], "#38BDF8");
   const danger = dna.palette.roles.danger || "#E11D48";
-  const hlBg = dna.palette.roles.highlight || accent;
+  const hlBg = ensureVividAccent(dna.palette.roles.highlight || accent, "#D4FF00");
+  const accInk = inkOnColor(accent);
+  const hlInk = inkOnColor(hlBg);
   const fontFam = resolveFontFamily(lang, scene.font_mood || "impact", seed + idx);
   const sp = spring({ frame, fps, config: { damping: 13, stiffness: 240, mass: 0.5 } });
 
@@ -312,21 +315,17 @@ export const DirectorsCutSceneView: React.FC<{
             {scene.headline && <div style={{ fontSize: hCompact, fontWeight: 900, color: fg, textAlign: "center", lineHeight: isSi ? 1.28 : 1.08 }}>{scene.headline}</div>}
 
             <div style={{ position: "relative", transform: `translateX(${interpolate(sp, [0, 1], [-50, 0])}px)`, opacity: sp }}>
-              <FramedMedia file={scene.media_file} type={scene.media_type} badge={scene.top_label || "MYTH"} accent={danger} height={410} />
-              {scene.top_text && (
-                <div style={{ position: "absolute", bottom: 18, left: 18, right: 18, background: "rgba(11,15,23,0.92)", color: "#FFFFFF", padding: "16px 24px", borderRadius: 16, fontSize: 35, fontWeight: 900, borderLeft: `8px solid ${danger}` }}>
-                  {scene.top_text}
-                </div>
-              )}
+              <FramedMedia file={scene.media_file} type={scene.media_type} badge={scene.top_label || "OLD WAY"} accent={danger} height={410} />
+              <div style={{ position: "absolute", bottom: 18, left: 18, right: 18, background: "rgba(11,15,23,0.92)", color: "#FFFFFF", padding: "18px 24px", borderRadius: 16, fontSize: 35, fontWeight: 900, borderLeft: `8px solid ${danger}`, lineHeight: 1.32 }}>
+                {scene.top_text || scene.headline || "Old limits & slow delays"}
+              </div>
             </div>
 
             <div style={{ position: "relative", transform: `translateX(${interpolate(sp, [0, 1], [50, 0])}px)`, opacity: sp }}>
               <FramedMedia file={scene.media_file_2 || scene.media_file} type={scene.media_type_2 || scene.media_type} badge={scene.bottom_label || "REALITY"} accent={accent} height={410} />
-              {scene.bottom_text && (
-                <div style={{ position: "absolute", bottom: 18, left: 18, right: 18, background: "rgba(11,15,23,0.92)", color: "#FFFFFF", padding: "16px 24px", borderRadius: 16, fontSize: 35, fontWeight: 900, borderLeft: `8px solid ${accent}` }}>
-                  {scene.bottom_text}
-                </div>
-              )}
+              <div style={{ position: "absolute", bottom: 18, left: 18, right: 18, background: "rgba(11,15,23,0.92)", color: "#FFFFFF", padding: "18px 24px", borderRadius: 16, fontSize: 35, fontWeight: 900, borderLeft: `8px solid ${accent}`, lineHeight: 1.32 }}>
+                {scene.bottom_text || scene.subtext || "Fast global remote access"}
+              </div>
             </div>
           </div>
         )}
@@ -495,8 +494,8 @@ export const DirectorsCutSceneView: React.FC<{
                   </div>
                   <span style={{ background: accent, color: "#111317", fontFamily: UNIVERSAL_UI_FONT, fontSize: 19, fontWeight: 900, padding: "6px 14px", borderRadius: 999 }}>{scene.notif_badge || "SCREENED"}</span>
                 </div>
-                <div style={{ fontSize: 38, fontWeight: 900, lineHeight: 1.28, marginBottom: 12 }}>{scene.notif_title || scene.headline}</div>
-                <div style={{ fontSize: 30, fontWeight: 700, color: "#334155", lineHeight: 1.38 }}>{scene.notif_body || scene.subtext}</div>
+                <div style={{ fontSize: 38, fontWeight: 900, lineHeight: 1.28, marginBottom: 12 }}>{scene.notif_title || scene.headline || "Live Remote Opening"}</div>
+                <div style={{ fontSize: 30, fontWeight: 700, color: "#334155", lineHeight: 1.38 }}>{scene.notif_body || scene.subtext || "Scam-screened direct employer link • $0 to apply."}</div>
               </div>
               {scene.bubble_text && (
                 <div style={{ margin: "24px 26px 0 auto", maxWidth: "85%", background: "#2563EB", color: "#FFFFFF", borderRadius: "24px 24px 6px 24px", padding: "20px 28px", fontSize: 29, fontWeight: 900 }}>
@@ -520,14 +519,14 @@ export const DirectorsCutSceneView: React.FC<{
                 const csp = spring({ frame: Math.max(0, frame - i * 5), fps, config: { damping: 13, stiffness: 230 } });
                 const isBot = ch.icon === "bot";
                 return (
-                  <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, background: isBot ? accent : isDark ? "#151F32" : "#FFFFFF", color: isBot ? "#111317" : fg, border: isBot ? "none" : `2.5px solid ${isDark ? "rgba(255,255,255,0.16)" : "#111317"}`, borderRadius: 26, padding: "24px 26px", boxShadow: "0 18px 42px rgba(0,0,0,0.15)", transform: `translateY(${interpolate(csp, [0, 1], [34, 0])}px)`, opacity: csp }}>
+                  <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, background: isBot ? accent : isDark ? "#151F32" : "#FFFFFF", color: isBot ? accInk : fg, border: isBot ? "none" : `2.5px solid ${isDark ? "rgba(255,255,255,0.16)" : "#111317"}`, borderRadius: 26, padding: "24px 26px", boxShadow: "0 18px 42px rgba(0,0,0,0.15)", transform: `translateY(${interpolate(csp, [0, 1], [34, 0])}px)`, opacity: csp }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
                       <div style={{ width: 58, height: 58, borderRadius: 16, background: isBot ? "#111317" : isDark ? "rgba(255,255,255,0.08)" : "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                         <VectorIcon kind={ch.icon} size={32} color={isBot ? accent : accent2} />
                       </div>
                       <div>
-                        <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.22 }}>{ch.name}</div>
-                        <div style={{ fontSize: 26, fontWeight: 700, opacity: 0.85, marginTop: 4, lineHeight: 1.32 }}>{ch.desc}</div>
+                        <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.22 }}>{ch.name || "GIGNILO Channel"}</div>
+                        <div style={{ fontSize: 26, fontWeight: 700, opacity: 0.88, marginTop: 4, lineHeight: 1.32 }}>{ch.desc || "Free daily scam-screened alerts"}</div>
                       </div>
                     </div>
                     <span style={{ background: isBot ? "#111317" : isDark ? "rgba(255,255,255,0.14)" : "#111317", color: isBot ? accent : "#FFFFFF", fontFamily: UNIVERSAL_UI_FONT, fontSize: 19, fontWeight: 900, padding: "8px 16px", borderRadius: 999, flexShrink: 0 }}>{ch.tag}</span>
@@ -542,7 +541,7 @@ export const DirectorsCutSceneView: React.FC<{
         {scene.type === "dc-search-cta" && (
           <div style={{ width: "100%", textAlign: "center", transform: `scale(${interpolate(sp, [0, 1], [0.88, 1])})` }}>
             {scene.kicker && <div style={{ display: "inline-block", background: danger, color: "#FFFFFF", fontFamily: UNIVERSAL_UI_FONT, fontSize: 25, fontWeight: 900, padding: "10px 26px", borderRadius: 999, marginBottom: 24 }}>{scene.kicker}</div>}
-            <div style={{ fontSize: hSize, fontWeight: 900, color: fg, lineHeight: 1.28, marginBottom: 34 }}>{scene.headline}</div>
+            <div style={{ marginBottom: 34 }}><KineticHeadline text={scene.headline || (isSi ? "Bio Link එකෙන් දැන්ම Join වෙන්න" : "Join Free Via Bio Link")} highlight={scene.highlight} fontSize={hSize} color={fg} hlBg={hlBg} hlFg={hlInk} isSi={isSi} align="center" /></div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#FFFFFF", border: "4px solid #111317", borderRadius: 999, padding: "20px 24px 20px 38px", boxShadow: "0 26px 65px rgba(0,0,0,0.32)", maxWidth: 880, margin: "0 auto 26px" }}>
               <span style={{ fontFamily: UNIVERSAL_UI_FONT, fontSize: 38, fontWeight: 900, color: "#111317" }}>
                 {(scene.search_query || "@GigniloBot • Bio Link").slice(0, Math.floor(interpolate(frame, [3, Math.round(fps * 1.0)], [0, (scene.search_query || "@GigniloBot • Bio Link").length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })))}

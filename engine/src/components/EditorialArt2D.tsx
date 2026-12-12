@@ -1,3 +1,5 @@
+import { UNIVERSAL_UI_FONT } from "../fonts/fontRegistry";
+import { ensureVividAccent } from "../utils/colorGuard";
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
@@ -29,6 +31,8 @@ export const EditorialArt2D: React.FC<{
   isDark: boolean;
   data?: DynamicArtData;
 }> = ({ artId, accent, danger, isDark, data }) => {
+  const rawAcc = accent;
+  accent = ensureVividAccent(rawAcc, "#D4FF00");
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const draw = interpolate(frame, [0, Math.round(fps * 0.85)], [0, 1], { extrapolateRight: "clamp" });
@@ -59,7 +63,7 @@ export const EditorialArt2D: React.FC<{
                 <circle r={24 * pulse} fill={accent} opacity="0.22" />
                 <circle r="13" fill={i === 2 ? danger : accent} stroke="#FFFFFF" strokeWidth="3" />
                 <rect x="-86" y="20" width="172" height="38" rx="10" fill="#111827" stroke={i === 2 ? danger : accent} strokeWidth="2" />
-                <text x="0" y="45" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="900" fontFamily="Inter, sans-serif">{String(lbl).slice(0, 14).toUpperCase()}</text>
+                <text x="0" y="45" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{String(lbl).slice(0, 14).toUpperCase()}</text>
               </g>
             );
           })}
@@ -95,7 +99,7 @@ export const EditorialArt2D: React.FC<{
                 <circle r="24" fill={accent} opacity="0.25" />
                 <circle r="13" fill="#FFFFFF" stroke={accent} strokeWidth="5" />
                 <rect x="-78" y="-56" width="156" height="36" rx="10" fill={i === mapped.length - 1 ? accent : "#1E293B"} />
-                <text x="0" y="-32" textAnchor="middle" fill={i === mapped.length - 1 ? "#0B111C" : "#FFFFFF"} fontSize="18" fontWeight="900" fontFamily="Inter, sans-serif">{p.label}</text>
+                <text x="0" y="-32" textAnchor="middle" fill={i === mapped.length - 1 ? "#0B111C" : "#FFFFFF"} fontSize="18" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{p.label}</text>
               </g>
             );
           })}
@@ -116,7 +120,7 @@ export const EditorialArt2D: React.FC<{
             return (
               <g key={i} transform={`translate(${x}, 195) scale(${sp})`}>
                 <circle r={92 * (i === 1 ? pulse : 1)} fill={cols[i]} fillOpacity="0.16" stroke={cols[i]} strokeWidth="6" />
-                <text x="0" y="9" textAnchor="middle" fill={fg} fontSize="24" fontWeight="900" fontFamily="Inter, sans-serif">{String(nodes[i]).slice(0, 12).toUpperCase()}</text>
+                <text x="0" y="9" textAnchor="middle" fill={fg} fontSize="24" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{String(nodes[i]).slice(0, 12).toUpperCase()}</text>
               </g>
             );
           })}
@@ -134,10 +138,10 @@ export const EditorialArt2D: React.FC<{
       <div style={{ width: "100%", background: cardBg, border: `2.5px solid ${stroke}`, borderRadius: 32, padding: 22, boxShadow: "0 26px 65px rgba(0,0,0,0.18)" }}>
         <svg viewBox="0 0 860 440" style={{ width: "100%", height: 420 }}>
           <rect x="0" y="0" width="860" height="205" rx="22" fill="#230D14" stroke={danger} strokeWidth="3" />
-          <text x="430" y="114" textAnchor="middle" fill="#FDA4AF" fontSize="34" fontWeight="900" fontFamily="Inter, sans-serif">{String(data?.top_label || "OLD ASSUMPTION").slice(0, 28)}</text>
+          <text x="430" y="114" textAnchor="middle" fill="#FDA4AF" fontSize="34" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{String(data?.top_label || "OLD ASSUMPTION").slice(0, 34)}</text>
           <line x1="120" y1="102" x2="740" y2="102" stroke={danger} strokeWidth="11" strokeLinecap="round" strokeDasharray="650" strokeDashoffset={650 * (1 - xDraw)} />
           <rect x="0" y="232" width="860" height="205" rx="22" fill="#0B2219" stroke={accent} strokeWidth="4" />
-          <text x="430" y="346" textAnchor="middle" fill={accent} fontSize="36" fontWeight="900" fontFamily="Inter, sans-serif">✓ {String(data?.bottom_label || "THE REAL BREAKTHROUGH").slice(0, 28)}</text>
+          <text x="430" y="346" textAnchor="middle" fill={accent} fontSize="36" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>✓ {String(data?.bottom_label || "THE REAL BREAKTHROUGH").slice(0, 34)}</text>
         </svg>
       </div>
     );
@@ -171,7 +175,7 @@ export const EditorialArt2D: React.FC<{
                 <circle r={dead ? 28 * pulse : 20} fill={dead ? danger : "#22C55E"} opacity="0.24" />
                 <circle r="13" fill={dead ? danger : "#22C55E"} stroke="#FFFFFF" strokeWidth="3" />
                 <rect x="-66" y="22" width="132" height="34" rx="8" fill="#111827" stroke={dead ? danger : "#22C55E"} strokeWidth="2" />
-                <text x="0" y="45" textAnchor="middle" fill="#FFFFFF" fontSize="17" fontWeight="900" fontFamily="Inter, sans-serif">{dead ? `${n.lbl} ✕` : n.lbl}</text>
+                <text x="0" y="45" textAnchor="middle" fill="#FFFFFF" fontSize="17" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{dead ? `${n.lbl} ✕` : n.lbl}</text>
               </g>
             );
           })}
@@ -197,13 +201,13 @@ export const EditorialArt2D: React.FC<{
           <line x1="330" y1="38" x2="530" y2="184" stroke={danger} strokeWidth="14" strokeLinecap="round" strokeDasharray="260" strokeDashoffset={260 * (1 - xDraw)} />
           <line x1="530" y1="38" x2="330" y2="184" stroke={danger} strokeWidth="14" strokeLinecap="round" strokeDasharray="260" strokeDashoffset={260 * (1 - xDraw)} />
           <rect x="24" y="22" width="236" height="44" rx="10" fill={danger} />
-          <text x="142" y="51" textAnchor="middle" fill="#FFFFFF" fontSize="22" fontWeight="900" fontFamily="Inter, sans-serif">SATELLITES: &lt;2%</text>
+          <text x="142" y="51" textAnchor="middle" fill="#FFFFFF" fontSize="22" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>SATELLITES: &lt;2%</text>
 
           <rect x="0" y="254" width="860" height="226" rx="22" fill="#06283D" />
           <path d="M 30 398 Q 250 342 440 390 T 830 362" fill="none" stroke={accent} strokeWidth="14" strokeLinecap="round" />
           <path d="M 30 398 Q 250 342 440 390 T 830 362" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeDasharray="20 48" strokeDashoffset={-frame * 12} strokeLinecap="round" />
           <rect x="24" y="276" width="320" height="46" rx="10" fill={accent} />
-          <text x="184" y="306" textAnchor="middle" fill="#0B1020" fontSize="22" fontWeight="900" fontFamily="Inter, sans-serif">UNDERSEA FIBER: 98%+</text>
+          <text x="184" y="306" textAnchor="middle" fill="#0B1020" fontSize="22" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>UNDERSEA FIBER: 98%+</text>
         </svg>
       </div>
     );
@@ -220,7 +224,7 @@ export const EditorialArt2D: React.FC<{
           {[100, 200, 300, 400].map((y, i) => (
             <g key={y} opacity="0.35">
               <line x1="24" y1={y} x2="836" y2={y} stroke="#38BDF8" strokeDasharray="6 8" />
-              <text x="36" y={y - 8} fill="#7DD3FC" fontSize="18" fontWeight="800" fontFamily="Inter, monospace">{(i + 1) * 1000}m</text>
+              <text x="36" y={y - 8} fill="#7DD3FC" fontSize="18" fontWeight="800" fontFamily={UNIVERSAL_UI_FONT}>{(i + 1) * 1000}m</text>
             </g>
           ))}
           <g transform="translate(0, 25)">
@@ -236,9 +240,9 @@ export const EditorialArt2D: React.FC<{
             </g>
           </g>
           <rect x="490" y="28" width="330" height="52" rx="14" fill="rgba(11,15,23,0.9)" stroke={accent} strokeWidth="2" />
-          <text x="655" y="61" textAnchor="middle" fill="#FFFFFF" fontSize="21" fontWeight="900" fontFamily="Inter, sans-serif">OPTICAL GLASS CORE (98%)</text>
+          <text x="655" y="61" textAnchor="middle" fill="#FFFFFF" fontSize="21" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>OPTICAL GLASS CORE (98%)</text>
           <rect x="34" y="396" width="340" height="52" rx="14" fill={danger} />
-          <text x="204" y="429" textAnchor="middle" fill="#FFFFFF" fontSize="21" fontWeight="900" fontFamily="Inter, sans-serif">8 CABLES SEVERED • 7.0M</text>
+          <text x="204" y="429" textAnchor="middle" fill="#FFFFFF" fontSize="21" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>8 CABLES SEVERED • 7.0M</text>
         </svg>
       </div>
     );
@@ -279,7 +283,7 @@ export const EditorialArt2D: React.FC<{
           <path d="M 30 410 Q 300 385 575 405 T 830 395" fill="none" stroke={accent} strokeWidth="11" strokeLinecap="round" />
           <path d="M 30 410 Q 300 385 575 405 T 830 395" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeDasharray="16 42" strokeDashoffset={-frame * 10} />
           <rect x="28" y="24" width="286" height="46" rx="12" fill={accent} />
-          <text x="171" y="54" textAnchor="middle" fill="#071929" fontSize="22" fontWeight="900" fontFamily="Inter, sans-serif">11 SHIPS • 7 WEEKS</text>
+          <text x="171" y="54" textAnchor="middle" fill="#071929" fontSize="22" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>11 SHIPS • 7 WEEKS</text>
         </svg>
       </div>
     );
@@ -310,7 +314,7 @@ export const EditorialArt2D: React.FC<{
                 <circle r={20 * pulse} fill={accent} opacity="0.25" />
                 <circle r="11" fill={accent} stroke="#0B1220" strokeWidth="3.5" />
                 <rect x="-76" y="18" width="152" height="36" rx="10" fill="#111827" stroke="rgba(255,255,255,0.22)" />
-                <text x="0" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="900" fontFamily="Inter, sans-serif">{p.lbl}</text>
+                <text x="0" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{p.lbl}</text>
               </g>
             );
           })}
@@ -334,11 +338,11 @@ export const EditorialArt2D: React.FC<{
           </g>
           {/* Incoming alerts being filtered */}
           <rect x="430" y="75" width="350" height="72" rx="18" fill="#2A0E16" stroke={danger} strokeWidth="3" />
-          <text x="605" y="120" textAnchor="middle" fill="#FDA4AF" fontSize="24" fontWeight="900" fontFamily="Inter, sans-serif">✕ DEPOSIT SCAM BLOCKED</text>
+          <text x="605" y="120" textAnchor="middle" fill="#FDA4AF" fontSize="24" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>✕ DEPOSIT SCAM BLOCKED</text>
           <rect x="430" y="175" width="350" height="72" rx="18" fill="#2A0E16" stroke={danger} strokeWidth="3" />
-          <text x="605" y="220" textAnchor="middle" fill="#FDA4AF" fontSize="24" fontWeight="900" fontFamily="Inter, sans-serif">✕ FAKE TASK BLOCKED</text>
+          <text x="605" y="220" textAnchor="middle" fill="#FDA4AF" fontSize="24" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>✕ FAKE TASK BLOCKED</text>
           <rect x="430" y="275" width="350" height="76" rx="18" fill="#0F291E" stroke={accent} strokeWidth="4" />
-          <text x="605" y="322" textAnchor="middle" fill={accent} fontSize="25" fontWeight="900" fontFamily="Inter, sans-serif">✓ REAL REMOTE PASSED</text>
+          <text x="605" y="322" textAnchor="middle" fill={accent} fontSize="25" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>✓ REAL REMOTE PASSED</text>
         </svg>
       </div>
     );
@@ -356,7 +360,7 @@ export const EditorialArt2D: React.FC<{
           ].map((n, i) => (
             <g key={i} transform={`translate(${n.x}, 210)`}>
               <circle r={90 * (i === 1 ? pulse : 1)} fill={n.col} fillOpacity="0.16" stroke={n.col} strokeWidth="6" />
-              <text x="0" y="10" textAnchor="middle" fill={fg} fontSize="28" fontWeight="900" fontFamily="Inter, sans-serif">{n.lbl}</text>
+              <text x="0" y="10" textAnchor="middle" fill={fg} fontSize="28" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{n.lbl}</text>
             </g>
           ))}
           <path d="M 245 210 L 330 210" stroke={accent} strokeWidth="10" strokeLinecap="round" strokeDasharray="90" strokeDashoffset={90 * (1 - draw)} />

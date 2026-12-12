@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Easing, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { DirectorsCutSceneView } from "./components/DirectorsCutScenes";
 import { ensureCustomFontsLoaded, resolveFontFamily, UNIVERSAL_UI_FONT } from "./fonts/fontRegistry";
+import { ensureVividAccent, inkOnColor } from "./utils/colorGuard";
 import type { AlignedWord, FactoryProps, TransitionType } from "./types";
 
 const SmoothTransition: React.FC<{ type?: TransitionType; children: React.ReactNode }> = ({
@@ -28,9 +29,10 @@ const SmoothTransition: React.FC<{ type?: TransitionType; children: React.ReactN
     return <AbsoluteFill style={{ clipPath: `polygon(0 0, ${p}% 0, ${Math.max(0, p - 35)}% 100%, 0 100%)` }}>{children}</AbsoluteFill>;
   }
   if (type === "flash-cut") {
-    const fl = interpolate(frame, [0, 2, 6], [0.72, 0.3, 0], { extrapolateRight: "clamp" });
+    const fl = interpolate(frame, [0, 2, 7], [0.92, 0.42, 0], { extrapolateRight: "clamp" });
+    const sc = interpolate(frame, [0, 5], [1.08, 1], { extrapolateRight: "clamp" });
     return (
-      <AbsoluteFill>
+      <AbsoluteFill style={{ transform: `scale(${sc})` }}>
         {children}
         {fl > 0.01 && <AbsoluteFill style={{ backgroundColor: "#FFFFFF", opacity: fl, pointerEvents: "none" }} />}
       </AbsoluteFill>
@@ -94,8 +96,8 @@ const HighContrastCaptions: React.FC<{ words: AlignedWord[]; lang: string; accen
                 margin: "0 7px",
                 padding: lit ? "2px 12px" : "2px 4px",
                 borderRadius: 10,
-                background: lit ? accent : "transparent",
-                color: lit ? "#090D16" : "#FFFFFF",
+                background: lit ? ensureVividAccent(accent, "#D4FF00") : "transparent",
+                color: lit ? inkOnColor(ensureVividAccent(accent, "#D4FF00")) : "#FFFFFF",
                 fontSize: lit ? (lang === "si" ? 44 : 48) : (lang === "si" ? 40 : 44),
                 fontWeight: 900,
               }}
@@ -113,7 +115,7 @@ export const FactoryComposition: React.FC<FactoryProps> = (props) => {
   ensureCustomFontsLoaded();
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const accent = props.dna?.palette?.accent?.[0] || "#D4FF00";
+  const accent = ensureVividAccent(props.dna?.palette?.accent?.[0], "#D4FF00");
 
   let cursor = 0;
   const timeline = (props.scenes || []).map((sc, i) => {
