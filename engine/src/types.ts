@@ -2,6 +2,7 @@ export interface StyleDNA {
   schema: string;
   id: string;
   name: string;
+  archetype?: "broll_documentary" | "editorial_split" | "kinetic_type" | "dark_tech";
   palette: {
     bg: [string, string];
     fg: [string, string];
@@ -29,20 +30,20 @@ export interface StyleDNA {
 }
 
 export type SceneType =
-  | "hook-type"
-  | "stat-hero"
-  | "map-route"
-  | "chart-bar"
-  | "timeline"
-  | "domain-compare"
+  | "broll-hook"
+  | "broll-story"
+  | "broll-stat"
+  | "split-impact"
+  | "sticker-alert"
   | "quote-card"
-  | "comparison-split"
-  | "logo-wall"
+  | "chart-bar"
+  | "map-route"
+  | "domain-compare"
   | "telegram-card"
-  | "checklist"
+  | "channels-hub"
   | "outro-brand";
 
-export type TransitionType = "mask-wipe" | "slide-push" | "zoom-through" | "card-flip" | "hard-cut";
+export type TransitionType = "whip-left" | "whip-up" | "zoom-punch" | "flash-cut" | "hard-cut";
 
 export interface ChartBarItem {
   label: string;
@@ -51,64 +52,57 @@ export interface ChartBarItem {
   highlight?: boolean;
 }
 
-export interface TimelineStep {
-  year: string;
-  title: string;
-  detail?: string;
-  active?: boolean;
-}
-
-export interface LogoTile {
-  name: string;
+export interface ChannelItem {
   tag: string;
-  color?: string;
+  name: string;
+  desc: string;
 }
 
 export interface FactoryScene {
   id: string;
   type: SceneType;
-  mode?: "light" | "dark";
+  mode?: "light" | "dark" | "alert";
   transition?: TransitionType;
   duration_s: number;
+  corner_top?: string;
+  corner_bottom?: string;
+  // Real B-Roll media fields (auto-populated by factory/media.py)
+  visual_query?: string;
+  media_hint?: "video" | "photo" | "nasa";
+  media_file?: string;
+  media_type?: "video" | "image";
+  // Editorial text fields
   kicker?: string;
   headline?: string;
   highlight?: string;
   subtext?: string;
+  stamp_text?: string;
   source_credit?: string;
-  // stat-hero
-  stat_value?: string;
+  // stat
   stat_num?: number;
+  stat_value?: string;
   stat_prefix?: string;
   stat_suffix?: string;
   stat_label?: string;
-  // map-route
+  // map / chart
   nodes?: string[];
   route_badge?: string;
-  // chart-bar
   bars?: ChartBarItem[];
-  // timeline
-  steps?: TimelineStep[];
-  // domain-compare
+  // domain compare
   bad_url?: string;
   bad_note?: string;
   good_url?: string;
   good_note?: string;
-  // comparison-split
-  top_label?: string;
-  top_text?: string;
-  bottom_label?: string;
-  bottom_text?: string;
-  // logo-wall
-  logos?: LogoTile[];
-  // telegram-card
+  // job card
   job_title?: string;
   company?: string;
   pay?: string;
   skill_tag?: string;
-  // checklist
-  items?: string[];
+  // channels hub (explains WHAT GIGNILO IS + Channels + Bot!)
+  channels?: ChannelItem[];
   // outro
   handle?: string;
+  channels_note?: string;
 }
 
 export interface AlignedWord {
@@ -122,6 +116,7 @@ export interface FactoryProps {
   regionCode: "LK" | "IN" | "GLOBAL";
   fps: number;
   totalDurationSec: number;
+  showBottomCaptions?: boolean;
   footer: string;
   dna: StyleDNA;
   scenes: FactoryScene[];

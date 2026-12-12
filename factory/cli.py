@@ -13,6 +13,7 @@ from factory.audio.align import align_dual_track_tokens
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_voice
 from factory.llm import RelayRouter
+from factory.media import populate_scene_media
 from factory.qc.ffcheck import check_font_coverage, check_rendered_mp4
 from factory.qc.vision import run_vision_qc
 from factory.storage import upload_to_media_release
@@ -41,9 +42,9 @@ def cmd_pron_lab(db: TursoDB) -> None:
     lab_dir = OUT / "pron_lab"
     lab_dir.mkdir(parents=True, exist_ok=True)
     tests = [
-        ("pron_en.wav", "en", "Charon", "Right now on GIGNILO, screened remote roles open daily. Start @GigniloBot on Telegram for free alerts."),
-        ("pron_hi.wav", "hi", "Puck", "GIGNILO रोज़ रिमोट जॉब्स स्क्रीन करता है। फ्री अलर्ट्स के लिए टेलीग्राम पर @GigniloBot स्टार्ट करें।"),
-        ("pron_si_sulafat.wav", "si", "Sulafat", "GIGNILO දිනපතා remote jobs screen කරලා දෙනවා. නොමිලේ alerts ගන්න Telegram එකේ @GigniloBot start කරන්න."),
+        ("pron_en.wav", "en", "Charon", "GIGNILO is a free scam-screened Telegram job network. Join our channels or start @GigniloBot."),
+        ("pron_hi.wav", "hi", "Puck", "GIGNILO ek free Telegram job network hai. Bio link se channels join karo aur @GigniloBot start karo."),
+        ("pron_si_sulafat.wav", "si", "Sulafat", "GIGNILO කියන්නේ නොමිලේ scam-screen කරපු remote jobs දෙන Telegram network එකක්. Bio link එකෙන් channels join වෙලා @GigniloBot start කරන්න."),
     ]
     tag = "pron-lab"
     for idx, (fname, lang, v_ovr, txt) in enumerate(tests):
@@ -52,11 +53,11 @@ def cmd_pron_lab(db: TursoDB) -> None:
         wav = lab_dir / fname
         res = synthesize_voice(txt, lang, wav, db=db, voice_override=v_ovr)
         up = upload_to_media_release(wav, tag=tag, asset_name=fname)
-        print(f"🎙  [{fname}] engine={res['engine']} voice={res['voice']} spoken='{res['tts_text']}' uploaded={up['uploaded']}")
+        print(f"🎙  [{fname}] engine={res['engine']} voice={res['voice']} uploaded={up['uploaded']}")
 
 
-def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
-    """Phase 1.5 Full 65-70s Editorial Motion Graphics Render Test."""
+def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30) -> None:
+    """Phase 1.6 High-Velocity (<60s) Hybrid B-Roll + Editorial Motion Render."""
     work = OUT / f"smoke_{lang}"
     work.mkdir(parents=True, exist_ok=True)
 
@@ -81,31 +82,37 @@ def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
         raise RuntimeError(f"Glyph gate FAILED: {glyph_issues}")
     log.info("Glyph gate PASSED (%d strings checked)", len(all_texts))
 
-    # 2. Voice synthesis
+    # 2. Fetch topic-matched real B-Roll clips / documentary photos into engine/public/cache/
+    scenes_with_media = populate_scene_media(sample["scenes"], ENGINE / "public" / "cache")
+
+    # 3. Energetic fast-paced voice synthesis (silence trimmed + natural tempo boost!)
     voice_wav = work / "voice.wav"
     tts_res = synthesize_voice(sample["spoken_script"], lang, voice_wav, db=db)
     log.info("TTS OK: engine=%s voice=%s", tts_res["engine"], tts_res["voice"])
 
-    # 3. Word alignment
+    # 4. Word alignment
     tokens = [{"disp": w, "beat_id": "b1"} for w in sample["display_script"].split()]
     align_res = align_dual_track_tokens(tokens, voice_wav, tts_res.get("boundaries"))
     dur_s = align_res["duration_s"]
-    log.info("Alignment OK: rung=%d duration=%.2fs words=%d", align_res["rung"], dur_s, len(align_res["words"]))
+    log.info("Alignment OK: rung=%d voice_duration=%.2fs words=%d", align_res["rung"], dur_s, len(align_res["words"]))
 
-    # Add generous +1.8s tail so final syllable & outro NEVER clip!
-    target_dur = round(dur_s + 1.8, 2)
-    raw_sum = sum(float(s["duration_s"]) for s in sample["scenes"])
+    # Scale fast scenes to exact voice duration + 1.0s clean outro tail (strictly under 60s!)
+    target_dur = round(dur_s + 1.0, 2)
+    raw_sum = sum(float(s["duration_s"]) for s in scenes_with_media)
     ratio = target_dur / max(1.0, raw_sum)
 
     scaled_scenes = []
     cut_events: list[tuple[float, str]] = []
     cursor_s = 0.0
-    for idx, s in enumerate(sample["scenes"]):
+    for idx, s in enumerate(scenes_with_media):
         sc2 = dict(s)
         sc2["duration_s"] = round(float(s["duration_s"]) * ratio, 2)
-        if idx > 0 and idx % 2 == 1:
-            kind = "pop" if sc2["type"] in ("telegram-card", "stat-hero", "logo-wall") else "whoosh"
-            cut_events.append((round(cursor_s, 2), kind))
+        if idx > 0:
+            # Punchy subtle SFX on every key visual hit
+            if sc2["type"] in ("sticker-alert", "split-impact", "telegram-card", "channels-hub", "broll-stat"):
+                cut_events.append((round(cursor_s, 2), "pop"))
+            elif idx % 2 == 1:
+                cut_events.append((round(cursor_s, 2), "whoosh"))
         cursor_s += sc2["duration_s"]
         scaled_scenes.append(sc2)
 
@@ -114,6 +121,7 @@ def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
         "regionCode": {"si": "LK", "hi": "IN", "en": "GLOBAL"}.get(lang, "GLOBAL"),
         "fps": fps,
         "totalDurationSec": target_dur,
+        "showBottomCaptions": False,  # Clean like video_2.mp4 — zero noisy bottom bar clutter!
         "footer": sample["footer"],
         "dna": dna,
         "scenes": scaled_scenes,
@@ -122,42 +130,42 @@ def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
     props_path = work / "props.json"
     props_path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 4. Remotion silent video render
+    # 5. Remotion render
     silent_mp4 = work / "silent.mp4"
     npx = "npx.cmd" if sys.platform == "win32" else "npx"
     cmd = [
         npx, "remotion", "render", "src/index.ts", "Factory", str(silent_mp4),
         f"--props={props_path}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p", "--muted",
     ]
-    log.info("Rendering Remotion 12-Primitive Editorial Engine (%d scenes, %dfps, %.1fs)...", len(scaled_scenes), fps, target_dur)
+    log.info("Rendering High-Velocity Hybrid Engine (%d fast cuts, %dfps, %.1fs)...", len(scaled_scenes), fps, target_dur)
     subprocess.run(cmd, cwd=str(ENGINE), check=True, shell=(sys.platform == "win32"))
 
-    # 5. FFmpeg audio mix + ducking + scene-cut SFX + 2-pass -14 LUFS + mux
-    final_mp4 = work / f"gignilo_p15_{lang}.mp4"
+    # 6. FFmpeg audio mix + ducking + cut SFX + -14 LUFS + mux
+    final_mp4 = work / f"gignilo_p16_{lang}.mp4"
     mix_info = mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
     log.info("Audio mix & mux OK: %s", mix_info)
 
-    # 6. Deterministic FFprobe QC
-    ff_qc = check_rendered_mp4(final_mp4, min_dur=15.0, max_dur=95.0)
+    # 7. Deterministic FFprobe QC
+    ff_qc = check_rendered_mp4(final_mp4, min_dur=15.0, max_dur=75.0)
     log.info("FFprobe QC: %s", ff_qc)
     if not ff_qc["ok"]:
         raise RuntimeError(f"FFprobe QC failed: {ff_qc['defects']}")
 
-    # 7. Vision QC (4x2 Contact Sheet)
+    # 8. Vision QC
     router = RelayRouter(db)
     vqc = run_vision_qc(router, final_mp4, lang, work)
     qc_score = vqc["score"]
-    log.info("Vision QC (%s, status=%s): score=%d report=%s", vqc["model"], vqc.get("status"), qc_score, json.dumps(vqc["report"])[:240])
+    log.info("Vision QC (%s, status=%s): score=%d", vqc["model"], vqc.get("status"), qc_score)
 
-    # 8. Upload MP4 + QC sheet to private gignilo-media Releases
+    # 9. Upload MP4 + QC sheet to private gignilo-media Releases
     tag = f"v-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}"
     up = upload_to_media_release(final_mp4, tag=tag, asset_name=final_mp4.name)
     sheet = work / "qc_frames" / "contact_sheet.jpg"
     if sheet.exists():
-        upload_to_media_release(sheet, tag=tag, asset_name=f"qc_p15_{lang}.jpg")
+        upload_to_media_release(sheet, tag=tag, asset_name=f"qc_p16_{lang}.jpg")
     print(
-        f"✅ PHASE 1.5 RENDER COMPLETE: {final_mp4.name} | {ff_qc['duration_s']}s | "
-        f"Scenes={len(scaled_scenes)} | Voice={tts_res['engine']} ({tts_res['voice']}) | "
+        f"✅ PHASE 1.6 PRO RENDER COMPLETE: {final_mp4.name} | {ff_qc['duration_s']}s | "
+        f"Cuts={len(scaled_scenes)} | Voice={tts_res['engine']} ({tts_res['voice']}) | "
         f"QC={qc_score} ({vqc['model']}) | Release={up.get('uploaded')}"
     )
 
@@ -169,7 +177,7 @@ def main() -> None:
     sub.add_parser("init-db")
     sub.add_parser("pron-lab")
     p_smoke = sub.add_parser("smoke-render")
-    p_smoke.add_argument("--lang", choices=["en", "si", "hi"], default="en")
+    p_smoke.add_argument("--lang", choices=["en", "si", "hi"], default="si")
     p_smoke.add_argument("--fps", type=int, default=30)
 
     args = parser.parse_args()

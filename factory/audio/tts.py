@@ -14,15 +14,11 @@ from factory.turso import TursoDB
 log = logging.getLogger("vf.tts")
 
 EDGE_VOICES = {
-    "si": ("si-LK-ThiliniNeural", "+3%"),
-    "hi": ("hi-IN-MadhurNeural", "+4%"),
-    "en": ("en-US-AndrewMultilingualNeural", "+4%"),
+    "si": ("si-LK-ThiliniNeural", "+10%"),
+    "hi": ("hi-IN-MadhurNeural", "+10%"),
+    "en": ("en-US-AndrewMultilingualNeural", "+8%"),
 }
 
-# Locked Phase 1.5 natural voices from user audio review:
-# - Sulafat (si-LK) sounded warm, natural & human
-# - Charon (en-US) sounded crisp & documentary-grade
-# - Puck (hi-IN) sounded lively & natural
 GEMINI_VOICES = {
     "si": "Sulafat",
     "hi": "Puck",
@@ -35,10 +31,18 @@ GEMINI_LANG_CODES = {
     "en": "en-US",
 }
 
+# Brisk, punchy short-form creator delivery — eliminates sleepy slow narration!
 GEMINI_STYLES = {
-    "si": "warm, natural, conversational Sri Lankan narrator, smooth crisp pace, complete every final syllable clearly",
-    "hi": "lively, warm, conversational young Indian creator, smooth natural flow, complete every sentence cleanly",
-    "en": "crisp, engaging documentary narrator like Vox, steady breath control, natural conversational rhythm",
+    "si": "energetic, brisk, sharp TikTok storyteller in Sri Lankan Sinhala, fast engaging pace, punchy emphasis, zero sleepy slow pauses",
+    "hi": "energetic, brisk, punchy young Indian Reels creator, fast crisp pacing, lively engaging delivery, zero slow pauses",
+    "en": "energetic, fast-paced Vox-style short-form explainer narrator, crisp punchy rhythm, high retention delivery, zero slow drawl",
+}
+
+# Natural pitch-preserving FFmpeg tempo boost + dead-air trim so audio hits <60s with zero sleepiness
+TEMPO_BOOST = {
+    "si": 1.14,
+    "hi": 1.12,
+    "en": 1.08,
 }
 
 DEFAULT_PRON_DICT = {
@@ -52,7 +56,6 @@ DEFAULT_PRON_DICT = {
         "scam": "ස්කෑම්",
     },
     "hi": {
-        # Smooth single word without artificial mid-word pause
         "GIGNILO": "गिगनीलो",
         "@GigniloBot": "गिगनीलो बॉट",
     },
@@ -96,7 +99,23 @@ def apply_pron_dict(text: str, mapping: dict[str, str]) -> str:
     return out
 
 
-def _decode_gemini_audio_to_wav(raw_bytes: bytes, mime_type: str, out_wav: Path) -> None:
+def _polish_voice_file(in_path: Path, out_wav: Path, lang: str) -> None:
+    """Removes sleepy pauses >0.18s, applies natural pitch-preserving tempo boost, and adds clean 0.45s tail."""
+    tempo = TEMPO_BOOST.get(lang, 1.10)
+    af = (
+        f"silenceremove=start_periods=1:start_threshold=-42dB:"
+        f"stop_periods=-1:stop_duration=0.18:stop_threshold=-36dB,"
+        f"atempo={tempo:.2f},apad=pad_dur=0.45"
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(in_path), "-af", af, "-ar", "48000", "-ac", "1", str(out_wav)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def _decode_gemini_audio_to_wav(raw_bytes: bytes, mime_type: str, out_wav: Path, lang: str) -> None:
     mime = (mime_type or "").lower()
     if "wav" in mime or raw_bytes[:4] == b"RIFF":
         tmp = out_wav.with_suffix(".gem_in.wav")
@@ -119,13 +138,7 @@ def _decode_gemini_audio_to_wav(raw_bytes: bytes, mime_type: str, out_wav: Path)
             wf.setframerate(rate)
             wf.writeframes(raw_bytes)
 
-    # Pad 0.6s clean silence at the end so trailing syllables are NEVER clipped
-    subprocess.run(
-        ["ffmpeg", "-y", "-i", str(tmp), "-af", "apad=pad_dur=0.6", "-ar", "48000", "-ac", "1", str(out_wav)],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    _polish_voice_file(tmp, out_wav, lang)
     tmp.unlink(missing_ok=True)
 
 
@@ -137,7 +150,6 @@ def _try_gemini_tts(
 ) -> tuple[bool, str]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
-        log.info("GEMINI_API_KEY empty — using edge-tts")
         return False, ""
 
     env_model = os.getenv("GEMINI_TTS_MODEL", "").strip()
@@ -153,7 +165,6 @@ def _try_gemini_tts(
     lang_code = GEMINI_LANG_CODES.get(lang, "en-US")
     style = GEMINI_STYLES.get(lang, GEMINI_STYLES["en"])
 
-    # Ensure sentence-ending punctuation so Gemini TTS never rushes/clips the final word
     clean_input = spoken_text.strip()
     if clean_input and clean_input[-1] not in ".!?।":
         clean_input += "."
@@ -162,12 +173,7 @@ def _try_gemini_tts(
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
         payloads = [
             {
-                "contents": [
-                    {
-                        "role": "user",
-                        "parts": [{"text": clean_input, "speechMetadata": {"style": style}}],
-                    }
-                ],
+                "contents": [{"role": "user", "parts": [{"text": clean_input, "speechMetadata": {"style": style}}]}],
                 "generationConfig": {
                     "temperature": 1.0,
                     "responseModalities": ["AUDIO"],
@@ -195,14 +201,13 @@ def _try_gemini_tts(
                 with httpx.Client(timeout=90) as client:
                     r = client.post(url, json=payload)
                 if r.status_code == 429:
-                    log.warning("Gemini TTS (%s) HTTP 429 — waiting 6s and retrying once", model)
                     time.sleep(6.0)
                     with httpx.Client(timeout=90) as client:
                         r = client.post(url, json=payload)
                 if r.status_code == 400 and p_idx == 0:
                     continue
                 if r.status_code != 200:
-                    log.warning("Gemini TTS (%s) HTTP %d: %s", model, r.status_code, r.text[:200])
+                    log.warning("Gemini TTS (%s) HTTP %d: %s", model, r.status_code, r.text[:180])
                     break
                 data = r.json()
                 parts = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
@@ -212,11 +217,11 @@ def _try_gemini_tts(
                 raw_bytes = base64.b64decode(audio_part["data"])
                 if len(raw_bytes) < 2000:
                     break
-                _decode_gemini_audio_to_wav(raw_bytes, audio_part.get("mimeType", ""), out_wav)
-                log.info("Gemini TTS SUCCESS (%s, voice=%s, lang=%s, bytes=%d)", model, voice, lang_code, len(raw_bytes))
+                _decode_gemini_audio_to_wav(raw_bytes, audio_part.get("mimeType", ""), out_wav, lang)
+                log.info("Gemini TTS SUCCESS (%s, voice=%s, lang=%s)", model, voice, lang_code)
                 return True, f"{model}:{voice}"
             except Exception as e:
-                log.warning("Gemini TTS (%s) exception: %s", model, str(e)[:160])
+                log.warning("Gemini TTS (%s) exception: %s", model, str(e)[:150])
                 break
 
     return False, ""
@@ -232,11 +237,7 @@ async def _edge_tts_synth(spoken_text: str, voice: str, rate: str, out_mp3: Path
             elif chunk["type"] == "WordBoundary":
                 start_s = chunk["offset"] / 10_000_000.0
                 dur_s = chunk["duration"] / 10_000_000.0
-                boundaries.append({
-                    "word": chunk["text"],
-                    "start": round(start_s, 3),
-                    "end": round(start_s + dur_s, 3),
-                })
+                boundaries.append({"word": chunk["text"], "start": round(start_s, 3), "end": round(start_s + dur_s, 3)})
     return boundaries
 
 
@@ -248,7 +249,7 @@ def synthesize_voice(
     prefer_edge: bool = False,
     voice_override: str | None = None,
 ) -> dict:
-    """Synthesizes natural 48kHz mono WAV (Gemini 3.8 Expressive TTS -> edge-tts fallback)."""
+    """Synthesizes brisk, energetic 48kHz mono WAV with zero sleepy pauses."""
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     pdict = load_pron_dict(db, lang)
     clean_spoken = apply_pron_dict(spoken_text, pdict)
@@ -261,11 +262,6 @@ def synthesize_voice(
     voice, rate = EDGE_VOICES.get(lang, EDGE_VOICES["en"])
     tmp_mp3 = out_wav.with_suffix(".edge.mp3")
     boundaries = asyncio.run(_edge_tts_synth(clean_spoken, voice, rate, tmp_mp3))
-    subprocess.run(
-        ["ffmpeg", "-y", "-i", str(tmp_mp3), "-af", "apad=pad_dur=0.6", "-ar", "48000", "-ac", "1", str(out_wav)],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    _polish_voice_file(tmp_mp3, out_wav, lang)
     tmp_mp3.unlink(missing_ok=True)
     return {"engine": "edge-tts", "voice": f"{voice}({rate})", "boundaries": boundaries, "tts_text": clean_spoken}

@@ -6,7 +6,7 @@ on:
       mode:
         description: "Test step to run"
         required: true
-        default: "init_db"
+        default: "smoke_render"
         type: choice
         options:
           - init_db
@@ -15,11 +15,11 @@ on:
       lang:
         description: "Language for smoke_render"
         required: true
-        default: "en"
+        default: "si"
         type: choice
         options:
-          - en
           - si
+          - en
           - hi
       fps:
         description: "Frame rate (30 = fast test, 60 = broadcast)"
@@ -45,6 +45,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
       MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
