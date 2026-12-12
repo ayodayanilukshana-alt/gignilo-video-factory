@@ -164,6 +164,64 @@ export const DirectorsCutSceneView: React.FC<{
       <LayeredBackdrop dna={dna} isDark={isDark} bgWord={scene.bg_word} />
 
       <AbsoluteFill style={{ padding: "118px 52px 260px", justifyContent: "center" }}>
+        {/* 00A. DC-FULL-BROLL-CUT: Full-Bleed Moving Cinema HD B-Roll + Editorial Lower-Third Kinetic Punch! */}
+        {scene.type === "dc-full-broll-cut" && (
+          <AbsoluteFill>
+            {scene.media_file && scene.media_type === "video" ? (
+              <OffthreadVideo
+                src={staticFile(`cache/${scene.media_file}`)}
+                muted
+                style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${interpolate(frame, [0, 90], [1.03, 1.14], { extrapolateRight: "clamp" })})` }}
+              />
+            ) : scene.media_file && scene.media_type === "image" ? (
+              <Img
+                src={staticFile(`cache/${scene.media_file}`)}
+                style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${interpolate(frame, [0, 90], [1.03, 1.15], { extrapolateRight: "clamp" })})` }}
+              />
+            ) : (
+              <LayeredBackdrop dna={dna} isDark={true} bgWord={scene.bg_word} />
+            )}
+            {/* Cinematic documentary vignette scrim */}
+            <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(7,11,20,0.48) 0%, rgba(7,11,20,0.18) 38%, rgba(7,11,20,0.88) 100%)" }} />
+            <AbsoluteFill style={{ padding: "140px 54px 290px", justifyContent: "flex-end" }}>
+              {scene.kicker && (
+                <div style={{ display: "inline-block", alignSelf: "flex-start", background: accent, color: "#0B0F17", fontFamily: UNIVERSAL_UI_FONT, fontSize: 25, fontWeight: 900, padding: "8px 22px", borderRadius: 10, marginBottom: 16 }}>
+                  ● {scene.kicker}
+                </div>
+              )}
+              <div style={{ textShadow: "0 10px 36px rgba(0,0,0,0.95)" }}>
+                <KineticHeadline text={scene.headline} highlight={scene.highlight} fontSize={hCompact} color="#FFFFFF" hlBg={hlBg} hlFg="#0B0F17" isSi={isSi} />
+              </div>
+              {scene.subtext && (
+                <div style={{ marginTop: 14, fontSize: 33, fontWeight: 800, color: "#E2E8F0", textShadow: "0 4px 20px rgba(0,0,0,0.95)", lineHeight: 1.35 }}>
+                  {scene.subtext}
+                </div>
+              )}
+            </AbsoluteFill>
+          </AbsoluteFill>
+        )}
+
+        {/* 00B. DC-DOC-CUTOUT: Tilted Archival Documentary Photo Card (Official Wiki Photo!) + Torn Highlight + Laser Sweep! */}
+        {scene.type === "dc-doc-cutout" && (
+          <div style={{ width: "100%", background: "#FFFDF8", color: "#111317", border: "3.5px solid #111317", borderRadius: 26, padding: 28, boxShadow: "0 30px 72px rgba(0,0,0,0.28)", position: "relative", overflow: "hidden", transform: `rotate(-1.2deg) scale(${interpolate(sp, [0, 1], [0.88, 1])})` }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <span style={{ background: hlBg, color: "#111317", fontFamily: UNIVERSAL_UI_FONT, fontWeight: 900, fontSize: 23, padding: "8px 20px", clipPath: "polygon(2% 0%, 98% 4%, 100% 96%, 0% 92%)" }}>
+                {scene.kicker || "VERIFIED ARCHIVE"}
+              </span>
+              <span style={{ fontFamily: UNIVERSAL_UI_FONT, fontSize: 19, fontWeight: 900, color: "#64748B" }}>PRIMARY SOURCE</span>
+            </div>
+            <FramedMedia file={scene.media_file} type={scene.media_type} badge={scene.frame_badge} accent={accent} height={510} />
+            <div style={{ marginTop: 24 }}>
+              <KineticHeadline text={scene.headline} highlight={scene.highlight} fontSize={hCompact} color="#111317" hlBg={hlBg} hlFg="#111317" isSi={isSi} />
+            </div>
+            {scene.source_credit && (
+              <div style={{ marginTop: 14, fontFamily: UNIVERSAL_UI_FONT, fontSize: 21, fontWeight: 800, color: danger }}>
+                Source: {scene.source_credit}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* 0A. DC-KINETIC-SLAM: Ultra-Fast Multi-Scale Kinetic Typography Punch (Small setup -> GIANT bouncing hero word!) */}
         {scene.type === "dc-kinetic-slam" && (
           <div style={{ width: "100%", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
@@ -386,7 +444,7 @@ export const DirectorsCutSceneView: React.FC<{
                 <HighlightText text={scene.headline} highlight={scene.highlight} hlBg={hlBg} hlFg="#111317" />
               </div>
             </div>
-            <EditorialArt2D artId={scene.art_id || "subsea_cable"} accent={accent} danger={danger} isDark={isDark} />
+            <EditorialArt2D artId={scene.art_id || "dynamic_network_nodes"} accent={accent} danger={danger} isDark={isDark} data={scene.art_data} />
             {(scene.stat_value || scene.subtext) && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, background: "#111317", color: "#FFFFFF", borderRadius: 24, padding: "24px 30px" }}>
                 {scene.stat_value && <div style={{ fontFamily: UNIVERSAL_UI_FONT, fontSize: 66, fontWeight: 900, color: accent, flexShrink: 0 }}>{scene.stat_value}</div>}

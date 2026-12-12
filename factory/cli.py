@@ -111,10 +111,11 @@ def _render_video_bundle(
     fps: int = 30,
     voice: str = "auto",
     seed: int = 7,
+    source_url: str = "",
 ) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     sync_custom_sinhala_fonts(ENGINE)
-    scenes_ready = populate_scene_media(scenes, ENGINE / "public" / "cache", router=router)
+    scenes_ready = populate_scene_media(scenes, ENGINE / "public" / "cache", router=router, source_url=source_url)
 
     voice_wav = work / "voice.wav"
     tts_res = synthesize_acts_voice(acts, lang, voice_wav, db=db, voice_override=voice)
@@ -266,7 +267,7 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
     work = OUT / f"{target_date}_{slot_key}"
     out_name = f"gignilo_{slot_key}_{target_date}.mp4"
     seed = int(hashlib.md5(f"{target_date}_{slot_key}".encode()).hexdigest()[:6], 16)
-    res = _render_video_bundle(db, router, lang=lang, region=region, acts=chosen_script["acts"], scenes=scenes, dna=dna, work=work, out_name=out_name, fps=fps, voice=voice, seed=seed)
+    res = _render_video_bundle(db, router, lang=lang, region=region, acts=chosen_script["acts"], scenes=scenes, dna=dna, work=work, out_name=out_name, fps=fps, voice=voice, seed=seed, source_url=str(chosen_script.get("source_url") or ""))
 
     tag = f"v-{target_date.replace('-', '')}"
     up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)

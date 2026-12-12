@@ -2,6 +2,10 @@ import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
 export type Art2DId =
+  | "dynamic_network_nodes"
+  | "dynamic_growth_curve"
+  | "dynamic_flow_3step"
+  | "dynamic_vs_split"
   | "world_clock_blackout"
   | "satellite_vs_ocean"
   | "subsea_cable"
@@ -11,12 +15,20 @@ export type Art2DId =
   | "scam_shield_art"
   | "money_flow_art";
 
+export interface DynamicArtData {
+  nodes?: string[];           // 3-5 custom short labels for dynamic_network_nodes or dynamic_flow_3step
+  points?: { label: string; value: number }[]; // 3-4 milestones for dynamic_growth_curve (0..100)
+  top_label?: string;         // custom crossed-out myth/old way for dynamic_vs_split
+  bottom_label?: string;      // custom winning reality for dynamic_vs_split
+}
+
 export const EditorialArt2D: React.FC<{
   artId: Art2DId;
   accent: string;
   danger: string;
   isDark: boolean;
-}> = ({ artId, accent, danger, isDark }) => {
+  data?: DynamicArtData;
+}> = ({ artId, accent, danger, isDark, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const draw = interpolate(frame, [0, Math.round(fps * 0.85)], [0, 1], { extrapolateRight: "clamp" });
@@ -24,6 +36,112 @@ export const EditorialArt2D: React.FC<{
   const fg = isDark ? "#F8FAFC" : "#111317";
   const cardBg = isDark ? "#0F1522" : "#FFFFFF";
   const stroke = isDark ? "rgba(255,255,255,0.16)" : "rgba(17,19,23,0.14)";
+
+  // 0A. UNIVERSAL DYNAMIC 5-NODE NETWORK DIAGRAM (Works for ANY history, tech, supply-chain, or scam story!)
+  if (artId === "dynamic_network_nodes") {
+    const labels = (data?.nodes && data.nodes.length >= 3 ? data.nodes : ["ORIGIN", "SYSTEM", "BREAKTHROUGH", "GLOBAL", "IMPACT"]).slice(0, 5);
+    const coords = [
+      { x: 165, y: 145 }, { x: 430, y: 95 }, { x: 695, y: 155 }, { x: 255, y: 335 }, { x: 605, y: 335 },
+    ];
+    const wave = (frame * 6) % 300;
+    return (
+      <div style={{ width: "100%", background: "#0A0F1A", border: `2.5px solid ${accent}66`, borderRadius: 32, padding: 22, boxShadow: "0 28px 70px rgba(0,0,0,0.32)" }}>
+        <svg viewBox="0 0 860 450" style={{ width: "100%", height: 430 }}>
+          {[90, 180, 270, 360].map((y) => <line key={y} x1="20" y1={y} x2="840" y2={y} stroke="#38BDF8" strokeOpacity="0.12" strokeDasharray="6 8" />)}
+          <path d="M 165 145 L 430 95 L 695 155 L 605 335 L 255 335 Z" fill="none" stroke={accent} strokeWidth="5" strokeDasharray="1600" strokeDashoffset={1600 * (1 - draw)} />
+          <path d="M 165 145 L 605 335 M 695 155 L 255 335" fill="none" stroke="#38BDF8" strokeWidth="3" strokeDasharray="12 10" strokeDashoffset={-frame * 5} opacity="0.55" />
+          <circle cx="430" cy="225" r={wave} fill="none" stroke={accent} strokeWidth="3" opacity={1 - wave / 300} />
+          {labels.map((lbl, i) => {
+            const p = coords[i];
+            const sp = spring({ frame: Math.max(0, frame - i * 4), fps, config: { damping: 12, stiffness: 220 } });
+            return (
+              <g key={i} transform={`translate(${p.x}, ${p.y}) scale(${sp})`}>
+                <circle r={24 * pulse} fill={accent} opacity="0.22" />
+                <circle r="13" fill={i === 2 ? danger : accent} stroke="#FFFFFF" strokeWidth="3" />
+                <rect x="-86" y="20" width="172" height="38" rx="10" fill="#111827" stroke={i === 2 ? danger : accent} strokeWidth="2" />
+                <text x="0" y="45" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="900" fontFamily="Inter, sans-serif">{String(lbl).slice(0, 14).toUpperCase()}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
+
+  // 0B. UNIVERSAL DYNAMIC GROWTH / MILESTONE CURVE (Works for ANY economics, tech, or historical shift!)
+  if (artId === "dynamic_growth_curve") {
+    const pts = (data?.points && data.points.length >= 3 ? data.points : [
+      { label: "START", value: 18 }, { label: "SHIFT", value: 52 }, { label: "SCALE", value: 94 },
+    ]).slice(0, 4);
+    const xs = pts.length === 4 ? [110, 320, 540, 750] : [130, 430, 730];
+    const mapped = pts.map((pt, i) => ({
+      x: xs[i],
+      y: Math.round(370 - Math.max(8, Math.min(96, pt.value)) * 2.9),
+      label: String(pt.label).slice(0, 12).toUpperCase(),
+      val: pt.value,
+    }));
+    const dPath = mapped.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+    const areaPath = `${dPath} L ${mapped[mapped.length - 1].x} 390 L ${mapped[0].x} 390 Z`;
+    return (
+      <div style={{ width: "100%", background: "#0B111C", border: `2.5px solid ${accent}66`, borderRadius: 32, padding: 22, boxShadow: "0 26px 65px rgba(0,0,0,0.28)" }}>
+        <svg viewBox="0 0 860 450" style={{ width: "100%", height: 430 }}>
+          {[100, 195, 290, 385].map((y) => <line key={y} x1="40" y1={y} x2="820" y2={y} stroke="#FFFFFF" strokeOpacity="0.10" strokeDasharray="6 8" />)}
+          <path d={areaPath} fill={accent} opacity={0.14 * draw} />
+          <path d={dPath} fill="none" stroke={accent} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1100" strokeDashoffset={1100 * (1 - draw)} />
+          {mapped.map((p, i) => {
+            const sp = spring({ frame: Math.max(0, frame - i * 6), fps, config: { damping: 12, stiffness: 220 } });
+            return (
+              <g key={i} transform={`translate(${p.x}, ${p.y}) scale(${sp})`}>
+                <circle r="24" fill={accent} opacity="0.25" />
+                <circle r="13" fill="#FFFFFF" stroke={accent} strokeWidth="5" />
+                <rect x="-78" y="-56" width="156" height="36" rx="10" fill={i === mapped.length - 1 ? accent : "#1E293B"} />
+                <text x="0" y="-32" textAnchor="middle" fill={i === mapped.length - 1 ? "#0B111C" : "#FFFFFF"} fontSize="18" fontWeight="900" fontFamily="Inter, sans-serif">{p.label}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
+
+  // 0C. UNIVERSAL DYNAMIC 3-STEP SYSTEM FLOW (Custom 3 glowing vector nodes!)
+  if (artId === "dynamic_flow_3step") {
+    const nodes = (data?.nodes && data.nodes.length >= 3 ? data.nodes : ["PROBLEM", "BREAKTHROUGH", "RESULT"]).slice(0, 3);
+    const cols = ["#38BDF8", accent, "#22C55E"];
+    return (
+      <div style={{ width: "100%", background: cardBg, border: `2.5px solid ${stroke}`, borderRadius: 32, padding: 24, boxShadow: "0 26px 65px rgba(0,0,0,0.2)" }}>
+        <svg viewBox="0 0 860 390" style={{ width: "100%", height: 370 }}>
+          {[145, 430, 715].map((x, i) => {
+            const sp = spring({ frame: Math.max(0, frame - i * 6), fps, config: { damping: 12, stiffness: 210 } });
+            return (
+              <g key={i} transform={`translate(${x}, 195) scale(${sp})`}>
+                <circle r={92 * (i === 1 ? pulse : 1)} fill={cols[i]} fillOpacity="0.16" stroke={cols[i]} strokeWidth="6" />
+                <text x="0" y="9" textAnchor="middle" fill={fg} fontSize="24" fontWeight="900" fontFamily="Inter, sans-serif">{String(nodes[i]).slice(0, 12).toUpperCase()}</text>
+              </g>
+            );
+          })}
+          <path d="M 248 195 L 328 195" stroke={accent} strokeWidth="10" strokeLinecap="round" strokeDasharray="90" strokeDashoffset={90 * (1 - draw)} />
+          <path d="M 532 195 L 612 195" stroke="#22C55E" strokeWidth="10" strokeLinecap="round" strokeDasharray="90" strokeDashoffset={90 * (1 - draw)} />
+        </svg>
+      </div>
+    );
+  }
+
+  // 0D. UNIVERSAL DYNAMIC MYTH vs REALITY 2D SCHEMATIC
+  if (artId === "dynamic_vs_split") {
+    const xDraw = interpolate(frame, [7, 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    return (
+      <div style={{ width: "100%", background: cardBg, border: `2.5px solid ${stroke}`, borderRadius: 32, padding: 22, boxShadow: "0 26px 65px rgba(0,0,0,0.18)" }}>
+        <svg viewBox="0 0 860 440" style={{ width: "100%", height: 420 }}>
+          <rect x="0" y="0" width="860" height="205" rx="22" fill="#230D14" stroke={danger} strokeWidth="3" />
+          <text x="430" y="114" textAnchor="middle" fill="#FDA4AF" fontSize="34" fontWeight="900" fontFamily="Inter, sans-serif">{String(data?.top_label || "OLD ASSUMPTION").slice(0, 28)}</text>
+          <line x1="120" y1="102" x2="740" y2="102" stroke={danger} strokeWidth="11" strokeLinecap="round" strokeDasharray="650" strokeDashoffset={650 * (1 - xDraw)} />
+          <rect x="0" y="232" width="860" height="205" rx="22" fill="#0B2219" stroke={accent} strokeWidth="4" />
+          <text x="430" y="346" textAnchor="middle" fill={accent} fontSize="36" fontWeight="900" fontFamily="Inter, sans-serif">✓ {String(data?.bottom_label || "THE REAL BREAKTHROUGH").slice(0, 28)}</text>
+        </svg>
+      </div>
+    );
+  }
 
   // 1. WORLD NETWORK BLACKOUT RADAR (Animated failing server nodes + red shockwave!)
   if (artId === "world_clock_blackout") {

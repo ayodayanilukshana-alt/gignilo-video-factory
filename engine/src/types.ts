@@ -1,4 +1,4 @@
-import type { Art2DId } from "./components/EditorialArt2D";
+import type { Art2DId, DynamicArtData } from "./components/EditorialArt2D";
 
 export type FontMood = "impact" | "editorial" | "poster" | "modern";
 export type TextScale = "massive" | "large" | "medium";
@@ -18,6 +18,8 @@ export interface StyleDNA {
 }
 
 export type SceneType =
+  | "dc-full-broll-cut"
+  | "dc-doc-cutout"
   | "dc-kinetic-slam"     // NEW! Multi-scale fast kinetic typography slam (small setup -> GIANT bouncing hero word!)
   | "dc-media-collage"    // NEW! 2-3 Floating overlapping framed real video/photo cards + kinetic badge!
   | "dc-giant-type"
@@ -78,6 +80,8 @@ export interface FactoryScene {
   media_type_3?: "video" | "image";
   frame_badge?: string;
   art_id?: Art2DId;
+  art_data?: DynamicArtData;
+  use_source_image?: boolean;
   kicker?: string;
   headline?: string;
   highlight?: string;
