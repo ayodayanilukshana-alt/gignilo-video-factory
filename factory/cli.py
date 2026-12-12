@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from dotenv import load_dotenv
 
 from factory.audio.align import align_dual_track_tokens
@@ -37,20 +38,25 @@ def cmd_init_db(db: TursoDB) -> None:
 
 
 def cmd_pron_lab(db: TursoDB) -> None:
-    """Phase 1 Pronunciation Lab: generates natural brand-pronunciation WAVs for EN, HI, and SI."""
+    """Phase 1 Pronunciation Lab: generates natural human-grade WAVs (EN, HI, SI x2 voices) with zero prompt leakage."""
     lab_dir = OUT / "pron_lab"
     lab_dir.mkdir(parents=True, exist_ok=True)
-    samples = {
-        "en": "GIGNILO screens remote jobs daily. Start @GigniloBot on Telegram for free alerts.",
-        "hi": "GIGNILO रोज़ रिमोट जॉब्स स्क्रीन करता है। फ्री अलर्ट्स के लिए टेलीग्राम पर @GigniloBot स्टार्ट करें।",
-        "si": "GIGNILO දිනපතා remote jobs screen කරලා දෙනවා. නොමිලේ alerts ගන්න Telegram එකේ @GigniloBot start කරන්න.",
-    }
+
+    # Space requests slightly so free-tier Gemini TTS RPM never throttles
+    tests = [
+        ("pron_en.wav", "en", None, "GIGNILO screens remote jobs daily. Start @GigniloBot on Telegram for free alerts."),
+        ("pron_hi.wav", "hi", None, "GIGNILO रोज़ रिमोट जॉब्स स्क्रीन करता है। फ्री अलर्ट्स के लिए टेलीग्राम पर @GigniloBot स्टार्ट करें।"),
+        ("pron_si_sulafat.wav", "si", "Sulafat", "GIGNILO දිනපතා remote jobs screen කරලා දෙනවා. නොමිලේ alerts ගන්න Telegram එකේ @GigniloBot start කරන්න."),
+        ("pron_si_puck.wav", "si", "Puck", "GIGNILO දිනපතා remote jobs screen කරලා දෙනවා. නොමිලේ alerts ගන්න Telegram එකේ @GigniloBot start කරන්න."),
+    ]
     tag = "pron-lab"
-    for lang, txt in samples.items():
-        wav = lab_dir / f"pron_{lang}.wav"
-        res = synthesize_voice(txt, lang, wav, db=db)
-        up = upload_to_media_release(wav, tag=tag, asset_name=wav.name)
-        print(f"🎙  [{lang.upper()}] engine={res['engine']} voice={res['voice']} spoken='{res['tts_text']}' uploaded={up['uploaded']}")
+    for idx, (fname, lang, v_ovr, txt) in enumerate(tests):
+        if idx > 0:
+            time.sleep(3.0)
+        wav = lab_dir / fname
+        res = synthesize_voice(txt, lang, wav, db=db, voice_override=v_ovr)
+        up = upload_to_media_release(wav, tag=tag, asset_name=fname)
+        print(f"🎙  [{fname}] engine={res['engine']} voice={res['voice']} spoken='{res['tts_text']}' uploaded={up['uploaded']}")
 
 
 def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
@@ -81,7 +87,7 @@ def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
         raise RuntimeError(f"Glyph gate FAILED: {glyph_issues}")
     log.info("Glyph gate PASSED (%d strings checked)", len(all_texts))
 
-    # 2. Voice synthesis (Gemini Expressive TTS -> edge-tts fallback)
+    # 2. Voice synthesis (Gemini 3.8 Expressive TTS -> edge-tts fallback)
     voice_wav = work / "voice.wav"
     tts_res = synthesize_voice(sample["spoken_script"], lang, voice_wav, db=db)
     log.info("TTS OK: engine=%s voice=%s", tts_res["engine"], tts_res["voice"])
