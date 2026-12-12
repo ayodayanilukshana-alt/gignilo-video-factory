@@ -8,6 +8,9 @@ export type Art2DId =
   | "dynamic_growth_curve"
   | "dynamic_flow_3step"
   | "dynamic_vs_split"
+  | "forensic_doc_scan"
+  | "brain_bias_scale"
+  | "ecosystem_hub_2d"
   | "world_clock_blackout"
   | "satellite_vs_ocean"
   | "subsea_cable"
@@ -142,6 +145,97 @@ export const EditorialArt2D: React.FC<{
           <line x1="120" y1="102" x2="740" y2="102" stroke={danger} strokeWidth="11" strokeLinecap="round" strokeDasharray="650" strokeDashoffset={650 * (1 - xDraw)} />
           <rect x="0" y="232" width="860" height="205" rx="22" fill="#0B2219" stroke={accent} strokeWidth="4" />
           <text x="430" y="346" textAnchor="middle" fill={accent} fontSize="36" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>✓ {String(data?.bottom_label || "THE REAL BREAKTHROUGH").slice(0, 34)}</text>
+        </svg>
+      </div>
+    );
+  }
+
+
+  // 0E. FORENSIC DOCUMENT / TYPO SCANNER (Great for Heists, History, Tech & Scam Evidence!)
+  if (artId === "forensic_doc_scan") {
+    const clue = String(data?.bottom_label || "KEY CLUE").slice(0, 22);
+    const header = String(data?.top_label || "DOCUMENT ARCHIVE").slice(0, 24);
+    const magX = interpolate(frame, [0, 45], [220, 560], { extrapolateRight: "clamp" });
+    const magY = 235 + Math.sin(frame * 0.14) * 18;
+    const hlPct = interpolate(frame, [8, 26], [0, 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    return (
+      <div style={{ width: "100%", background: "#0B111C", border: `2.5px solid ${accent}66`, borderRadius: 32, padding: 22, boxShadow: "0 28px 70px rgba(0,0,0,0.34)" }}>
+        <svg viewBox="0 0 860 440" style={{ width: "100%", height: 420 }}>
+          {/* Paper Dossier */}
+          <rect x="85" y="28" width="690" height="384" rx="18" fill="#FAF6EE" stroke="#1C1917" strokeWidth="4" />
+          <rect x="125" y="62" width="320" height="42" rx="8" fill="#1C1917" />
+          <text x="285" y="90" textAnchor="middle" fill={accent} fontSize="20" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{header}</text>
+          {/* Redacted doc lines */}
+          {[140, 180, 315, 355].map((y, i) => (
+            <rect key={y} x="125" y={y} width={560 - (i % 2) * 110} height="16" rx="6" fill="#CBD5E1" />
+          ))}
+          {/* Highlighted Clue Line */}
+          <rect x="125" y="220" width={(520 * hlPct) / 100} height="62" rx="10" fill={accent} />
+          <text x="148" y="262" fill="#0B111C" fontSize="34" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{clue}</text>
+          {/* Animated Magnifying Glass Scanning Across Clue */}
+          <g transform={`translate(${magX}, ${magY})`}>
+            <circle r="76" fill="rgba(56,189,248,0.16)" stroke="#111317" strokeWidth="12" />
+            <circle r="68" fill="none" stroke={danger} strokeWidth="4" strokeDasharray="16 10" />
+            <line x1="54" y1="54" x2="112" y2="112" stroke="#111317" strokeWidth="18" strokeLinecap="round" />
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  // 0F. PSYCHOLOGY / DECISION BALANCE SCALE (Great for Psychology, Business & Career Choices!)
+  if (artId === "brain_bias_scale") {
+    const tilt = Math.sin(frame * 0.08) * 11;
+    const leftLbl = String(data?.top_label || "TRAP").slice(0, 16);
+    const rightLbl = String(data?.bottom_label || "LEVERAGE").slice(0, 16);
+    return (
+      <div style={{ width: "100%", background: "#0B111C", border: `2.5px solid ${accent}66`, borderRadius: 32, padding: 22, boxShadow: "0 28px 70px rgba(0,0,0,0.34)" }}>
+        <svg viewBox="0 0 860 440" style={{ width: "100%", height: 420 }}>
+          <polygon points="430,380 350,415 510,415" fill="#334155" />
+          <rect x="422" y="130" width="16" height="255" rx="6" fill="#64748B" />
+          <g transform={`translate(430, 145) rotate(${tilt})`}>
+            <rect x="-280" y="-8" width="560" height="16" rx="8" fill={accent} />
+            <circle r="22" fill="#FFFFFF" stroke="#0B111C" strokeWidth="6" />
+            <g transform={`translate(-240, 10) rotate(${-tilt})`}>
+              <line x1="0" y1="0" x2="0" y2="90" stroke="#94A3B8" strokeWidth="4" />
+              <rect x="-110" y="90" width="220" height="68" rx="16" fill="#2A0E16" stroke={danger} strokeWidth="4" />
+              <text x="0" y="133" textAnchor="middle" fill="#FDA4AF" fontSize="24" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{leftLbl}</text>
+            </g>
+            <g transform={`translate(240, 10) rotate(${-tilt})`}>
+              <line x1="0" y1="0" x2="0" y2="90" stroke="#94A3B8" strokeWidth="4" />
+              <rect x="-110" y="90" width="220" height="68" rx="16" fill="#0F291E" stroke={accent} strokeWidth="4" />
+              <text x="0" y="133" textAnchor="middle" fill={accent} fontSize="24" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{rightLbl}</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  // 0G. GIGNILO 3-CHANNEL ECOSYSTEM HUB 2D ANIMATION (Telegram + WhatsApp + @GigniloBot!)
+  if (artId === "ecosystem_hub_2d") {
+    const spokes = [
+      { x: 165, y: 120, lbl: "TELEGRAM", col: "#38BDF8" },
+      { x: 695, y: 120, lbl: "WHATSAPP", col: "#22C55E" },
+      { x: 430, y: 365, lbl: "@GigniloBot", col: accent },
+    ];
+    return (
+      <div style={{ width: "100%", background: "#0A0F1A", border: `2.5px solid ${accent}77`, borderRadius: 32, padding: 22, boxShadow: "0 28px 70px rgba(0,0,0,0.34)" }}>
+        <svg viewBox="0 0 860 440" style={{ width: "100%", height: 420 }}>
+          {spokes.map((s, i) => (
+            <g key={i}>
+              <line x1="430" y1="210" x2={s.x} y2={s.y} stroke={s.col} strokeWidth="7" strokeDasharray="16 10" strokeDashoffset={-frame * 7} />
+              <g transform={`translate(${s.x}, ${s.y})`}>
+                <rect x="-105" y="-34" width="210" height="68" rx="18" fill="#111827" stroke={s.col} strokeWidth="4" />
+                <text x="0" y="9" textAnchor="middle" fill="#FFFFFF" fontSize="24" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>{s.lbl}</text>
+              </g>
+            </g>
+          ))}
+          <g transform="translate(430, 210)">
+            <circle r={74 * pulse} fill={accent} opacity="0.22" />
+            <circle r="56" fill={accent} stroke="#0A0F1A" strokeWidth="6" />
+            <text x="0" y="18" textAnchor="middle" fill="#0A0F1A" fontSize="54" fontWeight="900" fontFamily={UNIVERSAL_UI_FONT}>G</text>
+          </g>
         </svg>
       </div>
     );

@@ -50,7 +50,7 @@ export interface TimelineStep {
 }
 
 export interface ChannelItem {
-  icon: "lk" | "in" | "globe" | "bot" | "shield";
+  icon: "lk" | "in" | "globe" | "bot" | "whatsapp" | "shield";
   tag: string;
   name: string;
   desc: string;

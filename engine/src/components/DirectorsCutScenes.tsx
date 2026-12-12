@@ -110,7 +110,7 @@ const FramedMedia: React.FC<{
   return (
     <div style={{ width: "100%", height, borderRadius: 28, overflow: "hidden", position: "relative", background: "#0B1220", border: "3px solid rgba(255,255,255,0.16)", boxShadow: "0 30px 72px rgba(0,0,0,0.32)" }}>
       {file && type === "video" ? (
-        <OffthreadVideo src={staticFile(`cache/${file}`)} muted style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />
+        <OffthreadVideo src={staticFile(`cache/${file}`)} startFrom={15} muted style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />
       ) : file && type === "image" ? (
         <Img src={staticFile(`cache/${file}`)} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />
       ) : (
@@ -173,6 +173,7 @@ export const DirectorsCutSceneView: React.FC<{
             {scene.media_file && scene.media_type === "video" ? (
               <OffthreadVideo
                 src={staticFile(`cache/${scene.media_file}`)}
+                startFrom={15}
                 muted
                 style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${interpolate(frame, [0, 90], [1.03, 1.14], { extrapolateRight: "clamp" })})` }}
               />
@@ -522,7 +523,7 @@ export const DirectorsCutSceneView: React.FC<{
                   <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, background: isBot ? accent : isDark ? "#151F32" : "#FFFFFF", color: isBot ? accInk : fg, border: isBot ? "none" : `2.5px solid ${isDark ? "rgba(255,255,255,0.16)" : "#111317"}`, borderRadius: 26, padding: "24px 26px", boxShadow: "0 18px 42px rgba(0,0,0,0.15)", transform: `translateY(${interpolate(csp, [0, 1], [34, 0])}px)`, opacity: csp }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
                       <div style={{ width: 58, height: 58, borderRadius: 16, background: isBot ? "#111317" : isDark ? "rgba(255,255,255,0.08)" : "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                        <VectorIcon kind={ch.icon} size={32} color={isBot ? accent : accent2} />
+                        <VectorIcon kind={ch.icon} size={32} color={isBot ? accent : ch.icon === "whatsapp" ? "#22C55E" : accent2} />
                       </div>
                       <div>
                         <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.22 }}>{ch.name || "GIGNILO Channel"}</div>
@@ -550,7 +551,7 @@ export const DirectorsCutSceneView: React.FC<{
                 <VectorIcon kind="search" size={32} color="#111317" />
               </div>
             </div>
-            {scene.cta_sub && <div style={{ fontSize: 32, fontWeight: 900, color: isDark ? accent : accent2, lineHeight: 1.38 }}>{scene.cta_sub}</div>}
+            {scene.cta_sub && <div style={{ display: "inline-block", background: isDark ? "rgba(255,255,255,0.08)" : "#111317", color: isDark ? accent : "#FFFFFF", padding: "12px 26px", borderRadius: 14, fontSize: 30, fontWeight: 900, lineHeight: 1.35 }}>{scene.cta_sub}</div>}
           </div>
         )}
       </AbsoluteFill>

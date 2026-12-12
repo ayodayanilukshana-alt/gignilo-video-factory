@@ -16,9 +16,9 @@ from factory.turso import TursoDB
 log = logging.getLogger("vf.tts")
 
 EDGE_VOICES = {
-    "si": ("si-LK-SameeraNeural", "+5%"),
-    "hi": ("hi-IN-MadhurNeural", "+5%"),
-    "en": ("en-US-AndrewMultilingualNeural", "+4%"),
+    "si": ("si-LK-SameeraNeural", "+9%"),
+    "hi": ("hi-IN-MadhurNeural", "+9%"),
+    "en": ("en-US-AndrewMultilingualNeural", "+7%"),
 }
 
 GEMINI_VOICES = {
@@ -32,8 +32,8 @@ GEMINI_LANG_CODES = {"si": "si-LK", "hi": "hi-IN", "en": "en-US"}
 # CALM, COMPOSED DOCUMENTARY DIRECTION — ZERO fake shouting, gasping, or theatrical over-acting!
 ACT_STYLES = {
     "si": {
-        "hook": "calm, grounded, intelligent Sri Lankan documentary narrator like Netflix or Vox, warm natural conversational voice, intriguing yet composed, NO shouting, NO exaggerated surprise, NO theatrical gasps",
-        "story": "calm, smooth, clear Sri Lankan documentary storyteller explaining a fascinating true event to an intelligent friend, steady natural rhythm, warm human tone, zero fake excitement",
+        "hook": "sharp, intelligent, engaging Colombo Sri Lankan documentary narrator like Vox or Johnny Harris, brisk crisp conversational storytelling pace, warm confident human voice, ZERO stiff newsreader tone, ZERO shouting or fake gasps",
+        "story": "sharp, clear, engaging Sri Lankan documentary storyteller explaining fascinating real details step-by-step to a friend, brisk smooth rhythm, warm human tone, zero robotic stiffness",
         "cta": "warm, trustworthy, grounded Sri Lankan creator sharing helpful practical info naturally, calm confident tone, clear ending",
     },
     "hi": {
@@ -49,11 +49,11 @@ ACT_STYLES = {
 }
 
 # Natural documentary tempo (1.05x = smooth, crisp, never sleepy, never rushed!)
-TEMPO_BOOST = {"si": 1.05, "hi": 1.05, "en": 1.03}
+TEMPO_BOOST = {"si": 1.10, "hi": 1.10, "en": 1.07}
 
 DEFAULT_PRON_DICT = {
     "en": {"GIGNILO": "Gig-neelo", "@GigniloBot": "Gig-neelo Bot"},
-    "si": {"GIGNILO": "ගිග් නීලෝ", "@GigniloBot": "ගිග් නීලෝ බොට්", "Telegram": "ටෙලිග්‍රෑම්", "remote": "රිමෝට්", "freelance": "ෆ්‍රීලාන්ස්", "scam": "ස්කෑම්"},
+    "si": {"GIGNILO": "ගිග් නීලෝ", "@GigniloBot": "ගිග් නීලෝ බොට්", "Telegram": "ටෙලිග්‍රෑම්", "WhatsApp": "වට්ස්ඇප්", "remote": "රිමෝට්", "freelance": "ෆ්‍රීලාන්ස්", "scam": "ස්කෑම්"},
     "hi": {"GIGNILO": "गिगनीलो", "@GigniloBot": "गिगनीलो बॉट"},
 }
 

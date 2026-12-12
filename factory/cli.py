@@ -118,9 +118,10 @@ def cmd_init_db(db: TursoDB) -> None:
         raise RuntimeError("TURSO_URL and TURSO_TOKEN must be set!")
     n1 = db.apply_sql_file(ROOT / "cloud" / "003_video_factory.sql")
     n2 = db.apply_sql_file(ROOT / "cloud" / "004_style_dnas_7refs.sql")
-    if (ROOT / "cloud" / "005_fix_style_palettes.sql").exists():
-        db.apply_sql_file(ROOT / "cloud" / "005_fix_style_palettes.sql")
-    n_facts = harvest_facts(db, limit_wiki=25)
+    for mig in ("005_fix_style_palettes.sql", "006_upgrade_story_vault.sql"):
+        if (ROOT / "cloud" / mig).exists():
+            db.apply_sql_file(ROOT / "cloud" / mig)
+    n_facts = harvest_facts(db, limit_wiki=35)
     styles = db.execute("SELECT COUNT(*) AS c FROM reference_styles WHERE status='ready' AND enabled=1")[0]["c"]
     print(f"✅ V6 INIT COMPLETE: SQL(003={n1}, 004={n2}) | Facts={n_facts} | Ready Styles={styles}")
 
@@ -254,7 +255,7 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
         db.execute("INSERT INTO vf_videos (slot_key, target_date, status, genre) VALUES (?, ?, 'scripting', ?)", [slot_key, target_date, genre])
         vid_id = int(db.execute("SELECT id FROM vf_videos WHERE slot_key=? AND target_date=? ORDER BY id DESC LIMIT 1", [slot_key, target_date])[0]["id"])
 
-    facts = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') ORDER BY used ASC, RANDOM() LIMIT 6", [genre, region]) if db.enabled else []
+    facts = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6", [genre, region]) if db.enabled else []
     if not facts and db.enabled:
         harvest_facts(db, limit_wiki=25)
         facts = db.execute("SELECT * FROM vf_source_facts ORDER BY used ASC, RANDOM() LIMIT 6")

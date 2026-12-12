@@ -50,7 +50,7 @@ EXACT FIELD SCHEMA PER SCENE TYPE (YOU MUST USE THESE EXACT KEY NAMES!):
 - `"dc-doc-cutout"`: Tilted archival photo card. Use AT MOST ONCE in Beat 1 or 2 with `"use_source_image": true` + backup `media_query`. Required: `kicker`, `headline`, `highlight`, `source_credit`.
 - `"dc-media-collage"`: 3-panel visual collage. Required: `kicker`, `headline`, `highlight`, `media_query`, `media_query_2`, `media_query_3`, `frame_badge`.
 - `"dc-split-clash"`: Top Myth/Before vs Bottom Reality/Now dual framed media. Required: `headline`, `top_label`, `top_text`, `media_query`, `bottom_label`, `bottom_text`, `media_query_2`.
-- `"dc-2d-diagram"`: Custom animated 2D vector art! Required: `kicker`, `headline`, `art_id` ("dynamic_network_nodes"|"dynamic_growth_curve"|"dynamic_flow_3step"|"dynamic_vs_split"|"scam_radar_phone"|"scam_shield_art"|"global_fiber_map"), `art_data` (object with custom labels!), `stat_value`, `subtext`.
+- `"dc-2d-diagram"`: Custom animated 2D vector art! Required: `kicker`, `headline`, `art_id` ("forensic_doc_scan"|"brain_bias_scale"|"ecosystem_hub_2d"|"dynamic_network_nodes"|"dynamic_growth_curve"|"dynamic_flow_3step"|"dynamic_vs_split"|"scam_radar_phone"|"scam_shield_art"|"global_fiber_map"), `art_data` (object with custom labels!), `stat_value`, `subtext`.
   * For `dynamic_vs_split`: `art_data: {"top_label": "...", "bottom_label": "..."}`
   * For `dynamic_growth_curve`: `art_data: {"points": [{"label":"1858","value":15},{"label":"1866","value":55},{"label":"NOW","value":95}]}`
   * For `dynamic_network_nodes`: `art_data: {"nodes": ["A","B","C","D","E"]}`
@@ -64,13 +64,26 @@ EXACT FIELD SCHEMA PER SCENE TYPE (YOU MUST USE THESE EXACT KEY NAMES!):
 - `"dc-search-cta"`: Final closing Search Bar CTA (Beat 7, last scene). Required: `kicker`, `headline`, `search_query`, `cta_sub`.
 
 RULES:
-- NEVER repeat the same `type` back-to-back. Alternate `"light"` and `"dark"` modes cleanly.
+- NEVER write 'Beat 0', 'බීට් 1', 'Verified', or 'තහවුරු කළ' inside ANY kicker or badge! Use crisp documentary kickers like 'THE MYSTERY', '1997 • PIXAR', 'KEY CLUE', 'SCAM SHIELD', 'LIVE OPENING'. NEVER repeat the same `type` back-to-back. Alternate `"light"` and `"dark"` modes cleanly.
 - Include 8–10 real video/photo scenes (`dc-full-broll-cut`, `dc-cinema-window`, `dc-doc-cutout`, `dc-media-collage`, `dc-split-clash`) + 4–5 rich 2D motion/diagram scenes + 5–6 rapid kinetic punch scenes!
-- Beats 0–4 = 100% pure story (ZERO GIGNILO branding!). Beat 5 = organic insight/scam pivot. Beats 6–7 = earned GIGNILO job proof + channels + bot CTA!
+- Beats 0–3 = 100% pure detailed story! Beat 4 = clean mid-story ecosystem callback (`dc-2d-diagram` with `art_id: "ecosystem_hub_2d"`). Beat 5 = gripping story climax! Beat 6 = live job proof (`dc-phone-3d`). Beat 7 = `dc-channels-hub` (Telegram + WhatsApp + @GigniloBot) + `dc-search-cta`!
 - ZERO raw flag emojis anywhere!
 
 RETURN ONLY VALID JSON: {"scenes": [ ...20 to 22 complete scene objects... ]}
 """
+
+
+
+BEAT_LEAK_RE = re.compile(r"(?:බීට්|beat|act|scene)\s*\d+\s*[-–—:•|]*\s*", re.I)
+
+def _clean_editorial_text(val: str, lang: str, fallback: str = "") -> str:
+    txt = str(val or "").strip()
+    txt = BEAT_LEAK_RE.sub("", txt).strip()
+    txt = re.sub(r"\b100%\s*verified\b", "SCREENED", txt, flags=re.I)
+    txt = re.sub(r"\bverified\b", "SCREENED", txt, flags=re.I)
+    if lang == "si":
+        txt = txt.replace("තහවුරු කළ", "scam-screen කරපු").replace("100% තහවුරු", "scam-screen කරපු")
+    return txt or fallback
 
 
 def _extract_punchy_phrase(beat_text: str, max_words: int = 6) -> str:
@@ -83,8 +96,8 @@ def _extract_punchy_phrase(beat_text: str, max_words: int = 6) -> str:
 def _default_channels(region: str, lang: str) -> list[dict]:
     if region == "lk":
         return [
-            {"icon": "lk", "name": "GIGNILO Sri Lanka", "desc": "දිනපතා scam-screen කරපු SL & Remote jobs" if lang == "si" else "Daily screened Sri Lanka & remote roles", "tag": "CHANNEL"},
-            {"icon": "globe", "name": "Remote • Gigs • Bounties", "desc": "Global USD openings & student tasks", "tag": "CHANNELS"},
+            {"icon": "lk", "name": "GIGNILO Telegram Channels", "desc": "Sri Lanka • Remote • Gigs • Bounties", "tag": "TELEGRAM"},
+            {"icon": "whatsapp", "name": "GIGNILO WhatsApp Channel", "desc": "දිනපතා කෙළින්ම WhatsApp එකටම alerts" if lang == "si" else "Daily screened alerts on WhatsApp", "tag": "WHATSAPP"},
             {"icon": "bot", "name": "@GigniloBot", "desc": "Personal skill alerts + Free Scam Check", "tag": "BOT"},
         ]
     if region == "in":
@@ -147,6 +160,18 @@ def normalize_and_repair_scenes(
 
         beat_disp = str(acts[act_idx].get("display") or "") if act_idx < len(acts) else ""
 
+        # 2.5) Strip ALL leaked "බීට් 0" / "Beat 1" / "Verified" / "තහවුරු කළ" strings from EVERY visible field!
+        for fld in ("kicker", "headline", "highlight", "subtext", "frame_badge", "top_label", "bottom_label", "notif_badge", "notif_title", "notif_body", "stat_label"):
+            if sc.get(fld):
+                sc[fld] = _clean_editorial_text(sc[fld], lang)
+        if sc.get("type") == "dc-stat-slam" and isinstance(sc.get("bars"), list):
+            for b in sc["bars"]:
+                if isinstance(b, dict) and b.get("label"):
+                    b["label"] = _clean_editorial_text(b["label"], lang)
+        # Never allow fake "0%" or "100% verified" stat cards!
+        if sc.get("type") == "dc-stat-slam" and str(sc.get("stat_value") or "").strip() in ("0%", "100%"):
+            sc["stat_value"] = sc.get("stat_value") if sc.get("stat_value") != "0%" else "$0 FEE"
+
         # 3) Guarantee EVERY scene has a non-empty punchy headline!
         if not str(sc.get("headline") or "").strip():
             sc["headline"] = _extract_punchy_phrase(beat_disp, max_words=6)
@@ -194,14 +219,15 @@ def normalize_and_repair_scenes(
             raw_ch = sc.get("channels") or []
             fixed_ch = []
             defaults = _default_channels(region, lang)
+            # Always enforce our clean 3-pillar ecosystem (Telegram Channels + WhatsApp Channel + @GigniloBot)!
             for idx_c in range(3):
                 item = raw_ch[idx_c] if idx_c < len(raw_ch) and isinstance(raw_ch[idx_c], dict) else {}
                 d_it = defaults[idx_c]
                 fixed_ch.append({
-                    "icon": item.get("icon") if item.get("icon") in ("lk", "in", "globe", "bot", "shield") else d_it["icon"],
-                    "name": str(item.get("name") or item.get("title") or item.get("label") or d_it["name"]),
-                    "desc": str(item.get("desc") or item.get("description") or item.get("sub") or d_it["desc"]),
-                    "tag": str(item.get("tag") or d_it["tag"]),
+                    "icon": d_it["icon"],
+                    "name": d_it["name"],
+                    "desc": d_it["desc"],
+                    "tag": d_it["tag"],
                 })
             sc["channels"] = fixed_ch
 
