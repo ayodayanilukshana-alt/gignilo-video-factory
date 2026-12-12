@@ -57,8 +57,6 @@ jobs:
         if: inputs.mode == 'smoke_render'
         with:
           node-version: "20"
-          cache: "npm"
-          cache-dependency-path: "engine/package-lock.json"
 
       - name: Install Python dependencies & FFmpeg
         run: |
