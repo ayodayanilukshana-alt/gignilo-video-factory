@@ -1,259 +1,242 @@
 {
-  "hook": "2006 Ki Us Raat Aadha Asia Offline Kaise Gaya?",
-  "footer": "Pay & eligibility vary • Never pay to apply",
-  "display_script": "Socho zara: 2006 mein Christmas ke agle din raat ko, achanak Asia ke banks, stock markets aur internet ek saath band pad gaye! Sabne aasman ki taraf dekha aur bola koi satellite toot gaya. Par asli kahani usse bhi zyada crazy thi! Taiwan ke paas samundar ke chaar hazaar meter neeche, magnitude seven earthquake se underwater landslide aaya aur aath bade fiber cables ek saath kat gaye. Duniya ka 98 percent internet space se nahi, baal jitne patle samundari glass cables se chalta hai! Gyaarah special repair ships ko toofan ke beech saat hafton tak samundar mein ladna pada Asia ko wapas online laane ke liye. Us hadse ke baad engineers ne India aur Asia ko Europe aur US se direct high-speed cables se jod diya — jisne ghar baithe global USD remote work ka raasta khol diya! Fake deposit scams se bachkar asli WFH jobs, gigs aur bounties pakadne ke liye humne GIGNILO banaya. Bio link se hamare free Telegram channels join karo, aur personal alerts plus free Scam Check ke liye @GigniloBot start karo!",
-  "spoken_script": "सोचो ज़रा: दो हज़ार छह में क्रिसमस के अगले दिन रात को, अचानक एशिया के बैंक्स, स्टॉक मार्केट्स और इंटरनेट एक साथ बंद पड़ गए! सबने आसमान की तरफ देखा और बोला कोई सैटेलाइट टूट गया। पर असली कहानी उससे भी ज़्यादा क्रेज़ी थी! ताइवान के पास समुद्र के चार हज़ार मीटर नीचे, मैग्नीट्यूड सात के भूकंप से अंडरवॉटर लैंडस्लाइड आया और आठ बड़े फाइबर केबल्स एक साथ कट गए! दुनिया का 98 प्रतिशत इंटरनेट स्पेस से नहीं, बाल जितने पतले समुद्री ग्लास केबल्स से चलता है! ग्यारह स्पेशल रिपेयर शिप्स को तूफान के बीच सात हफ्तों तक समुद्र में लड़ना पड़ा एशिया को वापस ऑनलाइन लाने के लिए। उस हादसे के बाद इंजीनियर्स ने इंडिया और एशिया को यूरोप और अमेरिका से डायरेक्ट हाई स्पीड केबल्स से जोड़ दिया — जिसने घर बैठे ग्लोबल डॉलर रिमोट काम का रास्ता खोल दिया! फेक डिपॉज़िट स्कैम्स से बचकर असली वर्क फ्रॉम होम जॉब्स, गिग्स और बाउंटीज़ पकड़ने के लिए हमने GIGNILO बनाया। बायो लिंक से हमारे फ्री टेलीग्राम चैनल्स जॉइन करो, और पर्सनल अलर्ट्स प्लस फ्री स्कैम चेक के लिए @GigniloBot स्टार्ट करो!",
-  "spoken_acts": [
+  "hook": "The Night Half of Asia Went Offline",
+  "acts": [
     {
       "mood": "hook",
-      "text": "सोचो ज़रा: दो हज़ार छह में क्रिसमस के अगले दिन रात को, अचानक एशिया के बैंक्स, स्टॉक मार्केट्स और इंटरनेट एक साथ बंद पड़ गए! सबने आसमान की तरफ देखा और बोला कोई सैटेलाइट टूट गया। पर असली कहानी उससे भी ज़्यादा क्रेज़ी थी!"
+      "display": "Imagine this: the night after Christmas in 2006, banks froze, stock markets stalled, and millions across Asia lost the internet! Everyone blamed a satellite. The truth was way wilder!",
+      "spoken": "Imagine this: the night after Christmas in two thousand six, banks froze, stock markets stalled, and millions across Asia lost the internet! Everyone blamed a satellite. The truth was way wilder!"
     },
     {
       "mood": "story",
-      "text": "ताइवान के पास समुद्र के चार हज़ार मीटर नीचे, मैग्नीट्यूड सात के भूकंप से अंडरवॉटर लैंडस्लाइड आया और आठ बड़े फाइबर केबल्स एक साथ कट गए! दुनिया का 98 प्रतिशत इंटरनेट स्पेस से नहीं, बाल जितने पतले समुद्री ग्लास केबल्स से चलता है! ग्यारह स्पेशल रिपेयर शिप्स को तूफान के बीच सात हफ्तों तक समुद्र में लड़ना पड़ा एशिया को वापस ऑनलाइन लाने के लिए।"
+      "display": "Four thousand meters beneath the sea off Taiwan, a magnitude 7 earthquake triggered underwater landslides that sliced 8 major submarine fiber cables at once! Over 98% of global internet traffic runs through ocean-floor cables, not space. Eleven repair ships battled winter storms for 7 weeks to reconnect Asia!",
+      "spoken": "Four thousand meters beneath the sea off Taiwan, a magnitude seven earthquake triggered underwater landslides that sliced eight major submarine fiber cables at once! Over ninety-eight percent of global internet traffic runs through ocean-floor cables, not space. Eleven repair ships battled winter storms for seven weeks to reconnect Asia!"
     },
     {
       "mood": "cta",
-      "text": "उस हादसे के बाद इंजीनियर्स ने इंडिया और एशिया को यूरोप और अमेरिका से डायरेक्ट हाई स्पीड केबल्स से जोड़ दिया — जिसने घर बैठे ग्लोबल डॉलर रिमोट काम का रास्ता खोल दिया! फेक डिपॉज़िट स्कैम्स से बचकर असली वर्क फ्रॉम होम जॉब्स, गिग्स और बाउंटीज़ पकड़ने के लिए हमने GIGNILO बनाया। बायो लिंक से हमारे फ्री टेलीग्राम चैनल्स जॉइन करो, और पर्सनल अलर्ट्स प्लस फ्री स्कैम चेक के लिए @GigniloBot स्टार्ट करो!"
+      "display": "That disaster forced a massive subsea fiber boom connecting Asia directly to US and European hiring hubs. To help you catch real remote roles, gigs, and bounties without falling for fake deposit scams, we built GIGNILO. Join our free Telegram channels via the bio link, and start @GigniloBot for free alerts plus Scam Check!",
+      "spoken": "That disaster forced a massive subsea fiber boom connecting Asia directly to US and European hiring hubs. To help you catch real remote roles, gigs, and bounties without falling for fake deposit scams, we built GIGNILO. Join our free Telegram channels via the bio link, and start @GigniloBot for free alerts plus Scam Check!"
     }
   ],
   "scenes": [
     {
-      "id": "h01",
-      "type": "cinema-hook",
-      "mode": "alert",
+      "id": "e01",
+      "act": 0,
+      "weight": 1.1,
+      "type": "ae-cursor-select",
+      "font_mood": "impact",
       "transition": "hard-cut",
       "sfx": "boom",
-      "duration_s": 2.2,
-      "video_query": "dark ocean storm waves",
       "kicker": "DEC 26 • 2006",
-      "headline": "Us Raat Aadha Asia Offline Kaise Gaya?",
-      "highlight": "Offline"
+      "headline": "Us Raat Asia Offline Gaya!",
+      "highlight": "Offline",
+      "subtext": "REAL INFRASTRUCTURE STORY"
     },
     {
-      "id": "h02",
-      "type": "breaking-card",
-      "mode": "alert",
-      "transition": "flash-cut",
-      "sfx": "pop",
-      "duration_s": 2.2,
-      "video_query": "stock market trading screen red",
-      "kicker": "ASIA BLACKOUT • LIVE",
-      "headline": "Banks, Markets aur Internet Ek Saath Band!",
-      "highlight": "Ek Saath Band"
-    },
-    {
-      "id": "h03",
-      "type": "split-broll",
+      "id": "e02",
+      "act": 0,
+      "weight": 1.1,
+      "type": "ae-caution-3d",
+      "font_mood": "impact",
       "transition": "whip-left",
-      "sfx": "whoosh",
-      "duration_s": 2.1,
-      "video_query": "night sky stars space",
-      "video_query_2": "underwater ocean deep dark",
-      "top_label": "SABKO LAGA: SATELLITE",
-      "bottom_label": "ASLI SACH: SAMUNDAR KE NEECHE",
-      "headline": "Satellite Nahi Tha!"
+      "sfx": "pop",
+      "kicker": "ASIA BLACKOUT",
+      "headline": "Banks Froze. Markets Stalled.",
+      "subtext": "Millions disconnected overnight"
     },
     {
-      "id": "h04",
-      "type": "kinetic-burst",
-      "mode": "alert",
+      "id": "e03",
+      "act": 0,
+      "weight": 1.0,
+      "type": "ae-kinetic-flip",
+      "mode": "light",
+      "font_mood": "editorial",
+      "transition": "flash-cut",
+      "sfx": "whoosh",
+      "kicker": "EVERYONE BLAMED",
+      "headline": "NOT A SATELLITE!",
+      "highlight": "WRONG GUESS"
+    },
+    {
+      "id": "e04",
+      "act": 0,
+      "weight": 0.9,
+      "type": "ae-black-rings",
+      "font_mood": "impact",
       "transition": "zoom-punch",
       "sfx": "boom",
-      "duration_s": 1.6,
-      "video_query": "dark underwater bubbles",
-      "kicker": "ASLI KAHANI",
-      "headline": "BAHUT CRAZY THI!",
-      "highlight": "MAGNITUDE 7.0"
+      "kicker": "THE REAL CAUSE",
+      "headline": "WAY WILDER!",
+      "highlight": "4,000M UNDERWATER"
     },
     {
-      "id": "h05",
-      "type": "quake-map",
+      "id": "e05",
+      "act": 1,
+      "weight": 1.3,
+      "type": "ae-ocean-cross-section",
       "mode": "alert",
+      "font_mood": "impact",
       "transition": "whip-up",
+      "sfx": "boom",
+      "kicker": "HENGCHUN QUAKE • 7.0M",
+      "headline": "Underwater Landslides Hit!",
+      "stat_value": "4,000m"
+    },
+    {
+      "id": "e06",
+      "act": 1,
+      "weight": 1.1,
+      "type": "ae-red-circle-wall",
+      "font_mood": "brush",
+      "transition": "diagonal-wipe",
       "sfx": "pop",
-      "duration_s": 2.6,
-      "video_query": "ocean waves dark aerial",
-      "kicker": "HENGCHUN QUAKE • TAIWAN",
-      "headline": "Underwater Landslide Se 8 Fiber Cables Kate!",
-      "nodes": [
-        "Mumbai",
-        "Singapore",
-        "Taiwan",
-        "US / EU"
+      "kicker": "INSTANT SEVERANCE",
+      "headline": "Subsea Fiber Lines Sliced",
+      "highlight": "8 Major Cables!",
+      "subtext": "Cutting off East & South Asia"
+    },
+    {
+      "id": "e07",
+      "act": 1,
+      "weight": 1.2,
+      "type": "ae-retro-tv",
+      "font_mood": "editorial",
+      "transition": "whip-left",
+      "sfx": "click",
+      "kicker": "GLOBAL INTERNET TRAFFIC",
+      "headline": "Ocean Floor, Not Space",
+      "stat_value": "98%",
+      "stat_label": "Subsea Glass Fiber Cables"
+    },
+    {
+      "id": "e08",
+      "act": 1,
+      "weight": 1.2,
+      "type": "ae-ripped-editorial",
+      "font_mood": "editorial",
+      "transition": "whip-up",
+      "sfx": "whoosh",
+      "kicker": "VERIFIED ARCHIVE",
+      "headline": "Less than 2% of global internet data travels via satellites.",
+      "highlight": "Less than 2%",
+      "source_credit": "Wikipedia • Hengchun Earthquakes"
+    },
+    {
+      "id": "e09",
+      "act": 1,
+      "weight": 1.2,
+      "type": "ae-ocean-cross-section",
+      "mode": "dark",
+      "font_mood": "impact",
+      "transition": "flash-cut",
+      "sfx": "boom",
+      "kicker": "THE RESCUE",
+      "headline": "11 Repair Ships Battled Winter Storms",
+      "stat_value": "7 WKS"
+    },
+    {
+      "id": "e10",
+      "act": 1,
+      "weight": 1.0,
+      "type": "ae-purple-mosaic",
+      "mode": "brand",
+      "font_mood": "editorial",
+      "transition": "zoom-punch",
+      "sfx": "pop",
+      "kicker": "THE FIBER BOOM",
+      "headline": "Asia Wired Directly To Global Hubs!",
+      "highlight": "BORDERLESS WORK"
+    },
+    {
+      "id": "e11",
+      "act": 2,
+      "weight": 1.0,
+      "type": "ae-neon-pills",
+      "font_mood": "modern",
+      "transition": "whip-left",
+      "sfx": "pop",
+      "headline": "Work Remote From Anywhere",
+      "pills": [
+        "REMOTE",
+        "FREELANCE",
+        "BOUNTIES",
+        "ZERO FEE"
       ]
     },
     {
-      "id": "h06",
-      "type": "stat-hud",
+      "id": "e12",
+      "act": 2,
+      "weight": 1.2,
+      "type": "ae-domain-scan",
+      "font_mood": "modern",
+      "transition": "whip-up",
+      "sfx": "click",
+      "kicker": "SCAM SHIELD",
+      "headline": "Spot Fake Offers Instantly",
+      "bad_url": "easy-wfh-pay.xyz/fee",
+      "bad_note": "Registration / deposit fee = 100% SCAM",
+      "good_url": "company.com/careers",
+      "good_note": "Official portal — always $0 to apply"
+    },
+    {
+      "id": "e13",
+      "act": 2,
+      "weight": 1.1,
+      "type": "ae-phone-3d",
+      "mode": "light",
+      "font_mood": "modern",
       "transition": "zoom-punch",
       "sfx": "pop",
-      "duration_s": 2.2,
-      "video_query": "underwater dark abyss",
-      "kicker": "OCEAN DEPTH",
-      "stat_num": 4000,
-      "stat_suffix": "m",
-      "stat_label": "Samundar Ke Neeche"
+      "notif_app": "GIGNILO Remote",
+      "notif_badge": "SCREENED",
+      "notif_title": "Remote Support, Design & Bounties",
+      "notif_body": "Direct employer apply links open to Asia & Worldwide.",
+      "bubble_text": "100% Free Telegram Network!"
     },
     {
-      "id": "h07",
-      "type": "video-card-3d",
+      "id": "e14",
+      "act": 2,
+      "weight": 1.1,
+      "type": "ae-blue-timeline",
+      "font_mood": "modern",
       "transition": "whip-left",
       "sfx": "whoosh",
-      "duration_s": 2.3,
-      "video_query": "fiber optic glowing light cables",
-      "kicker": "GLASS FIBERS",
-      "headline": "Baal Jitne Patle Cables Pe Chalta Hai Internet",
-      "highlight": "98% GLOBAL DATA"
-    },
-    {
-      "id": "h08",
-      "type": "bar-cinema",
-      "transition": "whip-up",
-      "sfx": "pop",
-      "duration_s": 2.5,
-      "video_query": "server room lights data",
-      "kicker": "GLOBAL TRAFFIC",
-      "headline": "Internet Kaise Travel Karta Hai?",
-      "bars": [
+      "headline": "Inside GIGNILO Network",
+      "steps": [
         {
-          "label": "Subsea Fiber Cables",
-          "value": 98,
-          "display": "98%+",
-          "highlight": true
+          "title": "Screened Daily Feeds",
+          "sub": "Zero pay-to-apply spam"
         },
         {
-          "label": "Satellites",
-          "value": 2,
-          "display": "<2%"
+          "title": "Free Topic Channels",
+          "sub": "Remote • Gigs • Bounties"
+        },
+        {
+          "title": "Instant Scam Check",
+          "sub": "Paste any offer in @GigniloBot"
         }
       ]
     },
     {
-      "id": "h09",
-      "type": "broll-full",
-      "transition": "whip-left",
-      "sfx": "whoosh",
-      "duration_s": 2.3,
-      "video_query": "ship ocean storm waves",
-      "kicker": "RESCUE MISSION",
-      "headline": "11 Special Repair Ships Toofan Mein Utre!",
-      "highlight": "11 Repair Ships"
-    },
-    {
-      "id": "h10",
-      "type": "stat-hud",
-      "transition": "zoom-punch",
-      "sfx": "pop",
-      "duration_s": 2.1,
-      "video_query": "rough sea waves ship",
-      "kicker": "NON-STOP WORK",
-      "stat_num": 7,
-      "stat_suffix": " WKS",
-      "stat_label": "Saat Hafton Ki Jung!"
-    },
-    {
-      "id": "h11",
-      "type": "quake-map",
-      "mode": "dark",
-      "transition": "flash-cut",
-      "sfx": "boom",
-      "duration_s": 2.5,
-      "video_query": "earth night lights space",
-      "kicker": "HIGH-SPEED UPGRADE",
-      "headline": "India Seedha US & Europe Se Juda!",
-      "nodes": [
-        "Mumbai",
-        "Singapore",
-        "London",
-        "New York"
-      ]
-    },
-    {
-      "id": "h12",
-      "type": "video-mosaic-4",
-      "transition": "whip-left",
-      "sfx": "pop",
-      "duration_s": 2.6,
-      "mosaic_queries": [
-        "laptop remote work desk",
-        "programmer coding dark",
-        "video editing monitor",
-        "freelancer coffee laptop"
-      ],
-      "kicker": "REMOTE BOOM",
-      "headline": "Ghar Baithe Global USD Kaam!"
-    },
-    {
-      "id": "h13",
-      "type": "kinetic-burst",
-      "mode": "alert",
-      "transition": "flash-cut",
-      "sfx": "boom",
-      "duration_s": 1.6,
-      "video_query": "smartphone warning glitch dark",
-      "kicker": "SAVDHAAN",
-      "headline": "FAKE SCAMS!",
-      "highlight": "NEVER PAY DEPOSIT"
-    },
-    {
-      "id": "h14",
-      "type": "domain-forensic",
-      "transition": "whip-left",
-      "sfx": "click",
-      "duration_s": 2.6,
-      "video_query": "cybersecurity digital matrix",
-      "kicker": "5-SECOND CHECK",
-      "headline": "Fake Offer Kaise Pakdein",
-      "bad_url": "daily-task-pay.xyz/fee",
-      "bad_note": "Registration / deposit fee = 100% SCAM",
-      "good_url": "company.com/careers",
-      "good_note": "Official portal — apply karna hamesha ₹0"
-    },
-    {
-      "id": "h15",
-      "type": "kinetic-burst",
-      "transition": "zoom-punch",
-      "sfx": "pop",
-      "duration_s": 1.8,
-      "video_query": "futuristic neon abstract",
-      "kicker": "ISILIYE BANAYA",
-      "headline": "GIGNILO",
-      "highlight": "FREE TELEGRAM JOB NETWORK"
-    },
-    {
-      "id": "h16",
-      "type": "job-showcase",
-      "transition": "whip-up",
-      "sfx": "pop",
-      "duration_s": 2.5,
-      "video_query": "designer computer workspace night",
-      "kicker": "INDIA OK • SCREENED",
-      "company": "Global Screened Employers",
-      "job_title": "Remote Support, Design & Bounties",
-      "pay": "USD / INR • ₹0 Fee",
-      "subtext": "Direct apply links — zero pay-to-apply scams."
-    },
-    {
-      "id": "h17",
-      "type": "channels-hub",
+      "id": "e15",
+      "act": 2,
+      "weight": 1.3,
+      "type": "ae-channels-hub",
+      "font_mood": "modern",
       "transition": "whip-up",
       "sfx": "click",
-      "duration_s": 3.4,
-      "video_query": "abstract dark technology particles",
       "kicker": "ALL LINKS IN BIO",
-      "headline": "Channels aur Bot Dono Free Join Karo:",
+      "headline": "Join Free Channels + Bot Below:",
       "channels": [
         {
           "icon": "in",
           "name": "GIGNILO India WFH",
-          "desc": "Daily Hinglish remote jobs & internships",
-          "tag": "CHANNEL"
+          "desc": "Daily global USD & starter listings",
+          "tag": "CHANNELS"
         },
         {
-          "icon": "globe",
-          "name": "Remote • Gigs • Bounties",
-          "desc": "Worldwide USD roles & no-CV cash bounties",
+          "icon": "shield",
+          "name": "Gigs & Open Bounties",
+          "desc": "Direct freelance leads & no-CV cash prizes",
           "tag": "CHANNELS"
         },
         {
@@ -265,14 +248,15 @@
       ]
     },
     {
-      "id": "h18",
-      "type": "search-cta",
+      "id": "e16",
+      "act": 2,
+      "weight": 1.3,
+      "type": "ae-search-cta",
+      "font_mood": "impact",
       "transition": "zoom-punch",
       "sfx": "boom",
-      "duration_s": 3.2,
-      "video_query": "glowing digital wave dark",
       "kicker": "NEVER PAY TO APPLY",
-      "headline": "Bio Link Se Abhi Join Karo",
+      "headline": "Start Free Via Link Below",
       "search_query": "@GigniloBot • Bio Link",
       "cta_sub": "Free Telegram Channels + Personal Bot Alerts"
     }

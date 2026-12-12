@@ -6,3 +6,5 @@ out/
 engine/node_modules/
 engine/public/cache/*
 !engine/public/cache/.gitkeep
+engine/public/fonts/custom/*
+!engine/public/fonts/custom/.gitkeep

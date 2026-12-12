@@ -1,14 +1,10 @@
-# GIGNILO Auto-Video Factory (Phase 1: Foundations)
+# GIGNILO Auto-Video Factory V2.0 (Full Stack: Phases 1–4)
 
-Zero-VPS, $0-infrastructure short-form video factory powered by **GitHub Actions + Turso + RelayModels + Free TTS + Remotion + FFmpeg**.
+Complete $0-infrastructure, zero-VPS automated After-Effects-grade short-form video & social content factory for **GIGNILO** (Sinhala TikTok SL, Hinglish TikTok India, English YouTube Shorts / IG Reels / FB Page, Native Sinhala FB Group, WhatsApp Channel, and X Daily Thread).
 
-> **Safety Guarantee:** This repository is 100% isolated from the live GIGNILO V1.5 Brain/Bot. It only reads `mirror_jobs` and writes to additive `vf_*`, `story_memory`, `job_feature_log`, and `reference_styles` tables.
-
-## Phase 1 Exit Checklist
-1. Push this repo to a **Public** GitHub repository named `gignilo-video-factory`.
-2. Create a **Private** GitHub repository named `gignilo-media` (for MP4 storage via Releases + reference clips + brand assets).
-3. Add the required GitHub Actions Secrets (Settings -> Secrets and variables -> Actions).
-4. Run **Actions -> `phase1-test` -> Run workflow**:
-   - Mode `init_db` — applies `cloud/003_video_factory.sql` to Turso cleanly.
-   - Mode `pron_lab` — tests Sinhala (`ගිග්නිලෝ`), Hinglish (`गिग्नीलो`), and English (`Gig-nee-lo`) TTS voices & uploads samples to `gignilo-media`.
-   - Mode `smoke_render` — runs full TTS -> Alignment -> Glyph Gate -> Remotion 1080x1920 render -> FFmpeg `-14 LUFS` mix -> `nemotron-3.5-super-vl` Visual QC -> uploads MP4 to `gignilo-media` Releases!
+## What Is Included
+- **AE Motion Graphics Engine V4 (`engine/`)**: 16 high-craft After-Effects primitives modeled directly on your 7 uploaded reference reels (cursor bounding box, kinetic white/black flips, 3D caution tape, glowing neon pill boards, iOS blue-node timelines, ripped-paper laser scanners, hand-drawn animated red circles, hanging Polaroids on wire, concentric black rings, purple starburst mosaics, retro TV reveals, animated vector ocean/cable documentary cross-section, 3D iPhone alerts, domain scanner, GIGNILO Channels Hub, and Search Bar CTA).
+- **100-Font Sinhala + FM Legacy Transcoder (`engine/src/utils/unicodeToFm.ts` & `factory/fonts.py`)**: 5 built-in Unicode Sinhala display/editorial Google Fonts + automatic private download of your 100 FM/Unicode `.ttf` fonts from `gignilo-media` Release `fonts` with real-time Unicode -> FM Wijesekera glyph conversion.
+- **Phase 2 Grounded Story & Language Engine (`factory/story/`, `factory/script/`, `factory/director/`, `factory/package/`)**: Wikipedia + NASA + FTC/CERT fact harvester, 7-Genre Rotation Matrix (Safety Friday = Documented Scam), 8 Hook Archetypes, `story_memory` SimHash/Jaccard anti-repetition, strict region-matched `mirror_jobs` SQL (blocks US-only jobs for LK/IN), 3-act emotional dual-track TTS, and 8-slot Social & Text Pack generator.
+- **Phase 3 Reference Style DNA System (`factory/style/`)**: Automated FFmpeg + Pillow + `nemotron-3.5-super-vl` extractor for 20–40 reference videos + atomic 7-day cooldown rotation.
+- **Phase 4 Overnight Automation & Cloudflare Pages Admin Panel (`panel_addon/` & `.github/workflows/`)**: Staggered 01:07–05:37 IST overnight crons, Telegram deadline alerts, weekly keepalive, and mobile-first `🎬 Video Studio` tab + Functions.

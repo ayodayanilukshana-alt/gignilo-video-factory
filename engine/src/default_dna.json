@@ -1,189 +1,35 @@
 {
-  "schema": "gignilo.style-dna/1",
-  "id": "sd_builtin_01",
-  "name": "Paper-Editorial-01",
+  "schema": "gignilo.style-dna/2",
+  "id": "ref01_cursor_grid",
+  "name": "Ref01-CursorGrid-Minimal",
+  "archetype": "cursor_grid",
+  "font_mood": "impact",
   "palette": {
     "bg": [
-      "#F2EDE4",
-      "#0D1420"
+      "#F4F4F2",
+      "#0B0E14"
     ],
     "fg": [
-      "#14110F",
-      "#F2EDE4"
+      "#111317",
+      "#F8FAFC"
     ],
     "accent": [
-      "#B6F23A",
-      "#2E86AB"
+      "#D4FF00",
+      "#14B8A6"
     ],
     "roles": {
-      "highlight": "accent0",
-      "chart": [
-        "accent1",
-        "fg0"
-      ],
-      "danger": "#D93829"
-    },
-    "min_contrast": 4.5,
-    "mode_weights": {
-      "light": 0.65,
-      "dark": 0.35
+      "highlight": "#D4FF00",
+      "danger": "#E11D48"
     }
   },
   "surface": {
-    "type": "paper",
-    "grain": 0.14,
+    "type": "dot-grid",
+    "grain": 0.08,
     "grid": {
-      "kind": "ruled",
-      "step_px": 64,
-      "opacity": 0.08
+      "kind": "dot",
+      "step_px": 42,
+      "opacity": 0.16
     },
-    "vignette": 0.18
-  },
-  "type": {
-    "display": {
-      "class": "grotesk-heavy",
-      "weight": 800,
-      "case": "none",
-      "tracking_em": -0.02,
-      "line_height": 1.04
-    },
-    "body": {
-      "class": "neutral-sans",
-      "weight": 600,
-      "tracking_em": 0
-    },
-    "scale": {
-      "hero": 112,
-      "h1": 82,
-      "h2": 56,
-      "body": 38,
-      "caption": 30
-    },
-    "emphasis": {
-      "style": "marker",
-      "color_role": "highlight"
-    },
-    "kinetic": {
-      "reveal": "line-mask-rise",
-      "unit": "word",
-      "stagger_ms": 55
-    }
-  },
-  "layout": {
-    "grid": {
-      "cols": 6,
-      "margin_px": 68,
-      "gutter_px": 24
-    },
-    "safe": {
-      "top": 210,
-      "bottom": 340,
-      "side": 68
-    },
-    "compositions": [
-      "stack",
-      "split-v",
-      "card-float",
-      "full-bleed-type"
-    ],
-    "card": {
-      "radius": 28,
-      "shadow": "soft-long",
-      "border_px": 2
-    }
-  },
-  "motion": {
-    "easing": {
-      "enter": [
-        0.16,
-        1,
-        0.3,
-        1
-      ],
-      "exit": [
-        0.7,
-        0,
-        0.84,
-        0
-      ],
-      "settle": [
-        0.34,
-        1.3,
-        0.64,
-        1
-      ]
-    },
-    "durations_ms": {
-      "enter": 480,
-      "exit": 280,
-      "hold_min": 700
-    },
-    "camera": {
-      "push_in_pct": 6,
-      "drift_px": 12,
-      "parallax_layers": 3
-    }
-  },
-  "transitions": {
-    "mix": [
-      {
-        "type": "mask-wipe",
-        "dir": "up",
-        "dur_ms": 380,
-        "w": 0.4
-      },
-      {
-        "type": "slide-push",
-        "dir": "left",
-        "dur_ms": 340,
-        "w": 0.25
-      },
-      {
-        "type": "zoom-through",
-        "dur_ms": 400,
-        "w": 0.2
-      },
-      {
-        "type": "hard-cut",
-        "dur_ms": 0,
-        "w": 0.15
-      }
-    ],
-    "no_repeat_within": 2
-  },
-  "pacing": {
-    "avg_shot_s": 2.0,
-    "p10": 1.2,
-    "p90": 3.0,
-    "pattern": [
-      2.2,
-      1.7,
-      1.8,
-      2.3,
-      1.5
-    ],
-    "snap": "word-start",
-    "hook_hold_s": 2.6
-  },
-  "assets": {
-    "icon_style": "line-2px",
-    "logo_treatment": "flat-on-card",
-    "device_frames": [
-      "phone-flat"
-    ],
-    "chart_style": "bar-rounded"
-  },
-  "mood": {
-    "music_energy": 0.5,
-    "bpm_range": [
-      94,
-      114
-    ]
-  },
-  "constraints": {
-    "avoid": [
-      "neon-glow",
-      "emoji-flags"
-    ]
+    "vignette": 0.12
   }
 }

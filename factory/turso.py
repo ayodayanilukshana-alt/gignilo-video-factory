@@ -73,10 +73,7 @@ class TursoDB:
                 with httpx.Client(timeout=25) as client:
                     r = client.post(
                         f"{self.base_url}/v2/pipeline",
-                        headers={
-                            "Authorization": f"Bearer {self.token}",
-                            "Content-Type": "application/json",
-                        },
+                        headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
                         json={"requests": reqs},
                     )
                     r.raise_for_status()
@@ -102,12 +99,10 @@ class TursoDB:
 
     def apply_sql_file(self, path: Path) -> int:
         raw = path.read_text(encoding="utf-8")
-        # Strip -- comment lines cleanly before splitting on ;
-        cleaned_lines = [ln for ln in raw.splitlines() if not ln.strip().startswith("--")]
-        stmts = [s.strip() for s in chr(10).join(cleaned_lines).split(";") if s.strip()]
+        cleaned = [ln for ln in raw.splitlines() if not ln.strip().startswith("--")]
+        stmts = [s.strip() for s in chr(10).join(cleaned).split(";") if s.strip()]
         for i in range(0, len(stmts), 10):
             self.batch([(s, None) for s in stmts[i : i + 10]])
-        log.info("Applied %d DDL/seed statements from %s", len(stmts), path.name)
         return len(stmts)
 
     def log_event(self, video_id: int | None, stage: str, state: str, detail: str = "") -> None:
@@ -118,5 +113,5 @@ class TursoDB:
                 "INSERT INTO vf_pipeline_events (video_id, stage, state, detail) VALUES (?, ?, ?, ?)",
                 [video_id, stage, state, str(detail)[:300]],
             )
-        except Exception as e:
-            log.debug("log_event skipped: %s", e)
+        except Exception:
+            pass

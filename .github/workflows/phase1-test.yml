@@ -10,10 +10,11 @@ on:
         type: choice
         options:
           - init_db
-          - pron_lab
+          - harvest
           - smoke_render
+          - produce_live
       lang:
-        description: "Language for smoke_render"
+        description: "Language / Slot"
         required: true
         default: "si"
         type: choice
@@ -22,7 +23,7 @@ on:
           - en
           - hi
       voice:
-        description: "Narrator voice (auto = best default per language)"
+        description: "Narrator voice (auto = Orus SI / Puck HI / Charon EN)"
         required: false
         default: "auto"
         type: choice
@@ -31,11 +32,10 @@ on:
           - Orus
           - Fenrir
           - Sulafat
-          - Aoede
           - Charon
           - Puck
       fps:
-        description: "Frame rate (30 = fast test, 60 = broadcast)"
+        description: "Frame rate"
         required: true
         default: "30"
         type: choice
@@ -58,47 +58,45 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
       MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
-      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
-
       - uses: actions/setup-node@v4
-        if: inputs.mode == 'smoke_render'
+        if: inputs.mode == 'smoke_render' || inputs.mode == 'produce_live'
         with:
           node-version: "20"
-
-      - name: Install Python dependencies & FFmpeg
+      - name: Install Python deps & FFmpeg
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg
           pip install -r requirements.txt
-
-      - name: Install Remotion & Chromium libs (smoke_render only)
-        if: inputs.mode == 'smoke_render'
+      - name: Install Remotion & Chromium libs
+        if: inputs.mode == 'smoke_render' || inputs.mode == 'produce_live'
         run: |
           sudo apt-get install -y --no-install-recommends libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
           cd engine && npm install
-
-      - name: Run Phase 1 CLI
+      - name: Run CLI
         run: |
           if [ "${{ inputs.mode }}" = "init_db" ]; then
             python -m factory.cli init-db
-          elif [ "${{ inputs.mode }}" = "pron_lab" ]; then
-            python -m factory.cli pron-lab
+          elif [ "${{ inputs.mode }}" = "harvest" ]; then
+            python -m factory.cli harvest
+          elif [ "${{ inputs.mode }}" = "produce_live" ]; then
+            SLOT="tt_lk"
+            if [ "${{ inputs.lang }}" = "hi" ]; then SLOT="tt_in"; fi
+            if [ "${{ inputs.lang }}" = "en" ]; then SLOT="yt_gl"; fi
+            python -m factory.cli produce --slot "$SLOT" --mode new_story --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}"
           else
             python -m factory.cli smoke-render --lang "${{ inputs.lang }}" --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}"
           fi
-
-      - name: Upload output artifact (safety backup)
+      - name: Upload backup artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase1-${{ inputs.mode }}-${{ inputs.lang }}-${{ github.run_id }}
+          name: v2-${{ inputs.mode }}-${{ inputs.lang }}-${{ github.run_id }}
           path: out/
           retention-days: 3
           if-no-files-found: ignore

@@ -1,0 +1,78 @@
+name: factory
+
+# Staggered Overnight Autopilot (Blueprint Section 4.3 — all slots ready by 05:37 IST / 7:30 AM dashboard!)
+# NOTE: Uncomment the `schedule:` block when you are ready to turn on daily unattended overnight production!
+on:
+  # schedule:
+  #   - cron: "37 19 * * *"  # 01:07 IST -> TikTok Sri Lanka (Sinhala)
+  #   - cron: "7 20 * * *"   # 01:37 IST -> TikTok India (Hinglish)
+  #   - cron: "37 20 * * *"  # 02:07 IST -> YouTube Shorts Master (English)
+  #   - cron: "47 21 * * *"  # 03:17 IST -> Repackage IG Reels + FB Page
+  #   - cron: "17 22 * * *"  # 03:47 IST -> WhatsApp + X Thread + FB Group
+  #   - cron: "17 23 * * *"  # 04:47 IST -> Sweep failed slots
+  #   - cron: "7 0 * * *"    # 05:37 IST -> Telegram Deadline Alert check
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "tt_lk | tt_in | yt_gl | package | text | sweep | deadline"
+        required: false
+        default: "tt_lk"
+      target_date:
+        description: "YYYY-MM-DD local IST (blank = today)"
+        required: false
+        default: ""
+      mode:
+        description: "scheduled | new_story | new_style | rerender"
+        required: false
+        default: "new_story"
+      fps:
+        description: "30 or 60"
+        required: false
+        default: "30"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-${{ inputs.job || github.event.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      TURSO_URL: ${{ secrets.TURSO_URL }}
+      TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+      RELAY_BASE_URL: ${{ secrets.RELAY_BASE_URL }}
+      RELAY_API_KEY: ${{ secrets.RELAY_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
+      MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
+      TG_ALERT_BOT_TOKEN: ${{ secrets.TG_ALERT_BOT_TOKEN }}
+      TG_ALERT_CHAT_ID: ${{ secrets.TG_ALERT_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: System packages & dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          pip install -r requirements.txt
+          cd engine && npm install
+      - name: Run Factory Pipeline
+        run: |
+          python -m factory.run --job "${{ inputs.job }}" --schedule "${{ github.event.schedule }}" --target-date "${{ inputs.target_date }}" --mode "${{ inputs.mode }}" --fps "${{ inputs.fps }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: factory-${{ github.run_id }}
+          path: out/
+          retention-days: 3
+          if-no-files-found: ignore

@@ -1,246 +1,229 @@
 {
   "hook": "The Night Half of Asia Went Offline",
-  "footer": "Pay & eligibility vary • Never pay to apply",
-  "display_script": "Imagine this: the night after Christmas in 2006, banks froze, stock markets stalled, and millions across Asia suddenly lost the internet. Everyone looked at the sky and blamed a satellite. The truth was way wilder! Four thousand meters beneath the sea off Taiwan, a magnitude seven earthquake triggered underwater landslides that sliced eight major submarine fiber cables at once. Over ninety-eight percent of global internet traffic does not travel through space — it races through hair-thin glass cables on the ocean floor. Eleven specialized repair ships had to battle brutal winter storms for seven straight weeks just to splice Asia back online! That disaster forced engineers to build a massive redundant fiber mesh connecting Asia directly to Europe and the US in milliseconds — quietly unlocking borderless USD remote work from anywhere. To help you catch real remote roles, gigs, and bounties without falling for fake deposit scams, we built GIGNILO. Join our free Telegram channels via the bio link, and start @GigniloBot for 20-second skill alerts plus a free Scam Check!",
-  "spoken_script": "Imagine this: the night after Christmas in two thousand six, banks froze, stock markets stalled, and millions across Asia suddenly lost the internet! Everyone looked at the sky and blamed a satellite. The truth was way wilder! Four thousand meters beneath the sea off Taiwan, a magnitude seven earthquake triggered underwater landslides that sliced eight major submarine fiber cables at once! Over ninety-eight percent of global internet traffic does not travel through space — it races through hair-thin glass cables on the ocean floor. Eleven specialized repair ships had to battle brutal winter storms for seven straight weeks just to splice Asia back online! That disaster forced engineers to build a massive redundant fiber mesh connecting Asia directly to Europe and the US in milliseconds — quietly unlocking borderless USD remote work from anywhere. To help you catch real remote roles, gigs, and bounties without falling for fake deposit scams, we built GIGNILO. Join our free Telegram channels via the bio link, and start @GigniloBot for twenty-second skill alerts plus a free Scam Check!",
-  "spoken_acts": [
+  "acts": [
     {
       "mood": "hook",
-      "text": "Imagine this: the night after Christmas in two thousand six, banks froze, stock markets stalled, and millions across Asia suddenly lost the internet! Everyone looked at the sky and blamed a satellite. The truth was way wilder!"
+      "display": "Imagine this: the night after Christmas in 2006, banks froze, stock markets stalled, and millions across Asia lost the internet! Everyone blamed a satellite. The truth was way wilder!",
+      "spoken": "Imagine this: the night after Christmas in two thousand six, banks froze, stock markets stalled, and millions across Asia lost the internet! Everyone blamed a satellite. The truth was way wilder!"
     },
     {
       "mood": "story",
-      "text": "Four thousand meters beneath the sea off Taiwan, a magnitude seven earthquake triggered underwater landslides that sliced eight major submarine fiber cables at once! Over ninety-eight percent of global internet traffic does not travel through space — it races through hair-thin glass cables on the ocean floor. Eleven specialized repair ships had to battle brutal winter storms for seven straight weeks just to splice Asia back online!"
+      "display": "Four thousand meters beneath the sea off Taiwan, a magnitude 7 earthquake triggered underwater landslides that sliced 8 major submarine fiber cables at once! Over 98% of global internet traffic runs through ocean-floor cables, not space. Eleven repair ships battled winter storms for 7 weeks to reconnect Asia!",
+      "spoken": "Four thousand meters beneath the sea off Taiwan, a magnitude seven earthquake triggered underwater landslides that sliced eight major submarine fiber cables at once! Over ninety-eight percent of global internet traffic runs through ocean-floor cables, not space. Eleven repair ships battled winter storms for seven weeks to reconnect Asia!"
     },
     {
       "mood": "cta",
-      "text": "That disaster forced engineers to build a massive redundant fiber mesh connecting Asia directly to Europe and the US in milliseconds — quietly unlocking borderless USD remote work from anywhere. To help you catch real remote roles, gigs, and bounties without falling for fake deposit scams, we built GIGNILO. Join our free Telegram channels via the bio link, and start @GigniloBot for twenty-second skill alerts plus a free Scam Check!"
+      "display": "That disaster forced a massive subsea fiber boom connecting Asia directly to US and European hiring hubs. To help you catch real remote roles, gigs, and bounties without falling for fake deposit scams, we built GIGNILO. Join our free Telegram channels via the bio link, and start @GigniloBot for free alerts plus Scam Check!",
+      "spoken": "That disaster forced a massive subsea fiber boom connecting Asia directly to US and European hiring hubs. To help you catch real remote roles, gigs, and bounties without falling for fake deposit scams, we built GIGNILO. Join our free Telegram channels via the bio link, and start @GigniloBot for free alerts plus Scam Check!"
     }
   ],
   "scenes": [
     {
       "id": "e01",
-      "type": "cinema-hook",
-      "mode": "alert",
+      "act": 0,
+      "weight": 1.1,
+      "type": "ae-cursor-select",
+      "font_mood": "impact",
       "transition": "hard-cut",
       "sfx": "boom",
-      "duration_s": 2.2,
-      "video_query": "dark ocean storm waves",
       "kicker": "DEC 26 • 2006",
-      "headline": "The Night Half of Asia Went Offline",
-      "highlight": "Offline"
+      "headline": "The Night Asia Went Offline",
+      "highlight": "Offline",
+      "subtext": "REAL INFRASTRUCTURE STORY"
     },
     {
       "id": "e02",
-      "type": "breaking-card",
-      "mode": "alert",
-      "transition": "flash-cut",
+      "act": 0,
+      "weight": 1.1,
+      "type": "ae-caution-3d",
+      "font_mood": "impact",
+      "transition": "whip-left",
       "sfx": "pop",
-      "duration_s": 2.2,
-      "video_query": "stock market trading screen red",
-      "kicker": "ASIA BLACKOUT • LIVE",
-      "headline": "Banks Froze. Markets Stalled. Internet Vanished.",
-      "highlight": "Vanished"
+      "kicker": "ASIA BLACKOUT",
+      "headline": "Banks Froze. Markets Stalled.",
+      "subtext": "Millions disconnected overnight"
     },
     {
       "id": "e03",
-      "type": "split-broll",
-      "transition": "whip-left",
+      "act": 0,
+      "weight": 1.0,
+      "type": "ae-kinetic-flip",
+      "mode": "light",
+      "font_mood": "editorial",
+      "transition": "flash-cut",
       "sfx": "whoosh",
-      "duration_s": 2.1,
-      "video_query": "night sky stars space",
-      "video_query_2": "underwater ocean deep dark",
-      "top_label": "EVERYONE BLAMED: SATELLITES",
-      "bottom_label": "REAL CAUSE: OCEAN FLOOR",
-      "headline": "Not In Space!"
+      "kicker": "EVERYONE BLAMED",
+      "headline": "NOT A SATELLITE!",
+      "highlight": "WRONG GUESS"
     },
     {
       "id": "e04",
-      "type": "kinetic-burst",
-      "mode": "alert",
+      "act": 0,
+      "weight": 0.9,
+      "type": "ae-black-rings",
+      "font_mood": "impact",
       "transition": "zoom-punch",
       "sfx": "boom",
-      "duration_s": 1.6,
-      "video_query": "dark underwater bubbles",
-      "kicker": "THE REAL STORY",
+      "kicker": "THE REAL CAUSE",
       "headline": "WAY WILDER!",
-      "highlight": "MAGNITUDE 7.0"
+      "highlight": "4,000M UNDERWATER"
     },
     {
       "id": "e05",
-      "type": "quake-map",
+      "act": 1,
+      "weight": 1.3,
+      "type": "ae-ocean-cross-section",
       "mode": "alert",
+      "font_mood": "impact",
       "transition": "whip-up",
-      "sfx": "pop",
-      "duration_s": 2.6,
-      "video_query": "ocean waves dark aerial",
-      "kicker": "HENGCHUN QUAKE • TAIWAN",
-      "headline": "Underwater Landslides Sliced 8 Major Cables",
-      "nodes": [
-        "Colombo",
-        "Singapore",
-        "Taiwan",
-        "US / EU"
-      ]
+      "sfx": "boom",
+      "kicker": "HENGCHUN QUAKE • 7.0M",
+      "headline": "Underwater Landslides Hit!",
+      "stat_value": "4,000m"
     },
     {
       "id": "e06",
-      "type": "stat-hud",
-      "transition": "zoom-punch",
+      "act": 1,
+      "weight": 1.1,
+      "type": "ae-red-circle-wall",
+      "font_mood": "brush",
+      "transition": "diagonal-wipe",
       "sfx": "pop",
-      "duration_s": 2.2,
-      "video_query": "underwater dark abyss",
-      "kicker": "OCEAN DEPTH",
-      "stat_num": 4000,
-      "stat_suffix": "m",
-      "stat_label": "Beneath The Surface"
+      "kicker": "INSTANT SEVERANCE",
+      "headline": "Subsea Fiber Lines Sliced",
+      "highlight": "8 Major Cables!",
+      "subtext": "Cutting off East & South Asia"
     },
     {
       "id": "e07",
-      "type": "video-card-3d",
+      "act": 1,
+      "weight": 1.2,
+      "type": "ae-retro-tv",
+      "font_mood": "editorial",
       "transition": "whip-left",
-      "sfx": "whoosh",
-      "duration_s": 2.3,
-      "video_query": "fiber optic glowing light cables",
-      "kicker": "HAIR-THIN GLASS",
-      "headline": "Where Global Data Actually Lives",
-      "highlight": "98% OF ALL TRAFFIC"
+      "sfx": "click",
+      "kicker": "GLOBAL INTERNET TRAFFIC",
+      "headline": "Ocean Floor, Not Space",
+      "stat_value": "98%",
+      "stat_label": "Subsea Glass Fiber Cables"
     },
     {
       "id": "e08",
-      "type": "bar-cinema",
+      "act": 1,
+      "weight": 1.2,
+      "type": "ae-ripped-editorial",
+      "font_mood": "editorial",
       "transition": "whip-up",
-      "sfx": "pop",
-      "duration_s": 2.5,
-      "video_query": "server room lights data",
-      "kicker": "INTERNATIONAL TRAFFIC",
-      "headline": "How The Internet Travels",
-      "bars": [
-        {
-          "label": "Subsea Fiber Cables",
-          "value": 98,
-          "display": "98%+",
-          "highlight": true
-        },
-        {
-          "label": "Satellites",
-          "value": 2,
-          "display": "<2%"
-        }
-      ]
+      "sfx": "whoosh",
+      "kicker": "VERIFIED ARCHIVE",
+      "headline": "Less than 2% of global internet data travels via satellites.",
+      "highlight": "Less than 2%",
+      "source_credit": "Wikipedia • Hengchun Earthquakes"
     },
     {
       "id": "e09",
-      "type": "broll-full",
-      "transition": "whip-left",
-      "sfx": "whoosh",
-      "duration_s": 2.3,
-      "video_query": "ship ocean storm waves",
+      "act": 1,
+      "weight": 1.2,
+      "type": "ae-ocean-cross-section",
+      "mode": "dark",
+      "font_mood": "impact",
+      "transition": "flash-cut",
+      "sfx": "boom",
       "kicker": "THE RESCUE",
       "headline": "11 Repair Ships Battled Winter Storms",
-      "highlight": "11 Repair Ships"
+      "stat_value": "7 WKS"
     },
     {
       "id": "e10",
-      "type": "stat-hud",
+      "act": 1,
+      "weight": 1.0,
+      "type": "ae-purple-mosaic",
+      "mode": "brand",
+      "font_mood": "editorial",
       "transition": "zoom-punch",
       "sfx": "pop",
-      "duration_s": 2.1,
-      "video_query": "rough sea waves ship",
-      "kicker": "NON-STOP SPLICING",
-      "stat_num": 7,
-      "stat_suffix": " WKS",
-      "stat_label": "To Restore Asia"
+      "kicker": "THE FIBER BOOM",
+      "headline": "Asia Wired Directly To Global Hubs!",
+      "highlight": "BORDERLESS WORK"
     },
     {
       "id": "e11",
-      "type": "quake-map",
-      "mode": "dark",
-      "transition": "flash-cut",
-      "sfx": "boom",
-      "duration_s": 2.5,
-      "video_query": "earth night lights space",
-      "kicker": "THE FIBER BOOM",
-      "headline": "Asia Wired Directly To Global Hiring Hubs",
-      "nodes": [
-        "Colombo",
-        "Mumbai",
-        "London",
-        "New York"
+      "act": 2,
+      "weight": 1.0,
+      "type": "ae-neon-pills",
+      "font_mood": "modern",
+      "transition": "whip-left",
+      "sfx": "pop",
+      "headline": "Work Remote From Anywhere",
+      "pills": [
+        "REMOTE",
+        "FREELANCE",
+        "BOUNTIES",
+        "ZERO FEE"
       ]
     },
     {
       "id": "e12",
-      "type": "video-mosaic-4",
-      "transition": "whip-left",
-      "sfx": "pop",
-      "duration_s": 2.6,
-      "mosaic_queries": [
-        "laptop remote work desk",
-        "programmer coding dark",
-        "video editing monitor",
-        "freelancer coffee laptop"
-      ],
-      "kicker": "BORDERLESS WORK",
-      "headline": "Remote USD Talent Anywhere"
-    },
-    {
-      "id": "e13",
-      "type": "kinetic-burst",
-      "mode": "alert",
-      "transition": "flash-cut",
-      "sfx": "boom",
-      "duration_s": 1.6,
-      "video_query": "smartphone warning glitch dark",
-      "kicker": "THE TRAP",
-      "headline": "FAKE SCAMS!",
-      "highlight": "NEVER PAY TO APPLY"
-    },
-    {
-      "id": "e14",
-      "type": "domain-forensic",
-      "transition": "whip-left",
+      "act": 2,
+      "weight": 1.2,
+      "type": "ae-domain-scan",
+      "font_mood": "modern",
+      "transition": "whip-up",
       "sfx": "click",
-      "duration_s": 2.6,
-      "video_query": "cybersecurity digital matrix",
-      "kicker": "5-SECOND CHECK",
+      "kicker": "SCAM SHIELD",
       "headline": "Spot Fake Offers Instantly",
       "bad_url": "easy-wfh-pay.xyz/fee",
       "bad_note": "Registration / deposit fee = 100% SCAM",
       "good_url": "company.com/careers",
-      "good_note": "Official employer portal — $0 fee"
+      "good_note": "Official portal — always $0 to apply"
+    },
+    {
+      "id": "e13",
+      "act": 2,
+      "weight": 1.1,
+      "type": "ae-phone-3d",
+      "mode": "light",
+      "font_mood": "modern",
+      "transition": "zoom-punch",
+      "sfx": "pop",
+      "notif_app": "GIGNILO Remote",
+      "notif_badge": "SCREENED",
+      "notif_title": "Remote Support, Design & Bounties",
+      "notif_body": "Direct employer apply links open to Asia & Worldwide.",
+      "bubble_text": "100% Free Telegram Network!"
+    },
+    {
+      "id": "e14",
+      "act": 2,
+      "weight": 1.1,
+      "type": "ae-blue-timeline",
+      "font_mood": "modern",
+      "transition": "whip-left",
+      "sfx": "whoosh",
+      "headline": "Inside GIGNILO Network",
+      "steps": [
+        {
+          "title": "Screened Daily Feeds",
+          "sub": "Zero pay-to-apply spam"
+        },
+        {
+          "title": "Free Topic Channels",
+          "sub": "Remote • Gigs • Bounties"
+        },
+        {
+          "title": "Instant Scam Check",
+          "sub": "Paste any offer in @GigniloBot"
+        }
+      ]
     },
     {
       "id": "e15",
-      "type": "kinetic-burst",
-      "transition": "zoom-punch",
-      "sfx": "pop",
-      "duration_s": 1.8,
-      "video_query": "futuristic neon abstract",
-      "kicker": "THAT IS WHY WE BUILT",
-      "headline": "GIGNILO",
-      "highlight": "FREE TELEGRAM JOB NETWORK"
-    },
-    {
-      "id": "e16",
-      "type": "job-showcase",
-      "transition": "whip-up",
-      "sfx": "pop",
-      "duration_s": 2.5,
-      "video_query": "designer computer workspace night",
-      "kicker": "WORLDWIDE • SCREENED",
-      "company": "Global Screened Employers",
-      "job_title": "Remote Support, Design & Bounties",
-      "pay": "USD Remote • $0 Fee",
-      "subtext": "Direct apply links screened daily — zero pay-to-apply spam."
-    },
-    {
-      "id": "e17",
-      "type": "channels-hub",
+      "act": 2,
+      "weight": 1.3,
+      "type": "ae-channels-hub",
+      "font_mood": "modern",
       "transition": "whip-up",
       "sfx": "click",
-      "duration_s": 3.4,
-      "video_query": "abstract dark technology particles",
       "kicker": "ALL LINKS IN BIO",
       "headline": "Join Free Channels + Bot Below:",
       "channels": [
@@ -265,12 +248,13 @@
       ]
     },
     {
-      "id": "e18",
-      "type": "search-cta",
+      "id": "e16",
+      "act": 2,
+      "weight": 1.3,
+      "type": "ae-search-cta",
+      "font_mood": "impact",
       "transition": "zoom-punch",
       "sfx": "boom",
-      "duration_s": 3.2,
-      "video_query": "glowing digital wave dark",
       "kicker": "NEVER PAY TO APPLY",
       "headline": "Start Free Via Link Below",
       "search_query": "@GigniloBot • Bio Link",

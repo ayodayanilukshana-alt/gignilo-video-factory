@@ -1,0 +1,41 @@
+name: extract-style
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref_url:
+        description: "Direct URL to reference MP4 video"
+        required: true
+      name:
+        description: "Style DNA Name (e.g. Ref08-Kinetic-Bold)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TURSO_URL: ${{ secrets.TURSO_URL }}
+      TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+      RELAY_BASE_URL: ${{ secrets.RELAY_BASE_URL }}
+      RELAY_API_KEY: ${{ secrets.RELAY_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
+      MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install FFmpeg & deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install -r requirements.txt
+      - name: Extract Style DNA
+        run: |
+          python -m factory.cli extract-style --url "${{ inputs.ref_url }}" --name "${{ inputs.name }}"
