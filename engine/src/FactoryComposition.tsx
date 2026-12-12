@@ -129,13 +129,18 @@ export const FactoryComposition: React.FC<FactoryProps> = (props) => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: props.dna?.palette?.bg?.[1] || "#0E1117" }}>
-      {timeline.map(({ sc, start, dur, idx }) => (
-        <Sequence key={sc.id || idx} from={start} durationInFrames={dur}>
-          <SmoothTransition type={idx === 0 ? "hard-cut" : sc.transition || "whip-left"}>
-            <DirectorsCutSceneView scene={sc} dna={props.dna} lang={props.lang} regionCode={props.regionCode} idx={idx} seed={props.seed || 7} />
-          </SmoothTransition>
-        </Sequence>
-      ))}
+      {/* OVERLAPPING SEQUENCES (+10 frames underneath incoming wipe) -> ZERO BLACK FLASHES! */}
+      {timeline.map(({ sc, start, dur, idx }) => {
+        const isLast = idx === timeline.length - 1;
+        const holdUnder = isLast ? dur : dur + 10;
+        return (
+          <Sequence key={sc.id || idx} from={start} durationInFrames={holdUnder}>
+            <SmoothTransition type={idx === 0 ? "hard-cut" : sc.transition || "whip-left"}>
+              <DirectorsCutSceneView scene={sc} dna={props.dna} lang={props.lang} regionCode={props.regionCode} idx={idx} seed={props.seed || 7} />
+            </SmoothTransition>
+          </Sequence>
+        );
+      })}
 
       <HighContrastCaptions words={props.words} lang={props.lang} accent={accent} />
 

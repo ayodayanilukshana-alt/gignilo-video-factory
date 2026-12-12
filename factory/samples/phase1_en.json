@@ -3,33 +3,43 @@
   "acts": [
     {
       "mood": "hook",
-      "display": "Imagine this: the night after Christmas in 2006, banks froze, stock markets stalled, and millions across Asia suddenly went offline!",
-      "spoken": "Imagine this: the night after Christmas in two thousand six, banks froze, stock markets stalled, and millions across Asia suddenly went offline!"
+      "display": "On the night after Christmas in 2006, banks froze, stock markets stalled, and millions across Asia suddenly went offline.",
+      "spoken": "On the night after Christmas in two thousand six, banks froze, stock markets stalled, and millions across Asia suddenly went offline."
     },
     {
       "mood": "hook",
-      "display": "Everyone looked at the sky and blamed a satellite. The real cause was way wilder!",
-      "spoken": "Everyone looked at the sky and blamed a satellite. The real cause was way wilder!"
+      "display": "Everyone looked up at the sky and blamed a satellite. The real cause was nowhere near space.",
+      "spoken": "Everyone looked up at the sky and blamed a satellite. The real cause was nowhere near space."
     },
     {
       "mood": "story",
-      "display": "Four thousand meters beneath the sea off Taiwan, a magnitude 7 earthquake snapped 8 major submarine fiber cables at once!",
-      "spoken": "Four thousand meters beneath the sea off Taiwan, a magnitude seven earthquake snapped eight major submarine fiber cables at once!"
+      "display": "Four thousand meters beneath the ocean off Taiwan, a magnitude 7 earthquake snapped 8 major submarine fiber cables at once.",
+      "spoken": "Four thousand meters beneath the ocean off Taiwan, a magnitude seven earthquake snapped eight major submarine fiber cables at once."
     },
     {
       "mood": "story",
-      "display": "Just like GIGNILO filters out fake job noise so you only see real screened roles, engineers realized Asia needed a resilient fiber backup system!",
-      "spoken": "Just like GIGNILO filters out fake job noise so you only see real screened roles, engineers realized Asia needed a resilient fiber backup system!"
+      "display": "Over 98% of global internet traffic does not travel through satellites. It races through hair-thin glass cables on the ocean floor.",
+      "spoken": "Over ninety-eight percent of global internet traffic does not travel through satellites. It races through hair-thin glass cables on the ocean floor."
     },
     {
       "mood": "story",
-      "display": "Eleven repair ships battled winter storms for 7 weeks to restore the subsea network carrying 98% of global internet — unlocking borderless remote USD work!",
-      "spoken": "Eleven repair ships battled winter storms for seven weeks to restore the subsea network carrying ninety-eight percent of global internet — unlocking borderless remote USD work!"
+      "display": "Eleven specialized repair ships had to battle brutal winter storms for 7 straight weeks just to splice Asia back online.",
+      "spoken": "Eleven specialized repair ships had to battle brutal winter storms for seven straight weeks just to splice Asia back online."
+    },
+    {
+      "mood": "story",
+      "display": "Just like GIGNILO filters out fake job noise so you only see real openings, engineers built a massive redundant fiber mesh across Asia.",
+      "spoken": "Just like GIGNILO filters out fake job noise so you only see real openings, engineers built a massive redundant fiber mesh across Asia."
     },
     {
       "mood": "cta",
-      "display": "That is why we built GIGNILO — a free scam-screened Telegram job network for remote jobs, gigs, and bounties. Join our channels via the bio link and start @GigniloBot!",
-      "spoken": "That is why we built GIGNILO — a free scam-screened Telegram job network for remote jobs, gigs, and bounties. Join our channels via the bio link and start @GigniloBot!"
+      "display": "That high-speed network quietly unlocked borderless remote USD work from anywhere. Just never fall for fake deposit scams.",
+      "spoken": "That high-speed network quietly unlocked borderless remote USD work from anywhere. Just never fall for fake deposit scams."
+    },
+    {
+      "mood": "cta",
+      "display": "Join our free GIGNILO Telegram channels via the bio link for daily screened remote jobs, gigs, and bounties, and start @GigniloBot for free Scam Check.",
+      "spoken": "Join our free GIGNILO Telegram channels via the bio link for daily screened remote jobs, gigs, and bounties, and start @GigniloBot for free Scam Check."
     }
   ],
   "scenes": [
@@ -37,7 +47,7 @@
       "id": "e01",
       "act": 0,
       "weight": 0.9,
-      "type": "dc-giant-type",
+      "type": "dc-kinetic-slam",
       "mode": "light",
       "text_scale": "massive",
       "bg_word": "OFFLINE",
@@ -45,30 +55,30 @@
       "transition": "hard-cut",
       "sfx": "boom",
       "kicker": "DEC 26 • 2006",
-      "headline": "Half of Asia Went Offline!",
-      "highlight": "Offline!"
+      "headline": "Half of Asia Went Offline",
+      "highlight": "Offline"
     },
     {
       "id": "e02",
       "act": 0,
       "weight": 1.1,
-      "type": "dc-cinema-window",
+      "type": "dc-2d-diagram",
       "mode": "dark",
-      "text_scale": "large",
       "bg_word": "BLACKOUT",
       "font_mood": "impact",
       "transition": "whip-left",
       "sfx": "pop",
+      "art_id": "world_clock_blackout",
       "kicker": "ASIA BLACKOUT",
-      "headline": "Banks Froze. Markets Stalled.",
-      "media_query": "stock market screen",
-      "media_kind": "video",
-      "frame_badge": "LIVE ARCHIVE"
+      "headline": "Banks & Markets Froze",
+      "highlight": "Froze",
+      "stat_value": "0%",
+      "subtext": "Millions disconnected in minutes"
     },
     {
       "id": "e03",
       "act": 1,
-      "weight": 1.0,
+      "weight": 1.1,
       "type": "dc-2d-diagram",
       "mode": "light",
       "bg_word": "MYTH",
@@ -77,8 +87,8 @@
       "sfx": "whoosh",
       "art_id": "satellite_vs_ocean",
       "kicker": "WRONG GUESS",
-      "headline": "Not a Satellite!",
-      "highlight": "Satellite!",
+      "headline": "Not a Satellite",
+      "highlight": "Satellite",
       "stat_value": "98%",
       "subtext": "Global internet lives on the ocean floor"
     },
@@ -89,13 +99,13 @@
       "type": "dc-caution-slam",
       "mode": "dark",
       "text_scale": "massive",
-      "bg_word": "DANGER",
+      "bg_word": "DEEP",
       "font_mood": "impact",
       "transition": "zoom-punch",
       "sfx": "boom",
-      "kicker": "THE REAL CAUSE",
-      "headline": "WAY WILDER!",
-      "subtext": "4,000 meters beneath the ocean"
+      "kicker": "LOOK UNDERWATER",
+      "headline": "OCEAN FLOOR",
+      "subtext": "4,000 meters beneath the sea"
     },
     {
       "id": "e05",
@@ -109,7 +119,7 @@
       "sfx": "boom",
       "art_id": "subsea_cable",
       "kicker": "HENGCHUN • 7.0M",
-      "headline": "8 Major Cables Snapped!",
+      "headline": "8 Major Cables Snapped",
       "highlight": "8 Major",
       "stat_value": "4,000m",
       "subtext": "Underwater landslides off Taiwan"
@@ -125,58 +135,41 @@
       "transition": "whip-left",
       "sfx": "click",
       "kicker": "INSTANT IMPACT",
-      "headline": "Major Subsea Lines Sliced",
-      "highlight": "8 Cables!",
-      "source_credit": "Hengchun Earthquakes • Wikipedia"
+      "headline": "Subsea Fiber Lines Sliced",
+      "highlight": "8 Cables",
+      "source_credit": "Hengchun Earthquakes • Archive"
     },
     {
       "id": "e07",
       "act": 3,
       "weight": 1.0,
-      "type": "dc-2d-diagram",
+      "type": "dc-cinema-window",
       "mode": "dark",
-      "bg_word": "GIGNILO",
+      "text_scale": "large",
+      "bg_word": "FIBER",
       "font_mood": "impact",
-      "transition": "flash-cut",
+      "transition": "whip-up",
       "sfx": "pop",
-      "art_id": "scam_shield_art",
-      "kicker": "SMART SYSTEMS",
-      "headline": "Built Like GIGNILO's Scam Shield",
-      "highlight": "GIGNILO's",
-      "stat_value": "$0",
-      "subtext": "Cutting out fake job noise daily"
+      "kicker": "GLASS CORE",
+      "headline": "Hair-Thin Optical Glass",
+      "highlight": "Optical Glass",
+      "media_query": "fiber optic glowing cables",
+      "media_kind": "video",
+      "frame_badge": "98% DATA"
     },
     {
       "id": "e08",
       "act": 3,
       "weight": 1.0,
-      "type": "dc-2d-diagram",
-      "mode": "light",
-      "bg_word": "GLOBAL",
-      "font_mood": "impact",
-      "transition": "whip-up",
-      "sfx": "whoosh",
-      "art_id": "global_fiber_map",
-      "kicker": "NEW MESH",
-      "headline": "Asia Wired Directly To Global Hubs!",
-      "stat_value": "USD",
-      "subtext": "Millisecond remote work connectivity"
-    },
-    {
-      "id": "e09",
-      "act": 4,
-      "weight": 1.0,
       "type": "dc-stat-slam",
-      "mode": "dark",
-      "bg_word": "SHIPS",
+      "mode": "light",
+      "bg_word": "DATA",
       "font_mood": "impact",
       "transition": "whip-left",
       "sfx": "pop",
-      "kicker": "RESCUE MISSION",
-      "media_query": "cargo ship stormy ocean",
-      "media_kind": "video",
+      "kicker": "GLOBAL TRAFFIC",
       "stat_value": "98%+",
-      "stat_label": "11 Ships • 7 Weeks at Sea",
+      "stat_label": "Undersea Fiber Cables",
       "bars": [
         {
           "label": "Undersea Fiber",
@@ -192,12 +185,99 @@
       ]
     },
     {
+      "id": "e09",
+      "act": 4,
+      "weight": 1.1,
+      "type": "dc-2d-diagram",
+      "mode": "dark",
+      "bg_word": "RESCUE",
+      "font_mood": "impact",
+      "transition": "flash-cut",
+      "sfx": "boom",
+      "art_id": "repair_ship_ocean",
+      "kicker": "RESCUE MISSION",
+      "headline": "11 Ships Battled Storms",
+      "highlight": "11 Ships",
+      "stat_value": "7 WKS",
+      "subtext": "Deep-sea cable splicing mission"
+    },
+    {
       "id": "e10",
       "act": 4,
+      "weight": 0.9,
+      "type": "dc-kinetic-slam",
+      "mode": "light",
+      "text_scale": "massive",
+      "bg_word": "WEEKS",
+      "font_mood": "poster",
+      "transition": "zoom-punch",
+      "sfx": "pop",
+      "kicker": "NON-STOP WORK",
+      "headline": "7 Weeks At Sea",
+      "highlight": "7 Weeks",
+      "subtext": "Restoring Asia back online"
+    },
+    {
+      "id": "e11",
+      "act": 5,
+      "weight": 1.0,
+      "type": "dc-2d-diagram",
+      "mode": "dark",
+      "bg_word": "GIGNILO",
+      "font_mood": "impact",
+      "transition": "whip-left",
+      "sfx": "pop",
+      "art_id": "scam_radar_phone",
+      "kicker": "SMART SCREENING",
+      "headline": "Built Like GIGNILO's Filter",
+      "highlight": "GIGNILO's",
+      "stat_value": "$0",
+      "subtext": "Blocking fake job noise daily"
+    },
+    {
+      "id": "e12",
+      "act": 5,
+      "weight": 1.0,
+      "type": "dc-2d-diagram",
+      "mode": "light",
+      "bg_word": "GLOBAL",
+      "font_mood": "impact",
+      "transition": "whip-up",
+      "sfx": "whoosh",
+      "art_id": "global_fiber_map",
+      "kicker": "BACKUP MESH",
+      "headline": "Asia Wired To Global Hubs",
+      "highlight": "Global Hubs",
+      "stat_value": "USD",
+      "subtext": "Millisecond remote work links"
+    },
+    {
+      "id": "e13",
+      "act": 6,
+      "weight": 1.0,
+      "type": "dc-media-collage",
+      "mode": "dark",
+      "text_scale": "large",
+      "bg_word": "REMOTE",
+      "font_mood": "impact",
+      "transition": "whip-left",
+      "sfx": "pop",
+      "kicker": "BORDERLESS WORK",
+      "headline": "Remote USD Talent Anywhere",
+      "highlight": "Anywhere",
+      "media_query": "laptop remote work desk",
+      "media_kind": "video",
+      "media_query_2": "programming code screen",
+      "media_query_3": "graphic designer workspace",
+      "frame_badge": "WORLDWIDE"
+    },
+    {
+      "id": "e14",
+      "act": 6,
       "weight": 1.0,
       "type": "dc-domain-scan",
       "mode": "light",
-      "bg_word": "SAFETY",
+      "bg_word": "SCAM",
       "font_mood": "modern",
       "transition": "whip-up",
       "sfx": "click",
@@ -209,8 +289,8 @@
       "good_note": "Official portal — always $0 to apply"
     },
     {
-      "id": "e11",
-      "act": 5,
+      "id": "e15",
+      "act": 7,
       "weight": 0.9,
       "type": "dc-phone-3d",
       "mode": "light",
@@ -222,11 +302,11 @@
       "notif_badge": "SCREENED",
       "notif_title": "Remote Support, Design & Bounties",
       "notif_body": "Direct employer apply links open to Asia & Worldwide.",
-      "bubble_text": "100% Free Telegram Network!"
+      "bubble_text": "100% Free Telegram Network"
     },
     {
-      "id": "e12",
-      "act": 5,
+      "id": "e16",
+      "act": 7,
       "weight": 1.1,
       "type": "dc-channels-hub",
       "mode": "dark",
@@ -235,7 +315,7 @@
       "transition": "whip-up",
       "sfx": "click",
       "kicker": "ALL LINKS IN BIO",
-      "headline": "Join Free Channels + Bot:",
+      "headline": "Join Free Channels + Bot",
       "channels": [
         {
           "icon": "globe",
@@ -258,8 +338,8 @@
       ]
     },
     {
-      "id": "e13",
-      "act": 5,
+      "id": "e17",
+      "act": 7,
       "weight": 1.0,
       "type": "dc-search-cta",
       "mode": "dark",

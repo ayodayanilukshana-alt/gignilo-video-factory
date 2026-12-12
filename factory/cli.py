@@ -114,13 +114,13 @@ def _render_video_bundle(
 ) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     sync_custom_sinhala_fonts(ENGINE)
-    scenes_ready = populate_scene_media(scenes, ENGINE / "public" / "cache")
+    scenes_ready = populate_scene_media(scenes, ENGINE / "public" / "cache", router=router)
 
     voice_wav = work / "voice.wav"
     tts_res = synthesize_acts_voice(acts, lang, voice_wav, db=db, voice_override=voice)
     log.info("TTS OK: engine=%s voice=%s beats=%s total=%.2fs", tts_res["engine"], tts_res["voice"], tts_res["act_durations"], tts_res["total_duration_s"])
 
-    aligned_words, timed_scenes, total_dur = align_acts_zero_drift(acts, tts_res["act_durations"], scenes_ready)
+    aligned_words, timed_scenes, total_dur = align_acts_zero_drift(acts, tts_res["act_durations"], scenes_ready, act_wavs=tts_res.get("act_wavs"))
 
     cut_events: list[tuple[float, str]] = [(0.04, "boom")]
     cur = 0.0
@@ -296,13 +296,13 @@ def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30, voice: str = 
     sample = json.loads((ROOT / "factory" / "samples" / f"phase1_{lang}.json").read_text(encoding="utf-8"))
     region = {"si": "lk", "hi": "in", "en": "ww"}.get(lang, "ww")
     work = OUT / f"smoke_v6_{lang}"
-    out_name = f"gignilo_v6_dc_{lang}.mp4"
+    out_name = f"gignilo_v7_studio_{lang}.mp4"
     res = _render_video_bundle(db, router, lang=lang, region=region, acts=sample["acts"], scenes=sample["scenes"], dna=dna, work=work, out_name=out_name, fps=fps, voice=voice)
     tag = f"v-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}"
     up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)
     if res["sheet_path"].exists():
-        upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"qc_v6_{lang}.jpg")
-    print(f"✅ V6 DIRECTOR CUT COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Release={up.get('uploaded')}")
+        upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"qc_v7_{lang}.jpg")
+    print(f"✅ V7 STUDIO MASTER COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Release={up.get('uploaded')}")
 
 
 def cmd_extract_style(db: TursoDB, url: str, name: str) -> None:

@@ -1,3 +1,5 @@
+import type { Art2DId } from "./components/EditorialArt2D";
+
 export type FontMood = "impact" | "editorial" | "poster" | "modern";
 export type TextScale = "massive" | "large" | "medium";
 
@@ -16,6 +18,8 @@ export interface StyleDNA {
 }
 
 export type SceneType =
+  | "dc-kinetic-slam"     // NEW! Multi-scale fast kinetic typography slam (small setup -> GIANT bouncing hero word!)
+  | "dc-media-collage"    // NEW! 2-3 Floating overlapping framed real video/photo cards + kinetic badge!
   | "dc-giant-type"
   | "dc-cinema-window"
   | "dc-split-clash"
@@ -69,8 +73,11 @@ export interface FactoryScene {
   media_query_2?: string;
   media_file_2?: string;
   media_type_2?: "video" | "image";
+  media_query_3?: string;
+  media_file_3?: string;
+  media_type_3?: "video" | "image";
   frame_badge?: string;
-  art_id?: "subsea_cable" | "satellite_vs_ocean" | "global_fiber_map" | "scam_shield_art" | "money_flow_art";
+  art_id?: Art2DId;
   kicker?: string;
   headline?: string;
   highlight?: string;

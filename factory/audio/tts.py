@@ -4,6 +4,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import time
 import wave
@@ -15,38 +16,40 @@ from factory.turso import TursoDB
 log = logging.getLogger("vf.tts")
 
 EDGE_VOICES = {
-    "si": ("si-LK-SameeraNeural", "+8%"),
-    "hi": ("hi-IN-MadhurNeural", "+8%"),
-    "en": ("en-US-AndrewMultilingualNeural", "+6%"),
+    "si": ("si-LK-SameeraNeural", "+5%"),
+    "hi": ("hi-IN-MadhurNeural", "+5%"),
+    "en": ("en-US-AndrewMultilingualNeural", "+4%"),
 }
 
 GEMINI_VOICES = {
-    "si": "Orus",
-    "hi": "Puck",
-    "en": "Charon",
+    "si": "Orus",      # Grounded, warm male documentary narrator
+    "hi": "Puck",      # Natural conversational Indian creator
+    "en": "Charon",    # Crisp Vox / documentary narrator
 }
 
 GEMINI_LANG_CODES = {"si": "si-LK", "hi": "hi-IN", "en": "en-US"}
 
+# CALM, COMPOSED DOCUMENTARY DIRECTION — ZERO fake shouting, gasping, or theatrical over-acting!
 ACT_STYLES = {
     "si": {
-        "hook": "intense, curious, energetic Sri Lankan YouTube storyteller opening a real mystery, expressive rising inflection on questions, brisk conversational rhythm, NOT a newsreader",
-        "story": "animated, passionate Sri Lankan friend telling an unbelievable true story, dynamic vocal highs and lows, vivid excitement on key numbers, fast engaging flow",
-        "cta": "warm, confident, helpful Sri Lankan creator giving practical advice to a friend, friendly upbeat energy, crisp closing",
+        "hook": "calm, grounded, intelligent Sri Lankan documentary narrator like Netflix or Vox, warm natural conversational voice, intriguing yet composed, NO shouting, NO exaggerated surprise, NO theatrical gasps",
+        "story": "calm, smooth, clear Sri Lankan documentary storyteller explaining a fascinating true event to an intelligent friend, steady natural rhythm, warm human tone, zero fake excitement",
+        "cta": "warm, trustworthy, grounded Sri Lankan creator sharing helpful practical info naturally, calm confident tone, clear ending",
     },
     "hi": {
-        "hook": "intense, curious, high-energy young Indian Reels storyteller opening a shocking true story, expressive conversational inflection, brisk pace",
-        "story": "animated, excited Indian creator revealing a crazy real twist, natural rhythm with vocal dynamics and emphasis",
-        "cta": "warm, confident, friendly Indian creator sharing a free useful tool, crisp upbeat delivery",
+        "hook": "calm, composed, intelligent Indian documentary narrator like Vox, intriguing yet grounded conversational voice, zero shouting or fake melodrama",
+        "story": "smooth, clear Indian documentary storyteller explaining real facts naturally, warm steady cadence, zero over-acting",
+        "cta": "warm, confident, trustworthy Indian creator sharing a useful free resource calmly and clearly",
     },
     "en": {
-        "hook": "gripping, fast-paced Johnny Harris / Vox documentary storyteller opening a mystery, dramatic intrigue and crisp punchy rhythm",
-        "story": "animated, compelling narrator explaining a surprising real-world twist, natural vocal variety, energetic cadence",
-        "cta": "warm, direct, confident creator giving a practical takeaway, crisp upbeat closing",
+        "hook": "calm, composed, authoritative documentary narrator like Vox or Lemmino, quietly intriguing, grounded conversational delivery, zero hype or shouting",
+        "story": "clear, steady, thoughtful documentary narrator walking through real history and facts with natural human cadence",
+        "cta": "warm, grounded, practical creator closing calmly and clearly",
     },
 }
 
-TEMPO_BOOST = {"si": 1.10, "hi": 1.10, "en": 1.07}
+# Natural documentary tempo (1.05x = smooth, crisp, never sleepy, never rushed!)
+TEMPO_BOOST = {"si": 1.05, "hi": 1.05, "en": 1.03}
 
 DEFAULT_PRON_DICT = {
     "en": {"GIGNILO": "Gig-neelo", "@GigniloBot": "Gig-neelo Bot"},
@@ -88,17 +91,29 @@ def apply_pron_dict(text: str, mapping: dict[str, str]) -> str:
             out = re.sub(re.escape(written), tts_txt, out, flags=re.IGNORECASE)
         else:
             out = re.sub(rf"\b{re.escape(written)}\b", tts_txt, out, flags=re.IGNORECASE)
-    return out
+    # Calm down melodramatic exclamation marks so Gemini TTS NEVER over-acts or shouts!
+    out = re.sub(r"!+", ".", out)
+    out = re.sub(r"\?{2,}", "?", out)
+    return out.strip()
 
 
-def _polish_act_wav(in_path: Path, out_wav: Path, lang: str, pad_tail: float = 0.08) -> None:
-    tempo = TEMPO_BOOST.get(lang, 1.09)
+def _polish_act_wav(in_path: Path, out_wav: Path, lang: str, pad_tail: float = 0.06) -> None:
+    """Trims dead leading/trailing silence precisely so acoustic word alignment starts at 0.00s!"""
+    tempo = TEMPO_BOOST.get(lang, 1.05)
     af = (
-        f"highpass=f=85,agate=threshold=0.012:ratio=3:attack=8:release=120,"
-        f"silenceremove=start_periods=1:start_threshold=-40dB:stop_periods=-1:stop_duration=0.14:stop_threshold=-37dB,"
+        f"highpass=f=80,"
+        f"agate=threshold=0.010:ratio=2.5:attack=10:release=140,"
+        f"silenceremove=start_periods=1:start_silence=0.02:start_threshold=-40dB:"
+        f"stop_periods=-1:stop_duration=0.22:stop_threshold=-38dB,"
+        f"areverse,silenceremove=start_periods=1:start_silence=0.02:start_threshold=-40dB,areverse,"
         f"atempo={tempo:.2f},apad=pad_dur={pad_tail:.2f}"
     )
-    subprocess.run(["ffmpeg", "-y", "-i", str(in_path), "-af", af, "-ar", "48000", "-ac", "1", str(out_wav)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(in_path), "-af", af, "-ar", "48000", "-ac", "1", str(out_wav)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
 
 def _decode_raw_audio(raw_bytes: bytes, mime_type: str, out_raw: Path) -> Path:
@@ -132,19 +147,20 @@ def _call_gemini_single(text: str, lang: str, voice: str, style: str, out_raw: P
     candidates = [m for m in [env_model, "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview"] if m]
     lang_code = GEMINI_LANG_CODES.get(lang, "en-US")
     clean_input = text.strip()
-    if clean_input and clean_input[-1] not in ".!?।":
+    if clean_input and clean_input[-1] not in ".?।":
         clean_input += "."
 
     for model in candidates:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        # CRITICAL: Low temperature (0.62) keeps voice grounded, natural & documentary-grade!
         payloads = [
             {
                 "contents": [{"role": "user", "parts": [{"text": clean_input, "speechMetadata": {"style": style}}]}],
-                "generationConfig": {"temperature": 1.15, "responseModalities": ["AUDIO"], "speechConfig": {"languageCode": lang_code, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}},
+                "generationConfig": {"temperature": 0.62, "responseModalities": ["AUDIO"], "speechConfig": {"languageCode": lang_code, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}},
             },
             {
                 "contents": [{"role": "user", "parts": [{"text": clean_input}]}],
-                "generationConfig": {"temperature": 1.0, "responseModalities": ["AUDIO"], "speechConfig": {"languageCode": lang_code, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}},
+                "generationConfig": {"temperature": 0.60, "responseModalities": ["AUDIO"], "speechConfig": {"languageCode": lang_code, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}},
             },
         ]
         for p_idx, payload in enumerate(payloads):
@@ -191,8 +207,8 @@ def synthesize_acts_voice(
     voice_override: str | None = None,
 ) -> dict:
     """
-    Synthesizes each emotional act separately and returns EXACT measured `act_durations`
-    so scene cuts and captions have ZERO drift across the entire video!
+    Synthesizes each short documentary beat separately, preserves per-beat WAV paths
+    so the Acoustic Pause Aligner can snap words & clauses to exact real speech timing!
     """
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     pdict = load_pron_dict(db, lang)
@@ -206,12 +222,12 @@ def synthesize_acts_voice(
 
     for i, act in enumerate(acts):
         if i > 0 and not prefer_edge:
-            time.sleep(2.0)
+            time.sleep(1.8)
         txt = apply_pron_dict(str(act.get("spoken") or act.get("text") or act.get("display") or ""), pdict)
         mood = str(act.get("mood") or "story")
         style = styles.get(mood, styles["story"])
         raw_p = out_wav.parent / f"_act_{i}_raw.wav"
-        pol_p = out_wav.parent / f"_act_{i}_pol.wav"
+        pol_p = out_wav.parent / f"act_{i:02d}_pol.wav"
 
         ok = False
         if not prefer_edge:
@@ -226,14 +242,14 @@ def synthesize_acts_voice(
             asyncio.run(_edge_tts_synth(txt, ev, erate, tmp_mp3))
             raw_p = tmp_mp3
 
-        pad_tail = 0.50 if i == len(acts) - 1 else 0.08
+        pad_tail = 0.45 if i == len(acts) - 1 else 0.08
         _polish_act_wav(raw_p, pol_p, lang, pad_tail=pad_tail)
         raw_p.unlink(missing_ok=True)
         act_wavs.append(pol_p)
         act_durations.append(round(get_audio_duration(pol_p), 3))
 
     if len(act_wavs) == 1:
-        act_wavs[0].replace(out_wav)
+        shutil.copyfile(act_wavs[0], out_wav)
     else:
         concat_txt = out_wav.parent / "_acts_concat.txt"
         concat_txt.write_text(chr(10).join(f"file '{p.resolve().as_posix()}'" for p in act_wavs), encoding="utf-8")
@@ -244,12 +260,11 @@ def synthesize_acts_voice(
             stderr=subprocess.DEVNULL,
         )
         concat_txt.unlink(missing_ok=True)
-        for p in act_wavs:
-            p.unlink(missing_ok=True)
 
     return {
         "engine": used_engine,
         "voice": used_voice,
         "act_durations": act_durations,
+        "act_wavs": [str(p) for p in act_wavs],
         "total_duration_s": round(sum(act_durations), 3),
     }

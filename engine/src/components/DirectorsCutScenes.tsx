@@ -3,6 +3,7 @@ import { AbsoluteFill, Img, OffthreadVideo, interpolate, spring, staticFile, use
 import { computeHeadlineSize, HighlightText, resolveFontFamily, UNIVERSAL_UI_FONT } from "../fonts/fontRegistry";
 import type { FactoryScene, StyleDNA } from "../types";
 import { EditorialArt2D } from "./EditorialArt2D";
+import { KineticHeadline } from "./KineticType";
 import { VectorIcon } from "./VectorIcons";
 
 /**
@@ -87,6 +88,9 @@ const LayeredBackdrop: React.FC<{ dna: StyleDNA; isDark: boolean; bgWord?: strin
         </>
       )}
       <div style={{ position: "absolute", top: -200, right: -160, width: 620, height: 620, borderRadius: "50%", background: `radial-gradient(circle, ${acc0}20 0%, transparent 70%)`, filter: "blur(36px)" }} />
+      {/* Subtle After Effects Editorial Viewfinder Brackets */}
+      <div style={{ position: "absolute", top: 58, left: 42, width: 28, height: 28, borderTop: `3px solid ${isDark ? "rgba(255,255,255,0.25)" : "rgba(17,19,23,0.22)"}`, borderLeft: `3px solid ${isDark ? "rgba(255,255,255,0.25)" : "rgba(17,19,23,0.22)"}` }} />
+      <div style={{ position: "absolute", top: 58, right: 42, width: 28, height: 28, borderTop: `3px solid ${isDark ? "rgba(255,255,255,0.25)" : "rgba(17,19,23,0.22)"}`, borderRight: `3px solid ${isDark ? "rgba(255,255,255,0.25)" : "rgba(17,19,23,0.22)"}` }} />
     </AbsoluteFill>
   );
 };
@@ -160,6 +164,43 @@ export const DirectorsCutSceneView: React.FC<{
       <LayeredBackdrop dna={dna} isDark={isDark} bgWord={scene.bg_word} />
 
       <AbsoluteFill style={{ padding: "118px 52px 260px", justifyContent: "center" }}>
+        {/* 0A. DC-KINETIC-SLAM: Ultra-Fast Multi-Scale Kinetic Typography Punch (Small setup -> GIANT bouncing hero word!) */}
+        {scene.type === "dc-kinetic-slam" && (
+          <div style={{ width: "100%", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
+            {scene.kicker && (
+              <div style={{ display: "inline-block", background: isDark ? accent : "#111317", color: isDark ? "#111317" : "#FFFFFF", fontFamily: UNIVERSAL_UI_FONT, fontSize: 28, fontWeight: 900, padding: "10px 28px", borderRadius: 12, transform: `scale(${interpolate(sp, [0, 1], [0.6, 1])}) rotate(-1.5deg)` }}>
+                {scene.kicker}
+              </div>
+            )}
+            <KineticHeadline text={scene.headline} highlight={scene.highlight} fontSize={hSize} color={fg} hlBg={hlBg} hlFg="#111317" isSi={isSi} align="center" />
+            {scene.subtext && (
+              <div style={{ marginTop: 12, background: isDark ? "rgba(255,255,255,0.10)" : "#111317", color: isDark ? accent : "#FFFFFF", padding: "14px 30px", borderRadius: 16, fontSize: 36, fontWeight: 900, transform: `translateY(${interpolate(sp, [0, 1], [34, 0])}px)` }}>
+                {scene.subtext}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 0B. DC-MEDIA-COLLAGE: Multi-Card Overlapping Real Video/Photo Collage + Kinetic Headline! */}
+        {scene.type === "dc-media-collage" && (
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
+            <div>
+              {scene.kicker && <div style={{ display: "inline-block", background: isDark ? accent : "#111317", color: isDark ? "#111317" : "#FFFFFF", fontFamily: UNIVERSAL_UI_FONT, fontSize: 24, fontWeight: 900, padding: "8px 20px", borderRadius: 10, marginBottom: 14 }}>{scene.kicker}</div>}
+              <KineticHeadline text={scene.headline} highlight={scene.highlight} fontSize={hCompact} color={fg} hlBg={hlBg} hlFg="#111317" isSi={isSi} />
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 18, width: "100%" }}>
+              <div style={{ transform: `rotate(-1.5deg) scale(${interpolate(sp, [0, 1], [0.88, 1])})` }}>
+                <FramedMedia file={scene.media_file} type={scene.media_type} badge={scene.frame_badge || "LIVE"} accent={accent} height={580} />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 18, transform: `rotate(1.2deg) translateY(${interpolate(sp, [0, 1], [40, 0])}px)` }}>
+                <FramedMedia file={scene.media_file_2 || scene.media_file} type={scene.media_type_2 || scene.media_type} accent={accent2} height={280} />
+                <FramedMedia file={scene.media_file_3 || scene.media_file_2 || scene.media_file} type={scene.media_type_3 || scene.media_type_2 || scene.media_type} accent={danger} height={280} />
+              </div>
+            </div>
+            {scene.subtext && <div style={{ fontSize: 33, fontWeight: 800, color: fg, lineHeight: 1.36, borderLeft: `7px solid ${accent}`, paddingLeft: 18 }}>{scene.subtext}</div>}
+          </div>
+        )}
+
         {/* 1. DC-GIANT-TYPE: Massive Screen-Filling Kinetic Typography Slam + Spotlight Halo! */}
         {scene.type === "dc-giant-type" && (
           <div style={{ width: "100%", textAlign: "center", position: "relative" }}>
@@ -170,9 +211,7 @@ export const DirectorsCutSceneView: React.FC<{
                   {scene.kicker}
                 </div>
               )}
-              <div style={{ fontSize: hSize, fontWeight: 900, color: fg, lineHeight: isSi ? 1.28 : 1.04 }}>
-                <HighlightText text={scene.headline} highlight={scene.highlight} hlBg={hlBg} hlFg="#111317" />
-              </div>
+              <KineticHeadline text={scene.headline} highlight={scene.highlight} fontSize={hSize} color={fg} hlBg={hlBg} hlFg="#111317" isSi={isSi} align="center" />
               {scene.subtext && (
                 <div style={{ marginTop: 28, display: "inline-block", background: isDark ? "rgba(255,255,255,0.08)" : "rgba(17,19,23,0.08)", padding: "16px 30px", borderRadius: 18, fontSize: 36, fontWeight: 800, color: fg, lineHeight: 1.38 }}>
                   {scene.subtext}
@@ -191,9 +230,7 @@ export const DirectorsCutSceneView: React.FC<{
                   {scene.kicker}
                 </div>
               )}
-              <div style={{ fontSize: hCompact, fontWeight: 900, color: fg, lineHeight: isSi ? 1.28 : 1.06 }}>
-                <HighlightText text={scene.headline} highlight={scene.highlight} hlBg={hlBg} hlFg="#111317" />
-              </div>
+              <KineticHeadline text={scene.headline} highlight={scene.highlight} fontSize={hCompact} color={fg} hlBg={hlBg} hlFg="#111317" isSi={isSi} />
             </div>
 
             <div style={{ position: "relative", transform: `scale(${interpolate(sp, [0, 1], [0.9, 1])})` }}>
