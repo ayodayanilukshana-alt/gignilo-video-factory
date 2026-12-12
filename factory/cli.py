@@ -37,12 +37,12 @@ def cmd_init_db(db: TursoDB) -> None:
 
 
 def cmd_pron_lab(db: TursoDB) -> None:
-    """Phase 1 Pronunciation Lab: generates short brand-pronunciation WAVs for EN, HI, and SI."""
+    """Phase 1 Pronunciation Lab: generates natural brand-pronunciation WAVs for EN, HI, and SI."""
     lab_dir = OUT / "pron_lab"
     lab_dir.mkdir(parents=True, exist_ok=True)
     samples = {
         "en": "GIGNILO screens remote jobs daily. Start @GigniloBot on Telegram for free alerts.",
-        "hi": "GIGNILO roz remote jobs screen karta hai. Free alerts ke liye Telegram par @GigniloBot start karein.",
+        "hi": "GIGNILO रोज़ रिमोट जॉब्स स्क्रीन करता है। फ्री अलर्ट्स के लिए टेलीग्राम पर @GigniloBot स्टार्ट करें।",
         "si": "GIGNILO දිනපතා remote jobs screen කරලා දෙනවා. නොමිලේ alerts ගන්න Telegram එකේ @GigniloBot start කරන්න.",
     }
     tag = "pron-lab"
@@ -58,7 +58,6 @@ def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
     work = OUT / f"smoke_{lang}"
     work.mkdir(parents=True, exist_ok=True)
 
-    # Fetch Style DNA #1 from Turso (or built-in fallback)
     dna_row = None
     if db.enabled:
         rows = db.execute("SELECT id, name, dna_json FROM reference_styles WHERE status = 'ready' ORDER BY id ASC LIMIT 1")
@@ -66,11 +65,10 @@ def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
 
     dna = json.loads(dna_row["dna_json"]) if dna_row else json.loads((ENGINE / "src" / "default_dna.json").read_text(encoding="utf-8"))
 
-    # Load Phase 1 hand-crafted sample storyboard for this language
     sample_path = ROOT / "factory" / "samples" / f"phase1_{lang}.json"
     sample = json.loads(sample_path.read_text(encoding="utf-8"))
 
-    # 1. Glyph coverage check (deterministic, BEFORE spending render minutes!)
+    # 1. Glyph coverage check
     all_texts = [sample["hook"], sample["footer"]]
     for sc in sample["scenes"]:
         for k in ("kicker", "headline", "highlight", "subtext", "stat_value", "stat_label", "job_title", "company", "pay"):
@@ -83,7 +81,7 @@ def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
         raise RuntimeError(f"Glyph gate FAILED: {glyph_issues}")
     log.info("Glyph gate PASSED (%d strings checked)", len(all_texts))
 
-    # 2. Voice synthesis (Gemini TTS -> edge-tts fallback)
+    # 2. Voice synthesis (Gemini Expressive TTS -> edge-tts fallback)
     voice_wav = work / "voice.wav"
     tts_res = synthesize_voice(sample["spoken_script"], lang, voice_wav, db=db)
     log.info("TTS OK: engine=%s voice=%s", tts_res["engine"], tts_res["voice"])
@@ -94,7 +92,6 @@ def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
     dur_s = align_res["duration_s"]
     log.info("Alignment OK: rung=%d duration=%.2fs words=%d", align_res["rung"], dur_s, len(align_res["words"]))
 
-    # Scale scene durations cleanly to match real voiceover duration + 1.2s tail
     target_dur = round(dur_s + 1.2, 2)
     raw_sum = sum(float(s["duration_s"]) for s in sample["scenes"])
     ratio = target_dur / max(1.0, raw_sum)
@@ -138,20 +135,22 @@ def cmd_smoke_render(db: TursoDB, lang: str = "en", fps: int = 30) -> None:
     if not ff_qc["ok"]:
         raise RuntimeError(f"FFprobe QC failed: {ff_qc['defects']}")
 
-    # 7. Vision QC (nemotron-3.5-super-vl x0.001!)
-    qc_score = 90
-    if os.getenv("RELAY_API_KEY") or os.getenv("RELAY_KEY"):
-        router = RelayRouter(db)
-        vqc = run_vision_qc(router, final_mp4, lang, work)
-        qc_score = vqc["score"]
-        log.info("Vision QC (%s): score=%d report=%s", vqc["model"], qc_score, json.dumps(vqc["report"])[:240])
-    else:
-        log.info("RELAY_KEY not set — skipped Vision QC")
+    # 7. Vision QC (Contact Sheet -> RelayModels -> Direct Gemini Vision -> Graceful needs_review)
+    router = RelayRouter(db)
+    vqc = run_vision_qc(router, final_mp4, lang, work)
+    qc_score = vqc["score"]
+    log.info("Vision QC (%s, status=%s): score=%d report=%s", vqc["model"], vqc.get("status"), qc_score, json.dumps(vqc["report"])[:240])
 
-    # 8. Upload MP4 to private gignilo-media Releases
+    # 8. Upload MP4 + QC contact sheet to private gignilo-media Releases
     tag = f"v-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}"
     up = upload_to_media_release(final_mp4, tag=tag, asset_name=final_mp4.name)
-    print(f"✅ PHASE 1 SMOKE RENDER COMPLETE: {final_mp4.name} | {ff_qc['duration_s']}s | QC={qc_score} | Release={up.get('uploaded')}")
+    sheet = work / "qc_frames" / "contact_sheet.jpg"
+    if sheet.exists():
+        upload_to_media_release(sheet, tag=tag, asset_name=f"qc_{lang}.jpg")
+    print(
+        f"✅ PHASE 1 SMOKE RENDER COMPLETE: {final_mp4.name} | {ff_qc['duration_s']}s | "
+        f"Voice={tts_res['engine']} ({tts_res['voice']}) | QC={qc_score} ({vqc['model']}) | Release={up.get('uploaded')}"
+    )
 
 
 def main() -> None:
