@@ -13,18 +13,20 @@ from factory.turso import TursoDB
 
 log = logging.getLogger("vf.tts")
 
-# Fallback voices ONLY if Gemini TTS free quota is exhausted
 EDGE_VOICES = {
-    "si": ("si-LK-SameeraNeural", "+3%"),
+    "si": ("si-LK-ThiliniNeural", "+3%"),
     "hi": ("hi-IN-MadhurNeural", "+4%"),
     "en": ("en-US-AndrewMultilingualNeural", "+4%"),
 }
 
-# Official Gemini 3.8 Flash TTS prebuilt voices & BCP-47 language codes
+# Locked Phase 1.5 natural voices from user audio review:
+# - Sulafat (si-LK) sounded warm, natural & human
+# - Charon (en-US) sounded crisp & documentary-grade
+# - Puck (hi-IN) sounded lively & natural
 GEMINI_VOICES = {
-    "si": "Sulafat",   # Warm, natural storyteller voice
-    "hi": "Puck",      # Lively, conversational creator voice
-    "en": "Charon",    # Crisp, engaging documentary narrator voice
+    "si": "Sulafat",
+    "hi": "Puck",
+    "en": "Charon",
 }
 
 GEMINI_LANG_CODES = {
@@ -33,17 +35,15 @@ GEMINI_LANG_CODES = {
     "en": "en-US",
 }
 
-# Short, concise turn-level styles strictly for speechMetadata.style (NEVER put inside text!)
 GEMINI_STYLES = {
-    "si": "warm, natural, conversational Sri Lankan storyteller, relaxed crisp pace",
-    "hi": "lively, warm, conversational young Indian creator, natural energetic flow",
-    "en": "crisp, warm, engaging documentary narrator like Vox, natural rhythm",
+    "si": "warm, natural, conversational Sri Lankan narrator, smooth crisp pace, complete every final syllable clearly",
+    "hi": "lively, warm, conversational young Indian creator, smooth natural flow, complete every sentence cleanly",
+    "en": "crisp, engaging documentary narrator like Vox, steady breath control, natural conversational rhythm",
 }
 
 DEFAULT_PRON_DICT = {
     "en": {"GIGNILO": "Gig-neelo", "@GigniloBot": "Gig-neelo Bot"},
     "si": {
-        # Slight space prevents "ග්නි" from slurring into "ග්ලි" ("Giglilo")
         "GIGNILO": "ගිග් නීලෝ",
         "@GigniloBot": "ගිග් නීලෝ බොට්",
         "Telegram": "ටෙලිග්‍රෑම්",
@@ -52,8 +52,9 @@ DEFAULT_PRON_DICT = {
         "scam": "ස්කෑම්",
     },
     "hi": {
-        "GIGNILO": "गिग-नीलो",
-        "@GigniloBot": "गिग-नीलो बॉट",
+        # Smooth single word without artificial mid-word pause
+        "GIGNILO": "गिगनीलो",
+        "@GigniloBot": "गिगनीलो बॉट",
     },
 }
 
@@ -66,7 +67,6 @@ def load_pron_dict(db: TursoDB | None, lang: str) -> dict[str, str]:
             for r in rows:
                 w = str(r["written"])
                 t = str(r["tts_text"])
-                # Auto-upgrade older slurred/choppy brand defaults if still seeded from v1
                 if lang == "si" and w == "GIGNILO" and t == "ගිග්නිලෝ":
                     t = "ගිග් නීලෝ"
                 elif lang == "si" and w == "@GigniloBot" and t == "ගිග්නිලෝ බොට්":
@@ -75,10 +75,10 @@ def load_pron_dict(db: TursoDB | None, lang: str) -> dict[str, str]:
                     t = "Gig-neelo"
                 elif lang == "en" and w == "@GigniloBot" and t in ("Gig-nee-lo Bot", "Gigneelo Bot"):
                     t = "Gig-neelo Bot"
-                elif lang == "hi" and w == "GIGNILO" and t == "गिग्नीलो":
-                    t = "गिग-नीलो"
-                elif lang == "hi" and w == "@GigniloBot" and t == "गिग्नीलो बॉट":
-                    t = "गिग-नीलो बॉट"
+                elif lang == "hi" and w == "GIGNILO" and t in ("गिग्नीलो", "गिग-नीलो"):
+                    t = "गिगनीलो"
+                elif lang == "hi" and w == "@GigniloBot" and t in ("गिग्नीलो बॉट", "गिग-नीलो बॉट"):
+                    t = "गिगनीलो बॉट"
                 mapping[w] = t
         except Exception:
             pass
@@ -119,8 +119,9 @@ def _decode_gemini_audio_to_wav(raw_bytes: bytes, mime_type: str, out_wav: Path)
             wf.setframerate(rate)
             wf.writeframes(raw_bytes)
 
+    # Pad 0.6s clean silence at the end so trailing syllables are NEVER clipped
     subprocess.run(
-        ["ffmpeg", "-y", "-i", str(tmp), "-ar", "48000", "-ac", "1", str(out_wav)],
+        ["ffmpeg", "-y", "-i", str(tmp), "-af", "apad=pad_dur=0.6", "-ar", "48000", "-ac", "1", str(out_wav)],
         check=True,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -134,11 +135,6 @@ def _try_gemini_tts(
     out_wav: Path,
     voice_override: str | None = None,
 ) -> tuple[bool, str]:
-    """
-    Calls official Gemini 3.8 Flash TTS API.
-    CRITICAL: parts[].text MUST contain ONLY verbatim spoken text — NEVER style prompts!
-    Style goes strictly in parts[].speechMetadata.style, and language in speechConfig.languageCode.
-    """
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         log.info("GEMINI_API_KEY empty — using edge-tts")
@@ -157,21 +153,19 @@ def _try_gemini_tts(
     lang_code = GEMINI_LANG_CODES.get(lang, "en-US")
     style = GEMINI_STYLES.get(lang, GEMINI_STYLES["en"])
 
+    # Ensure sentence-ending punctuation so Gemini TTS never rushes/clips the final word
+    clean_input = spoken_text.strip()
+    if clean_input and clean_input[-1] not in ".!?।":
+        clean_input += "."
+
     for model in candidates:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-
-        # Try full Gemini 3.8 schema (speechMetadata + languageCode); if 400 on preview model, retry minimal verbatim payload
         payloads = [
             {
                 "contents": [
                     {
                         "role": "user",
-                        "parts": [
-                            {
-                                "text": spoken_text,
-                                "speechMetadata": {"style": style},
-                            }
-                        ],
+                        "parts": [{"text": clean_input, "speechMetadata": {"style": style}}],
                     }
                 ],
                 "generationConfig": {
@@ -184,7 +178,7 @@ def _try_gemini_tts(
                 },
             },
             {
-                "contents": [{"role": "user", "parts": [{"text": spoken_text}]}],
+                "contents": [{"role": "user", "parts": [{"text": clean_input}]}],
                 "generationConfig": {
                     "temperature": 1.0,
                     "responseModalities": ["AUDIO"],
@@ -198,15 +192,14 @@ def _try_gemini_tts(
 
         for p_idx, payload in enumerate(payloads):
             try:
-                with httpx.Client(timeout=75) as client:
+                with httpx.Client(timeout=90) as client:
                     r = client.post(url, json=payload)
                 if r.status_code == 429:
-                    log.warning("Gemini TTS (%s) HTTP 429 rate-limit — waiting 6s and retrying once", model)
+                    log.warning("Gemini TTS (%s) HTTP 429 — waiting 6s and retrying once", model)
                     time.sleep(6.0)
-                    with httpx.Client(timeout=75) as client:
+                    with httpx.Client(timeout=90) as client:
                         r = client.post(url, json=payload)
                 if r.status_code == 400 and p_idx == 0:
-                    log.info("Gemini TTS (%s) rejected speechMetadata (400), retrying clean verbatim payload", model)
                     continue
                 if r.status_code != 200:
                     log.warning("Gemini TTS (%s) HTTP %d: %s", model, r.status_code, r.text[:200])
@@ -215,11 +208,9 @@ def _try_gemini_tts(
                 parts = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
                 audio_part = next((p.get("inlineData") for p in parts if isinstance(p, dict) and p.get("inlineData")), None)
                 if not audio_part or not audio_part.get("data"):
-                    log.warning("Gemini TTS (%s) returned no inlineData audio", model)
                     break
                 raw_bytes = base64.b64decode(audio_part["data"])
                 if len(raw_bytes) < 2000:
-                    log.warning("Gemini TTS (%s) audio too short (%d bytes)", model, len(raw_bytes))
                     break
                 _decode_gemini_audio_to_wav(raw_bytes, audio_part.get("mimeType", ""), out_wav)
                 log.info("Gemini TTS SUCCESS (%s, voice=%s, lang=%s, bytes=%d)", model, voice, lang_code, len(raw_bytes))
@@ -271,7 +262,7 @@ def synthesize_voice(
     tmp_mp3 = out_wav.with_suffix(".edge.mp3")
     boundaries = asyncio.run(_edge_tts_synth(clean_spoken, voice, rate, tmp_mp3))
     subprocess.run(
-        ["ffmpeg", "-y", "-i", str(tmp_mp3), "-ar", "48000", "-ac", "1", str(out_wav)],
+        ["ffmpeg", "-y", "-i", str(tmp_mp3), "-af", "apad=pad_dur=0.6", "-ar", "48000", "-ac", "1", str(out_wav)],
         check=True,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

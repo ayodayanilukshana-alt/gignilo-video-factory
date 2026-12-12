@@ -1,70 +1,193 @@
 {
-  "hook": "99% of Global Internet Runs Under The Ocean",
+  "hook": "Why Half of Asia Went Offline in One Night (2006)",
   "footer": "Pay & eligibility vary • Never pay to apply",
-  "display_script": "Almost everyone thinks global internet travels through satellites. In reality, over 98 percent of international data moves through fiber-optic cables resting four thousand meters under the ocean. Because those undersea cables connect Asia directly to global hubs in milliseconds, companies worldwide now hire remote talent without borders. Right now on GIGNILO, screened remote roles open worldwide include Customer Support and Motion Design. Remember: never pay a registration fee to apply. Tap the link in bio for @GigniloBot and get your free daily matched feed.",
-  "spoken_script": "Almost everyone thinks global internet travels through satellites. In reality, over 98 percent of international data moves through fiber-optic cables resting four thousand meters under the ocean. Because those undersea cables connect Asia directly to global hubs in milliseconds, companies worldwide now hire remote talent without borders. Right now on GIGNILO, screened remote roles open worldwide include Customer Support and Motion Design. Remember: never pay a registration fee to apply. Tap the link in bio for @GigniloBot and get your free daily matched feed.",
+  "display_script": "On December 26, 2006, banks froze, stock markets stalled, and millions across Asia suddenly lost the internet. Most people assumed a satellite had failed. In reality, a magnitude seven earthquake off Taiwan triggered underwater landslides that snapped eight submarine fiber-optic cables resting four thousand meters beneath the sea. Over ninety-eight percent of all international internet traffic does not travel through space — it moves through cables on the ocean floor. After that blackout, engineers built a massive redundant mesh of subsea cables linking South Asia directly to Europe and North America in milliseconds. That physical shift quietly unlocked borderless remote work: companies now hire global support, design, and engineering talent regardless of postcode. The catch? Public job boards are flooded with fake registration-fee scams and hundred-applicant pileups. Never pay to apply — legitimate employers hire through official career portals. GIGNILO screens remote roles, micro-bounties, and internships daily, plus gives you a free Scam Check right inside Telegram. Tap the link in bio for @GigniloBot to set up your free daily feed in twenty seconds.",
+  "spoken_script": "On December twenty-sixth, two thousand six, banks froze, stock markets stalled, and millions across Asia suddenly lost the internet. Most people assumed a satellite had failed. In reality, a magnitude seven earthquake off Taiwan triggered underwater landslides that snapped eight submarine fiber-optic cables resting four thousand meters beneath the sea. Over ninety-eight percent of all international internet traffic does not travel through space — it moves through cables on the ocean floor. After that blackout, engineers built a massive redundant mesh of subsea cables linking South Asia directly to Europe and North America in milliseconds. That physical shift quietly unlocked borderless remote work: companies now hire global support, design, and engineering talent regardless of postcode. The catch? Public job boards are flooded with fake registration-fee scams and hundred-applicant pileups. Never pay to apply — legitimate employers hire through official career portals. GIGNILO screens remote roles, micro-bounties, and internships daily, plus gives you a free Scam Check right inside Telegram. Tap the link in bio for @GigniloBot to set up your free daily feed in twenty seconds.",
   "scenes": [
     {
-      "id": "s1",
+      "id": "e01",
       "type": "hook-type",
-      "mode": "light",
-      "duration_s": 4.2,
-      "kicker": "INFRASTRUCTURE FACT",
-      "headline": "98% of Global Internet Runs Under The Ocean",
-      "highlight": "98%"
+      "mode": "dark",
+      "transition": "hard-cut",
+      "duration_s": 3.4,
+      "kicker": "DEC 26 • 2006",
+      "headline": "Why Half of Asia Went Offline in One Night",
+      "highlight": "Offline"
     },
     {
-      "id": "s2",
+      "id": "e02",
+      "type": "quote-card",
+      "mode": "light",
+      "transition": "mask-wipe",
+      "duration_s": 4.0,
+      "kicker": "HENGCHUN QUAKE • 7.0M",
+      "headline": "Underwater landslides severed 8 major submarine fiber cables at once.",
+      "highlight": "8 major submarine",
+      "source_credit": "Submarine Cable Historical Archive"
+    },
+    {
+      "id": "e03",
       "type": "stat-hero",
       "mode": "dark",
-      "duration_s": 5.5,
-      "kicker": "SUBMARINE FIBER OPTICS",
-      "stat_value": "4,000m",
+      "transition": "zoom-through",
+      "duration_s": 3.6,
+      "kicker": "OCEAN FLOOR INFRASTRUCTURE",
+      "stat_num": 4000,
+      "stat_suffix": "m",
       "stat_label": "Beneath The Ocean Surface",
-      "subtext": "Connecting Asia, Europe, and the US in milliseconds."
+      "subtext": "Not satellites — deep-sea glass fiber"
     },
     {
-      "id": "s3",
-      "type": "comparison-split",
+      "id": "e04",
+      "type": "chart-bar",
       "mode": "light",
-      "duration_s": 5.8,
-      "kicker": "HOW WORK CHANGED",
-      "top_label": "OLD GEOGRAPHY",
-      "top_text": "Local offices & strict borders",
-      "bottom_label": "FIBER-CONNECTED WORLD",
-      "bottom_text": "Remote USD contracts from anywhere"
-    },
-    {
-      "id": "s4",
-      "type": "telegram-card",
-      "mode": "dark",
-      "duration_s": 6.5,
-      "kicker": "SCREENED OPENING",
-      "job_title": "Remote Customer Support & Design Roles",
-      "company": "Global Remote Teams",
-      "pay": "USD Remote",
-      "subtext": "Open to Sri Lanka, India & Worldwide"
-    },
-    {
-      "id": "s5",
-      "type": "checklist",
-      "mode": "light",
-      "duration_s": 5.5,
-      "kicker": "BEFORE YOU APPLY",
-      "headline": "Zero Fee Rule",
-      "items": [
-        "Check the official company domain",
-        "Never pay training or registration fees",
-        "Use free Scam Check inside @GigniloBot"
+      "transition": "slide-push",
+      "duration_s": 4.2,
+      "kicker": "GLOBAL INTERNET TRAFFIC",
+      "headline": "How International Data Actually Moves",
+      "bars": [
+        {
+          "label": "Subsea Fiber Cables",
+          "value": 98,
+          "display": "98%+",
+          "highlight": true
+        },
+        {
+          "label": "Satellites",
+          "value": 2,
+          "display": "<2%"
+        }
       ]
     },
     {
-      "id": "s6",
+      "id": "e05",
+      "type": "timeline",
+      "mode": "dark",
+      "transition": "mask-wipe",
+      "duration_s": 4.5,
+      "kicker": "THE INFRASTRUCTURE SHIFT",
+      "headline": "From Blackout to Borderless Work",
+      "steps": [
+        {
+          "year": "2006",
+          "title": "8 Cables Snapped",
+          "detail": "Exposed Asia's single-route bottleneck"
+        },
+        {
+          "year": "2015–2026",
+          "title": "Redundant Global Fiber Mesh",
+          "detail": "Millisecond latency from Asia to US/EU",
+          "active": true
+        }
+      ]
+    },
+    {
+      "id": "e06",
+      "type": "map-route",
+      "mode": "light",
+      "transition": "card-flip",
+      "duration_s": 4.4,
+      "kicker": "GLOBAL LATENCY",
+      "headline": "Connected Directly to Global Hiring Hubs",
+      "nodes": [
+        "Colombo",
+        "Mumbai",
+        "London",
+        "New York"
+      ],
+      "route_badge": "MS LATENCY"
+    },
+    {
+      "id": "e07",
+      "type": "comparison-split",
+      "mode": "dark",
+      "transition": "slide-push",
+      "duration_s": 4.2,
+      "headline": "What Changed For Remote Talent",
+      "top_label": "BEFORE",
+      "top_text": "Hiring locked to local offices & postcodes",
+      "bottom_label": "NOW",
+      "bottom_text": "Global teams hiring remote skills worldwide"
+    },
+    {
+      "id": "e08",
+      "type": "domain-compare",
+      "mode": "light",
+      "transition": "zoom-through",
+      "duration_s": 4.6,
+      "kicker": "THE CATCH: JOB SCAMS",
+      "headline": "Spot Fake Offers in 5 Seconds",
+      "bad_url": "easy-wfh-pay.xyz/fee",
+      "bad_note": "Demands registration or training deposit",
+      "good_url": "company.com/careers",
+      "good_note": "Official ATS portal — $0 fee to apply"
+    },
+    {
+      "id": "e09",
+      "type": "logo-wall",
+      "mode": "dark",
+      "transition": "mask-wipe",
+      "duration_s": 4.0,
+      "kicker": "DAILY SCREENING",
+      "headline": "What GIGNILO Filters Every Day",
+      "logos": [
+        {
+          "name": "Support",
+          "tag": "Remote Chat",
+          "color": "#B6F23A"
+        },
+        {
+          "name": "Design",
+          "tag": "Motion & UI",
+          "color": "#38BDF8"
+        },
+        {
+          "name": "Bounties",
+          "tag": "Open Prizes",
+          "color": "#F59E0B"
+        },
+        {
+          "name": "Tech",
+          "tag": "Dev & AI",
+          "color": "#A78BFA"
+        }
+      ]
+    },
+    {
+      "id": "e10",
+      "type": "telegram-card",
+      "mode": "dark",
+      "transition": "card-flip",
+      "duration_s": 4.8,
+      "kicker": "WORLDWIDE • SCREENED",
+      "job_title": "Remote Support, Design & Bounties",
+      "company": "Global Remote Teams",
+      "pay": "USD Remote",
+      "skill_tag": "Open to Asia & WW",
+      "subtext": "Direct employer apply links — screened daily."
+    },
+    {
+      "id": "e11",
+      "type": "checklist",
+      "mode": "light",
+      "transition": "slide-push",
+      "duration_s": 4.6,
+      "kicker": "ZERO-SCAM HABIT",
+      "headline": "3 Checks Before You Apply",
+      "items": [
+        "Never pay a registration or equipment fee",
+        "Verify the official company career domain",
+        "Paste suspicious offers into @GigniloBot Scam Check"
+      ]
+    },
+    {
+      "id": "e12",
       "type": "outro-brand",
       "mode": "dark",
-      "duration_s": 5.0,
+      "transition": "zoom-through",
+      "duration_s": 5.2,
       "headline": "Real Remote Roles. Scam-Screened.",
-      "subtext": "Free personal feed in 20 seconds",
+      "subtext": "Free daily skill-matched feed in 20 seconds",
       "handle": "@GigniloBot"
     }
   ]

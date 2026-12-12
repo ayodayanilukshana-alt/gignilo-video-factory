@@ -1,59 +1,171 @@
 {
-  "hook": "98% Global Internet Samundar Ke Neeche Se Chalta Hai",
+  "hook": "2006 Mein Ek Raat Mein Aadhe Asia Ka Internet Kaise Band Hua?",
   "footer": "Pay & eligibility vary • Never pay to apply",
-  "display_script": "Zyadatar log sochte hain internet satellite se aata hai. Asal mein 98 percent global data samundar ke chaar hazaar meter neeche fiber cables se travel karta hai. Isi wajah se aaj India mein baith kar worldwide remote roles par apply karna bilkul practical hai. GIGNILO roz scam-screened remote jobs aur bounties Telegram par bhejta hai. Yaad rakho, kabhi bhi job ke liye registration fee mat dena. Bio link se @GigniloBot free start karo.",
-  "spoken_script": "ज़्यादातर लोग सोचते हैं इंटरनेट सैटेलाइट से आता है। असल में 98 प्रतिशत ग्लोबल डेटा समुद्र के चार हज़ार मीटर नीचे फाइबर केबल्स से ट्रैवल करता है। इसी वजह से आज इंडिया में बैठकर वर्ल्डवाइड रिमोट रोल्स पर अप्लाई करना बिल्कुल प्रैक्टिकल है। GIGNILO रोज़ स्कैम स्क्रीन्ड रिमोट जॉब्स और बाउंटीज़ टेलीग्राम पर भेजता है। याद रखो, कभी भी जॉब के लिए रजिस्ट्रेशन फीस मत देना। बायो लिंक से @GigniloBot फ्री स्टार्ट करो।",
+  "display_script": "26 December 2006 ki raat, achanak Asia ke kai deshon mein banks aur internet ek saath ruk gaye. Logon ko laga koi satellite fail ho gaya hai. Par sach ye tha ki Taiwan ke paas samundar ke neeche ek earthquake se, chaar hazaar meter gehraai mein biche aath fiber cables ek saath toot gaye. Duniya ka 98 percent se zyada internet satellite se nahi, samundar ke neeche fiber cables se chalta hai. Us blackout ke baad engineers ne India aur Asia ko Europe aur US se direct high-speed cables se jod diya. Aaj Mumbai ya Bengaluru se London tak data milliseconds mein pahunchta hai — isi wajah se global companies ab ghar baithe remote talent hire karti hain. Bas ek dikkat hai: public groups mein fake registration fee scams bhare pade hain. Asli company kabhi apply karne ka paisa nahi maangti. GIGNILO roz genuine remote support, design aur open bounties screen karke Telegram par bhejta hai, plus free Scam Check bhi milta hai. Bio link se @GigniloBot abhi start karo aur 20 second mein apna free feed set karo.",
+  "spoken_script": "छब्बीस दिसंबर दो हज़ार छह की रात, अचानक एशिया के कई देशों में बैंक्स और इंटरनेट एक साथ रुक गए। लोगों को लगा कोई सैटेलाइट फेल हो गया है। पर सच ये था कि ताइवान के पास समुद्र के नीचे एक भूकंप से, चार हज़ार मीटर गहराई में बिछे आठ फाइबर केबल्स एक साथ टूट गए। दुनिया का 98 प्रतिशत से ज़्यादा इंटरनेट सैटेलाइट से नहीं, समुद्र के नीचे फाइबर केबल्स से चलता है। उस ब्लैकआउट के बाद इंजीनियर्स ने इंडिया और एशिया को यूरोप और अमेरिका से डायरेक्ट हाई स्पीड केबल्स से जोड़ दिया। आज मुंबई या बेंगलुरु से लंदन तक डेटा मिलीसेकंड्स में पहुंचता है, इसी वजह से ग्लोबल कंपनीज़ अब घर बैठे रिमोट टैलेंट हायर करती हैं। बस एक दिक्कत है: पब्लिक ग्रुप्स में फेक रजिस्ट्रेशन फीस स्कैम्स भरे पड़े हैं। असली कंपनी कभी अप्लाई करने का पैसा नहीं मांगती। GIGNILO रोज़ जेनुइन रिमोट सपोर्ट, डिज़ाइन और ओपन बाउंटीज़ स्क्रीन करके टेलीग्राम पर भेजता है, प्लस फ्री स्कैम चेक भी मिलता है। बायो लिंक से @GigniloBot अभी स्टार्ट करो और बीस सेकंड में अपना फ्री फीड सेट करो।",
   "scenes": [
     {
-      "id": "s1",
+      "id": "h01",
       "type": "hook-type",
-      "mode": "light",
-      "duration_s": 4.2,
-      "kicker": "REAL INFRASTRUCTURE",
-      "headline": "98% Internet Samundar Ke Neeche Se Chalta Hai",
-      "highlight": "98%"
+      "mode": "dark",
+      "transition": "hard-cut",
+      "duration_s": 3.4,
+      "kicker": "DEC 26 • 2006",
+      "headline": "Ek Raat Mein Aadhe Asia Ka Internet Band Kaise Hua?",
+      "highlight": "Internet Band"
     },
     {
-      "id": "s2",
+      "id": "h02",
+      "type": "quote-card",
+      "mode": "light",
+      "transition": "mask-wipe",
+      "duration_s": 4.0,
+      "kicker": "HENGCHUN QUAKE",
+      "headline": "Samundar ke neeche earthquake se 8 major fiber cables ek saath toot gaye.",
+      "highlight": "8 major fiber",
+      "source_credit": "Submarine Cable Historical Archive"
+    },
+    {
+      "id": "h03",
       "type": "stat-hero",
       "mode": "dark",
-      "duration_s": 5.5,
-      "kicker": "SUBSEA FIBER",
-      "stat_value": "4,000m",
-      "stat_label": "Samundar Ki Gehraai Mein",
-      "subtext": "India se global teams tak millisecond speed."
+      "transition": "zoom-through",
+      "duration_s": 3.6,
+      "kicker": "OCEAN DEPTH",
+      "stat_num": 4000,
+      "stat_suffix": "m",
+      "stat_label": "Samundar Ke Neeche",
+      "subtext": "Satellite nahi — subsea glass fiber"
     },
     {
-      "id": "s3",
-      "type": "telegram-card",
-      "mode": "dark",
-      "duration_s": 6.5,
-      "kicker": "INDIA OK • WFH",
-      "job_title": "Remote Support, Tech & Bounties",
-      "company": "Global Screened Teams",
-      "pay": "USD / INR",
-      "subtext": "Fresher aur skilled dono ke liye daily openings"
-    },
-    {
-      "id": "s4",
-      "type": "checklist",
+      "id": "h04",
+      "type": "chart-bar",
       "mode": "light",
-      "duration_s": 5.5,
-      "kicker": "SCAM SHIELD",
-      "headline": "Apply Se Pehle 3 Check",
-      "items": [
-        "Kabhi registration ya training fee mat bhejo",
-        "Company ka official domain check karo",
-        "@GigniloBot par free Scam Check use karo"
+      "transition": "slide-push",
+      "duration_s": 4.2,
+      "kicker": "GLOBAL INTERNET TRAFFIC",
+      "headline": "Internet Data Kaise Travel Karta Hai?",
+      "bars": [
+        {
+          "label": "Subsea Fiber Cables",
+          "value": 98,
+          "display": "98%+",
+          "highlight": true
+        },
+        {
+          "label": "Satellites",
+          "value": 2,
+          "display": "<2%"
+        }
       ]
     },
     {
-      "id": "s5",
+      "id": "h05",
+      "type": "map-route",
+      "mode": "dark",
+      "transition": "card-flip",
+      "duration_s": 4.6,
+      "kicker": "HIGH-SPEED MESH",
+      "headline": "India Se Global Hubs Tak Milliseconds Mein",
+      "nodes": [
+        "Mumbai",
+        "Singapore",
+        "London",
+        "New York"
+      ],
+      "route_badge": "WFH BOOM"
+    },
+    {
+      "id": "h06",
+      "type": "comparison-split",
+      "mode": "light",
+      "transition": "slide-push",
+      "duration_s": 4.4,
+      "headline": "Remote Hiring Kaise Badli?",
+      "top_label": "PEHLE",
+      "top_text": "Sirf local city offices tak limited jobs",
+      "bottom_label": "AAJ",
+      "bottom_text": "Ghar baithe worldwide USD remote roles"
+    },
+    {
+      "id": "h07",
+      "type": "domain-compare",
+      "mode": "dark",
+      "transition": "zoom-through",
+      "duration_s": 4.6,
+      "kicker": "SCAM ALERT",
+      "headline": "Fake WFH Offer 5 Second Mein Pakdo",
+      "bad_url": "daily-task-pay.xyz/fee",
+      "bad_note": "Registration ya training fee maange = 100% Scam",
+      "good_url": "company.com/careers",
+      "good_note": "Official career page — apply karna hamesha ₹0"
+    },
+    {
+      "id": "h08",
+      "type": "logo-wall",
+      "mode": "light",
+      "transition": "mask-wipe",
+      "duration_s": 4.2,
+      "kicker": "DAILY SCREENING",
+      "headline": "GIGNILO Roz Kya Screen Karta Hai?",
+      "logos": [
+        {
+          "name": "Support",
+          "tag": "Remote Chat",
+          "color": "#B6F23A"
+        },
+        {
+          "name": "Design",
+          "tag": "Video & UI",
+          "color": "#38BDF8"
+        },
+        {
+          "name": "Bounties",
+          "tag": "Open Prizes",
+          "color": "#F59E0B"
+        },
+        {
+          "name": "Tech",
+          "tag": "Dev & AI",
+          "color": "#A78BFA"
+        }
+      ]
+    },
+    {
+      "id": "h09",
+      "type": "telegram-card",
+      "mode": "dark",
+      "transition": "card-flip",
+      "duration_s": 4.8,
+      "kicker": "INDIA OK • WFH",
+      "job_title": "Remote Support, Design & Bounties",
+      "company": "Global Screened Teams",
+      "pay": "USD / INR",
+      "skill_tag": "Fresher & Skilled",
+      "subtext": "Direct apply links + zero pay-to-apply scams."
+    },
+    {
+      "id": "h10",
+      "type": "checklist",
+      "mode": "light",
+      "transition": "slide-push",
+      "duration_s": 4.6,
+      "kicker": "SCAM SHIELD",
+      "headline": "Apply Se Pehle 3 Check",
+      "items": [
+        "Kabhi registration ya deposit fee mat bhejo",
+        "Company ka official domain verify karo",
+        "Suspicious offer @GigniloBot par free check karo"
+      ]
+    },
+    {
+      "id": "h11",
       "type": "outro-brand",
       "mode": "dark",
-      "duration_s": 5.0,
-      "headline": "Asli Remote Openings. Zero Fee.",
-      "subtext": "Bio link se 20 sec mein free feed set karo",
+      "transition": "zoom-through",
+      "duration_s": 5.2,
+      "headline": "Asli Remote Jobs. Zero Scams.",
+      "subtext": "Bio link se 20 second mein free feed set karo",
       "handle": "@GigniloBot"
     }
   ]
