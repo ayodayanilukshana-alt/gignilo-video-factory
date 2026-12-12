@@ -1,9 +1,10 @@
 """
-Bulletproof Unicode-Verified Sinhala Font Auto-Loader.
-Uses fontTools to inspect every .ttf/.otf file's Unicode `cmap` table:
-  - True Unicode Sinhala fonts (containing U+0D85..U+0DC6) are registered automatically & sorted by mood.
-  - Legacy ASCII-remapped FM/DL fonts (which turn English words & '08:00' into Sinhala gibberish!)
-    are automatically quarantined so ZERO text corruption can EVER happen!
+V6 Bold-Verified Unicode Sinhala Font Loader.
+Checks BOTH:
+  1) True Unicode Sinhala cmap (U+0D85..U+0DC6) -> quarantines ASCII-hacked FM/DL fonts.
+  2) OS/2 weight >= 600 -> quarantines thin/spindly handwriting fonts that look tiny & broken on mobile!
+Built-in Google Fonts (Noto Sans Sinhala 800/900, Gemunu Libre 800, Abhaya Libre 800, Yaldevi 700)
+remain the rock-solid primary display fonts so text is ALWAYS massive, sharp, and legible!
 """
 import json
 import logging
@@ -14,40 +15,26 @@ from factory.storage import download_from_media_release
 
 log = logging.getLogger("vf.fonts")
 
-IMPACT_HINTS = ("gemunu", "bold", "black", "heavy", "display", "poster", "bhashita", "arjun", "derana", "bindu")
-EDITORIAL_HINTS = ("abhaya", "serif", "iskoola", "book", "classic", "malithi", "kandy", "samantha")
-BRUSH_HINTS = ("brush", "hand", "script", "art", "style", "ganganee", "sandhya", "emanee")
-
 REQUIRED_SINHALA_CPS = {0x0D85, 0x0D9A, 0x0DAD, 0x0DB1, 0x0DB8, 0x0DCA, 0x0DCF, 0x0DD9}
+BAD_STYLE_HINTS = ("hand", "script", "thin", "light", "ital", "cursive", "callig", "narrow", "cond")
 
 
-def has_true_unicode_sinhala(font_path: Path) -> bool:
-    """Returns True ONLY if the TTF/OTF genuinely maps standard Unicode Sinhala codepoints."""
+def inspect_sinhala_font(font_path: Path) -> tuple[bool, int]:
+    """Returns (is_valid_bold_unicode, weight_class)."""
+    low = font_path.stem.lower()
+    if any(k in low for k in BAD_STYLE_HINTS):
+        return False, 0
     try:
         tt = TTFont(str(font_path), lazy=True)
         cmaps: set[int] = set()
         for table in tt["cmap"].tables:
             if table.isUnicode():
                 cmaps.update(table.cmap.keys())
+        weight = int(tt["OS/2"].usWeightClass) if "OS/2" in tt else 400
         tt.close()
-        return REQUIRED_SINHALA_CPS.issubset(cmaps)
+        return REQUIRED_SINHALA_CPS.issubset(cmaps) and weight >= 600, weight
     except Exception:
-        return False
-
-
-def classify_unicode_font(path: Path) -> dict:
-    stem = path.stem
-    low = stem.lower()
-    if any(k in low for k in BRUSH_HINTS):
-        mood = "brush"
-    elif any(k in low for k in IMPACT_HINTS):
-        mood = "impact"
-    elif any(k in low for k in EDITORIAL_HINTS):
-        mood = "editorial"
-    else:
-        mood = "modern"
-    family = "UniSi_" + "".join(ch if ch.isalnum() else "_" for ch in stem)[:30]
-    return {"family": family, "label": stem, "file": path.name, "relPath": "", "encoding": "unicode", "mood": mood}
+        return False, 0
 
 
 def sync_custom_sinhala_fonts(engine_dir: Path) -> list[dict]:
@@ -63,32 +50,32 @@ def sync_custom_sinhala_fonts(engine_dir: Path) -> list[dict]:
             try:
                 with zipfile.ZipFile(zip_tmp, "r") as zf:
                     for member in zf.infolist():
-                        if member.is_dir():
-                            continue
-                        if Path(member.filename).suffix.lower() in (".ttf", ".otf"):
-                            dest = custom_dir / Path(member.filename).name
-                            dest.write_bytes(zf.read(member))
+                        if not member.is_dir() and Path(member.filename).suffix.lower() in (".ttf", ".otf"):
+                            (custom_dir / Path(member.filename).name).write_bytes(zf.read(member))
             except Exception as e:
                 log.warning("Could not extract sinhala_fonts.zip: %s", e)
             finally:
                 zip_tmp.unlink(missing_ok=True)
 
-    font_files = sorted(list(custom_dir.rglob("*.ttf")) + list(custom_dir.rglob("*.otf")))
     registry: list[dict] = []
-    skipped_legacy = 0
-
-    for fp in font_files:
-        if has_true_unicode_sinhala(fp):
-            entry = classify_unicode_font(fp)
-            entry["relPath"] = fp.relative_to(engine_dir / "public").as_posix()
-            registry.append(entry)
+    skipped = 0
+    for fp in sorted(list(custom_dir.rglob("*.ttf")) + list(custom_dir.rglob("*.otf"))):
+        ok, wt = inspect_sinhala_font(fp)
+        if ok:
+            low = fp.stem.lower()
+            mood = "editorial" if any(k in low for k in ("abhaya", "serif", "classic", "malithi")) else "impact"
+            family = "BoldSi_" + "".join(ch if ch.isalnum() else "_" for ch in fp.stem)[:28]
+            registry.append({
+                "family": family,
+                "label": fp.stem,
+                "relPath": fp.relative_to(engine_dir / "public").as_posix(),
+                "encoding": "unicode",
+                "weight": wt,
+                "mood": mood,
+            })
         else:
-            skipped_legacy += 1
+            skipped += 1
 
     manifest_path.write_text(json.dumps({"count": len(registry), "fonts": registry}, indent=2), encoding="utf-8")
-    log.info(
-        "Font Registry synced: %d verified Unicode Sinhala custom fonts active (%d legacy ASCII-hacked fonts quarantined safely)",
-        len(registry),
-        skipped_legacy,
-    )
+    log.info("V6 Bold Font Registry: %d verified bold Unicode Sinhala custom fonts (%d legacy/thin quarantined)", len(registry), skipped)
     return registry

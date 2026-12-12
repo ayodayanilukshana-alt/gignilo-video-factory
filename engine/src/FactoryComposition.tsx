@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Easing, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { MixedMediaSceneView } from "./components/MixedMediaScenes";
-import { ensureCustomFontsLoaded, LATIN_UI_FONT, resolveFontFamily } from "./fonts/fontRegistry";
+import { DirectorsCutSceneView } from "./components/DirectorsCutScenes";
+import { ensureCustomFontsLoaded, resolveFontFamily, UNIVERSAL_UI_FONT } from "./fonts/fontRegistry";
 import type { AlignedWord, FactoryProps, TransitionType } from "./types";
 
 const SmoothTransition: React.FC<{ type?: TransitionType; children: React.ReactNode }> = ({
@@ -12,23 +12,23 @@ const SmoothTransition: React.FC<{ type?: TransitionType; children: React.ReactN
   const { fps } = useVideoConfig();
 
   if (type === "whip-left") {
-    const sp = spring({ frame, fps, config: { damping: 17, stiffness: 330, mass: 0.45 } });
+    const sp = spring({ frame, fps, config: { damping: 17, stiffness: 350, mass: 0.42 } });
     return <AbsoluteFill style={{ transform: `translateX(${interpolate(sp, [0, 1], [1080, 0])}px)` }}>{children}</AbsoluteFill>;
   }
   if (type === "whip-up") {
-    const sp = spring({ frame, fps, config: { damping: 17, stiffness: 320, mass: 0.45 } });
+    const sp = spring({ frame, fps, config: { damping: 17, stiffness: 340, mass: 0.42 } });
     return <AbsoluteFill style={{ transform: `translateY(${interpolate(sp, [0, 1], [1100, 0])}px)` }}>{children}</AbsoluteFill>;
   }
   if (type === "zoom-punch") {
-    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 300, mass: 0.45 } });
-    return <AbsoluteFill style={{ transform: `scale(${interpolate(sp, [0, 1], [1.14, 1])})` }}>{children}</AbsoluteFill>;
+    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 310, mass: 0.45 } });
+    return <AbsoluteFill style={{ transform: `scale(${interpolate(sp, [0, 1], [1.16, 1])})` }}>{children}</AbsoluteFill>;
   }
   if (type === "diagonal-wipe") {
     const p = interpolate(frame, [0, Math.round(fps * 0.22)], [0, 140], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
     return <AbsoluteFill style={{ clipPath: `polygon(0 0, ${p}% 0, ${Math.max(0, p - 35)}% 100%, 0 100%)` }}>{children}</AbsoluteFill>;
   }
   if (type === "flash-cut") {
-    const fl = interpolate(frame, [0, 2, 6], [0.7, 0.3, 0], { extrapolateRight: "clamp" });
+    const fl = interpolate(frame, [0, 2, 6], [0.72, 0.3, 0], { extrapolateRight: "clamp" });
     return (
       <AbsoluteFill>
         {children}
@@ -39,7 +39,16 @@ const SmoothTransition: React.FC<{ type?: TransitionType; children: React.ReactN
   return <AbsoluteFill>{children}</AbsoluteFill>;
 };
 
-const BeatSyncedCaptions: React.FC<{ words: AlignedWord[]; lang: string; accent: string }> = ({ words, lang, accent }) => {
+/**
+ * 100% READABLE HIGH-CONTRAST ADAPTIVE KINETIC CAPTIONS!
+ * Uses a sleek dark frosted cinema pill behind active 3-word phrases so yellow/white captions
+ * are NEVER invisible on light paper scenes and NEVER collide with the bottom footer!
+ */
+const HighContrastCaptions: React.FC<{ words: AlignedWord[]; lang: string; accent: string }> = ({
+  words,
+  lang,
+  accent,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const now = frame / fps;
@@ -49,7 +58,7 @@ const BeatSyncedCaptions: React.FC<{ words: AlignedWord[]; lang: string; accent:
   const chunkSize = lang === "si" ? 3 : 4;
   let cIdx = -1;
   for (let i = 0; i < words.length; i++) {
-    if (now >= words[i].start && now <= words[i].end + 0.14) {
+    if (now >= words[i].start && now <= words[i].end + 0.16) {
       cIdx = Math.floor(i / chunkSize);
       break;
     }
@@ -57,25 +66,38 @@ const BeatSyncedCaptions: React.FC<{ words: AlignedWord[]; lang: string; accent:
   if (cIdx < 0) return null;
   const chunk = words.slice(cIdx * chunkSize, (cIdx + 1) * chunkSize);
   const localF = Math.max(0, Math.round((now - (chunk[0]?.start ?? now)) * fps));
-  const pop = spring({ frame: localF, fps, config: { damping: 14, stiffness: 300, mass: 0.45 } });
+  const pop = spring({ frame: localF, fps, config: { damping: 14, stiffness: 320, mass: 0.45 } });
 
   return (
-    <div style={{ position: "absolute", bottom: 118, left: 48, right: 48, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 55, transform: `scale(${interpolate(pop, [0, 1], [0.9, 1])})` }}>
-      <div style={{ textAlign: "center", fontFamily: capFont, letterSpacing: lang === "si" ? 0 : "-0.01em", lineHeight: 1.34, maxWidth: 960 }}>
+    <div style={{ position: "absolute", bottom: 112, left: 40, right: 40, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 55, transform: `scale(${interpolate(pop, [0, 1], [0.88, 1])})` }}>
+      <div
+        style={{
+          background: "rgba(9, 13, 22, 0.90)",
+          border: `2px solid rgba(255,255,255,0.16)`,
+          boxShadow: "0 16px 42px rgba(0,0,0,0.55)",
+          borderRadius: 22,
+          padding: "14px 28px",
+          textAlign: "center",
+          fontFamily: capFont,
+          letterSpacing: lang === "si" ? 0 : "-0.01em",
+          lineHeight: 1.32,
+          maxWidth: 960,
+        }}
+      >
         {chunk.map((w, i) => {
-          const lit = now >= w.start && now <= w.end + 0.12;
+          const lit = now >= w.start && now <= w.end + 0.14;
           return (
             <span
               key={i}
               style={{
                 display: "inline-block",
-                marginRight: 12,
-                fontSize: lit ? (lang === "si" ? 42 : 46) : (lang === "si" ? 38 : 42),
+                margin: "0 7px",
+                padding: lit ? "2px 12px" : "2px 4px",
+                borderRadius: 10,
+                background: lit ? accent : "transparent",
+                color: lit ? "#090D16" : "#FFFFFF",
+                fontSize: lit ? (lang === "si" ? 44 : 48) : (lang === "si" ? 40 : 44),
                 fontWeight: 900,
-                color: lit ? accent : "#FFFFFF",
-                WebkitTextStroke: "8px #0B0F17",
-                paintOrder: "stroke fill",
-                textShadow: "0 6px 20px rgba(0,0,0,0.85)",
               }}
             >
               {w.disp}
@@ -103,27 +125,27 @@ export const FactoryComposition: React.FC<FactoryProps> = (props) => {
   });
 
   const progress = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 100], { extrapolateRight: "clamp" });
-  const showFooter = frame >= Math.max(0, durationInFrames - Math.round(fps * 10.0));
+  const showFooter = frame >= Math.max(0, durationInFrames - Math.round(fps * 11.0));
 
   return (
     <AbsoluteFill style={{ backgroundColor: props.dna?.palette?.bg?.[1] || "#0E1117" }}>
       {timeline.map(({ sc, start, dur, idx }) => (
         <Sequence key={sc.id || idx} from={start} durationInFrames={dur}>
           <SmoothTransition type={idx === 0 ? "hard-cut" : sc.transition || "whip-left"}>
-            <MixedMediaSceneView scene={sc} dna={props.dna} lang={props.lang} regionCode={props.regionCode} idx={idx} seed={props.seed || 7} />
+            <DirectorsCutSceneView scene={sc} dna={props.dna} lang={props.lang} regionCode={props.regionCode} idx={idx} seed={props.seed || 7} />
           </SmoothTransition>
         </Sequence>
       ))}
 
-      <BeatSyncedCaptions words={props.words} lang={props.lang} accent={accent} />
+      <HighContrastCaptions words={props.words} lang={props.lang} accent={accent} />
 
       <AbsoluteFill style={{ pointerEvents: "none", zIndex: 60 }}>
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: "rgba(0,0,0,0.18)" }}>
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: "rgba(0,0,0,0.2)" }}>
           <div style={{ height: "100%", width: `${progress}%`, background: accent }} />
         </div>
         {showFooter && props.footer && (
-          <div style={{ position: "absolute", bottom: 34, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
-            <div style={{ background: "rgba(11,15,23,0.92)", border: "1.5px solid rgba(255,255,255,0.18)", color: "#E2E8F0", padding: "9px 24px", borderRadius: 999, fontFamily: LATIN_UI_FONT, fontSize: 18, fontWeight: 700 }}>
+          <div style={{ position: "absolute", bottom: 30, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
+            <div style={{ background: "rgba(9,13,22,0.92)", border: "1.5px solid rgba(255,255,255,0.18)", color: "#E2E8F0", padding: "8px 24px", borderRadius: 999, fontFamily: UNIVERSAL_UI_FONT, fontSize: 19, fontWeight: 700 }}>
               {props.footer}
             </div>
           </div>

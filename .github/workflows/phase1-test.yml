@@ -23,15 +23,18 @@ on:
           - en
           - hi
       art_style:
-        description: "Cohesive Art Direction Palette"
+        description: "Visual Style World (auto = rotate 6 distinct reference styles!)"
         required: false
-        default: "paper_editorial"
+        default: "auto"
         type: choice
         options:
-          - paper_editorial
-          - minimal_dot_ui
-          - luxury_dark_gold
-          - royal_editorial
+          - auto
+          - ref01_dot_cursor
+          - ref02_dark_neon_3d
+          - ref03_vox_paper
+          - ref04_collage_cyan
+          - ref05_kinetic_teal
+          - ref07_royal_purple
       voice:
         description: "Narrator voice (auto = Orus SI / Puck HI / Charon EN)"
         required: false
@@ -99,7 +102,7 @@ jobs:
             SLOT="tt_lk"
             if [ "${{ inputs.lang }}" = "hi" ]; then SLOT="tt_in"; fi
             if [ "${{ inputs.lang }}" = "en" ]; then SLOT="yt_gl"; fi
-            python -m factory.cli produce --slot "$SLOT" --mode new_story --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}"
+            python -m factory.cli produce --slot "$SLOT" --mode new_story --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}" --style "${{ inputs.art_style }}"
           else
             python -m factory.cli smoke-render --lang "${{ inputs.lang }}" --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}" --style "${{ inputs.art_style }}"
           fi
@@ -107,7 +110,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v5-${{ inputs.mode }}-${{ inputs.lang }}-${{ github.run_id }}
+          name: v6-${{ inputs.mode }}-${{ inputs.lang }}-${{ github.run_id }}
           path: out/
           retention-days: 3
           if-no-files-found: ignore

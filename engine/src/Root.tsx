@@ -12,8 +12,8 @@ const DEFAULT_PROPS: FactoryProps = {
   footer: "Pay & eligibility vary • Never pay to apply",
   dna: defaultDna as StyleDNA,
   scenes: [
-    { id: "s1", type: "mm-2d-art-feature", mode: "dark", art_id: "subsea_cable", duration_s: 6, kicker: "GIGNILO V5", headline: "Mixed-Media Pro Engine" },
-    { id: "s2", type: "mm-search-cta", mode: "dark", duration_s: 6, headline: "Join Free", search_query: "@GigniloBot • Bio Link" },
+    { id: "s1", type: "dc-giant-type", mode: "dark", text_scale: "massive", bg_word: "GIGNILO", duration_s: 6, kicker: "V6 DIRECTOR CUT", headline: "Bold Kinetic Motion" },
+    { id: "s2", type: "dc-search-cta", mode: "dark", bg_word: "JOIN", duration_s: 6, headline: "Join Free", search_query: "@GigniloBot • Bio Link" },
   ],
   words: [],
 };

@@ -2,7 +2,7 @@ import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
 export const EditorialArt2D: React.FC<{
-  artId: "subsea_cable" | "satellite_vs_ocean" | "global_fiber_map" | "scam_shield_art";
+  artId: "subsea_cable" | "satellite_vs_ocean" | "global_fiber_map" | "scam_shield_art" | "money_flow_art";
   accent: string;
   danger: string;
   isDark: boolean;
@@ -131,6 +131,29 @@ export const EditorialArt2D: React.FC<{
               </g>
             );
           })}
+        </svg>
+      </div>
+    );
+  }
+
+
+  // 5. MONEY / REMOTE SYSTEM FLOW ART (For work, finance, logistics & tech stories!)
+  if (artId === "money_flow_art") {
+    return (
+      <div style={{ width: "100%", background: isDark ? "#0D1320" : "#FFFFFF", border: `2.5px solid ${stroke}`, borderRadius: 32, padding: 28, boxShadow: "0 26px 65px rgba(0,0,0,0.2)" }}>
+        <svg viewBox="0 0 860 440" style={{ width: "100%", height: 420 }}>
+          {[
+            { x: 140, lbl: "SKILL", col: "#38BDF8" },
+            { x: 430, lbl: "SYSTEM", col: accent },
+            { x: 720, lbl: "USD PAY", col: "#22C55E" },
+          ].map((n, i) => (
+            <g key={i} transform={`translate(${n.x}, 220)`}>
+              <circle r={92 * (i === 1 ? pulse * 0.96 : 1)} fill={n.col} fillOpacity="0.16" stroke={n.col} strokeWidth="6" />
+              <text x="0" y="10" textAnchor="middle" fill={fg} fontSize="28" fontWeight="900" fontFamily="Inter, sans-serif">{n.lbl}</text>
+            </g>
+          ))}
+          <path d="M 240 220 L 330 220" stroke={accent} strokeWidth="10" strokeLinecap="round" strokeDasharray="90" strokeDashoffset={90 * (1 - draw)} />
+          <path d="M 530 220 L 620 220" stroke="#22C55E" strokeWidth="10" strokeLinecap="round" strokeDasharray="90" strokeDashoffset={90 * (1 - draw)} />
         </svg>
       </div>
     );

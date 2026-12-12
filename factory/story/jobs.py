@@ -1,44 +1,40 @@
 """
-Phase 2 Region-Matched Live Job Selector + Hard Region Assertion (Blueprint Section 6.6).
-Works directly against the LIVE GIGNILO V1.5 Turso `mirror_jobs` table without altering the Brain!
-Guarantees: NEVER features US-only / UK-only / Canada-only jobs in Sri Lanka or India videos!
+V6 Hardened Region-Matched Live Job Selector (Blocks ANZ/US/UK/EU-only jobs & broken pay strings!).
 """
-import json
 import logging
 import re
 from factory.turso import TursoDB
 
 log = logging.getLogger("vf.story.jobs")
 
-# Strict hard-exclusion regexes that disqualify a job from LK / IN / WW videos
 FOREIGN_ONLY_RE = re.compile(
     r"\b(us only|u\.s\. only|usa only|united states only|remote\s*[-–—]?\s*us\b|"
-    r"must reside in (the )?(us|usa|united states|uk|canada|eu|australia)|"
-    r"us citizens? only|us work authorization required|authorized to work in the united states|"
-    r"uk only|canada only|australia only|germany only|europe only|emea only|latam only)\b",
+    r"must reside in (the )?(us|usa|united states|uk|canada|eu|europe|australia|new zealand)|"
+    r"us citizens? only|us work authorization|uk only|canada only|australia|new zealand|\banz\b|"
+    r"germany only|france only|europe only|emea only|latam only|americas only|north america only|"
+    r"singapore only|japan only|dubai only|on-?site only|hybrid in)\b",
     re.I,
 )
 
-PAY_RE = re.compile(r"(\$\s?\d[\d,]*(?:\s?[-–]\s?\$?\d[\d,]*)?(?:\s?(?:k|K|/hr|/mo|/month|/yr|/year))?|\d[\d,]*\s?(?:USD|LKR|INR))")
+PAY_RE = re.compile(
+    r"(\$\s?\d[\d,]*(?:\.\d+)?(?:k|K)?(?:\s?[-–]\s?\$?\d[\d,]*(?:\.\d+)?(?:k|K)?)?\s?(?:/hour|/hr|/month|/mo|/year|/yr)|"
+    r"\$\s?\d[\d,]*(?:\.\d+)?(?:k|K)(?:\s?[-–]\s?\$?\d[\d,]*(?:\.\d+)?(?:k|K))?|"
+    r"\$\s?[1-9]\d{0,2}(?:,\d{3})+(?:\s?[-–]\s?\$?\d{1,3}(?:,\d{3})+)?|"
+    r"\d[\d,]+\s?(?:USD|LKR|INR)(?:/month|/mo|/year|/yr|/hour|/hr)?)",
+    re.I,
+)
 
 
 def is_job_region_safe(job: dict, region: str) -> bool:
-    """Hard deterministic region safety gate (cannot be bypassed by LLM!)."""
     blob = " ".join(str(job.get(k) or "") for k in ("title", "company", "summary", "channels")).strip()
     if FOREIGN_ONLY_RE.search(blob):
         return False
 
-    # If elig_* columns exist on mirror_jobs, enforce them strictly
     if region == "lk" and "elig_lk" in job:
-        if str(job.get("elig_lk") or "").lower() == "yes" or str(job.get("elig_ww") or "") in ("1", "true", "yes"):
-            return True
-        return False
+        return str(job.get("elig_lk") or "").lower() == "yes" or str(job.get("elig_ww") or "") in ("1", "true", "yes")
     if region == "in" and "elig_in" in job:
-        if str(job.get("elig_in") or "").lower() == "yes" or str(job.get("elig_ww") or "") in ("1", "true", "yes"):
-            return True
-        return False
+        return str(job.get("elig_in") or "").lower() == "yes" or str(job.get("elig_ww") or "") in ("1", "true", "yes")
 
-    # Live V1.5 mirror_jobs uses `channels` (e.g., '["lk","remote"]' or 'lk,remote,gigs')
     ch = str(job.get("channels") or "").lower()
     if region == "lk":
         return any(tok in ch for tok in ("lk", "sri", "remote", "bount", "gig", "task"))
@@ -49,17 +45,20 @@ def is_job_region_safe(job: dict, region: str) -> bool:
 
 def extract_pay_display(job: dict) -> str:
     raw = str(job.get("pay") or job.get("pay_raw") or "").strip()
-    if raw:
+    if raw and not re.fullmatch(r"\$?\d{1,3}", raw):
         return raw
     m = PAY_RE.search(f"{job.get('title', '')} {job.get('summary', '')}")
-    return m.group(1).strip() if m else "Listed on Official Portal"
+    if m:
+        val = m.group(1).strip()
+        if re.fullmatch(r"\$\s?[1-9]\d{2}", val) and any(w in str(job.get("title", "")).lower() for w in ("manager", "director", "senior", "lead", "head", "vp")):
+            return "USD Remote • See Portal"
+        return val
+    return "USD Remote • $0 To Apply"
 
 
 def select_and_reserve_jobs(db: TursoDB, region: str, day_lane: int, account: str, video_id: int | None = None, limit: int = 2) -> list[dict]:
-    """Queries live Turso `mirror_jobs`, applies strict region & anti-repeat filters, and atomically reserves up to 2 jobs."""
     if not db.enabled:
         return []
-
     rows = db.execute(
         """
         SELECT j.id, j.source_key, j.title, j.company, j.lane, j.cat_code, j.channels, j.url, j.summary, j.value_score, j.fetched_at
@@ -73,35 +72,28 @@ def select_and_reserve_jobs(db: TursoDB, region: str, day_lane: int, account: st
           CASE WHEN COALESCE(j.lane, 2) = ? THEN 1 ELSE 0 END DESC,
           COALESCE(j.value_score, 0) DESC,
           j.id DESC
-        LIMIT 30
+        LIMIT 40
         """,
         [day_lane],
     )
 
     picked: list[dict] = []
-    seen_companies: set[str] = set()
-
+    seen_co: set[str] = set()
     for r in rows:
         if not is_job_region_safe(r, region):
             continue
         co = str(r.get("company") or "Direct Employer").strip()
-        co_key = co.lower()
-        if co_key in seen_companies and len(rows) > 4:
+        if co.lower() in seen_co and len(rows) > 4:
             continue
         job_id = int(r["id"])
-        # Atomic reservation in job_feature_log (prevents 2 parallel runs featuring the same job)
         try:
-            db.execute(
-                "INSERT OR IGNORE INTO job_feature_log (job_id, video_id, account) VALUES (?, ?, ?)",
-                [job_id, video_id, account],
-            )
+            db.execute("INSERT OR IGNORE INTO job_feature_log (job_id, video_id, account) VALUES (?, ?, ?)", [job_id, video_id, account])
             chk = db.execute("SELECT account FROM job_feature_log WHERE job_id = ?", [job_id])
             if chk and chk[0]["account"] != account:
                 continue
         except Exception:
             pass
-
-        seen_companies.add(co_key)
+        seen_co.add(co.lower())
         picked.append({
             "id": job_id,
             "title": str(r.get("title") or "").strip(),
@@ -114,5 +106,5 @@ def select_and_reserve_jobs(db: TursoDB, region: str, day_lane: int, account: st
         if len(picked) >= limit:
             break
 
-    log.info("Selected %d region-safe (%s) jobs from mirror_jobs", len(picked), region.upper())
+    log.info("Selected %d strict region-safe (%s) jobs", len(picked), region.upper())
     return picked

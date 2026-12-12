@@ -5,6 +5,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import random
 import subprocess
 import sys
 import httpx
@@ -18,7 +19,7 @@ from factory.fonts import sync_custom_sinhala_fonts
 from factory.llm import RelayRouter
 from factory.media import populate_scene_media
 from factory.package.social import generate_daily_text_packs, generate_video_social_pack
-from factory.qc.ffcheck import check_font_coverage, check_rendered_mp4
+from factory.qc.ffcheck import check_rendered_mp4
 from factory.qc.vision import run_vision_qc
 from factory.script.writer import write_and_verify_script
 from factory.storage import send_telegram_alert, upload_to_media_release
@@ -37,26 +38,36 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "out"
 ENGINE = ROOT / "engine"
 
-COHESIVE_ART_STYLES = {
-    "paper_editorial": {
-        "schema": "gignilo.style-dna/2", "id": "paper_editorial", "name": "Warm-Paper-Editorial",
-        "palette": {"bg": ["#F3EFE6", "#111317"], "fg": ["#111317", "#F8FAFC"], "accent": ["#FDE047", "#2563EB"], "roles": {"highlight": "#FDE047", "danger": "#DC2626"}},
-        "surface": {"type": "paper-grid", "grid": {"kind": "ruled", "step_px": 48, "opacity": 0.08}},
+STYLE_WORLDS = {
+    "ref01_dot_cursor": {
+        "schema": "gignilo.style-dna/2", "id": "ref01_dot_cursor", "name": "Ref01-DotCursor-Minimal", "archetype": "cursor_grid",
+        "palette": {"bg": ["#F4F4F2", "#111216"], "fg": ["#111317", "#F8FAFC"], "accent": ["#D4FF00", "#10B981"], "roles": {"highlight": "#D4FF00", "danger": "#E11D48"}},
+        "surface": {"type": "dot-grid", "grid": {"kind": "dot", "step_px": 40, "opacity": 0.16}},
     },
-    "minimal_dot_ui": {
-        "schema": "gignilo.style-dna/2", "id": "minimal_dot_ui", "name": "Minimal-Dot-UI",
-        "palette": {"bg": ["#F5F5F3", "#0E1117"], "fg": ["#111317", "#F8FAFC"], "accent": ["#D4FF00", "#2563EB"], "roles": {"highlight": "#D4FF00", "danger": "#E11D48"}},
-        "surface": {"type": "dot-grid", "grid": {"kind": "dot", "step_px": 42, "opacity": 0.16}},
+    "ref02_dark_neon_3d": {
+        "schema": "gignilo.style-dna/2", "id": "ref02_dark_neon_3d", "name": "Ref02-DarkNeon-3D", "archetype": "3d_ui_kinetic",
+        "palette": {"bg": ["#F8FAFC", "#070A10"], "fg": ["#0F172A", "#FFFFFF"], "accent": ["#22C55E", "#3B82F6"], "roles": {"highlight": "#D4FF00", "danger": "#EF4444"}},
+        "surface": {"type": "clean-matte", "grid": {"kind": "ruled", "step_px": 56, "opacity": 0.05}},
     },
-    "luxury_dark_gold": {
-        "schema": "gignilo.style-dna/2", "id": "luxury_dark_gold", "name": "Luxury-Dark-Gold",
-        "palette": {"bg": ["#F6F3EC", "#121213"], "fg": ["#171514", "#F6F3EC"], "accent": ["#D4AF37", "#14B8A6"], "roles": {"highlight": "#D4AF37", "danger": "#DC2626"}},
-        "surface": {"type": "studio-tile", "grid": {"kind": "ruled", "step_px": 60, "opacity": 0.08}},
+    "ref03_vox_paper": {
+        "schema": "gignilo.style-dna/2", "id": "ref03_vox_paper", "name": "Ref03-Vox-WarmPaper", "archetype": "documentary_gallery",
+        "palette": {"bg": ["#F2ECE1", "#141210"], "fg": ["#181412", "#FAF6EE"], "accent": ["#FACC15", "#2563EB"], "roles": {"highlight": "#FDE047", "danger": "#DC2626"}},
+        "surface": {"type": "paper-mat", "grid": {"kind": "ruled", "step_px": 50, "opacity": 0.09}},
     },
-    "royal_editorial": {
-        "schema": "gignilo.style-dna/2", "id": "royal_editorial", "name": "Royal-Purple-Editorial",
-        "palette": {"bg": ["#FFFFFF", "#2E1065"], "fg": ["#141118", "#FFFFFF"], "accent": ["#D4FF00", "#7E22CE"], "roles": {"highlight": "#D4FF00", "danger": "#E11D48"}},
-        "surface": {"type": "blueprint", "grid": {"kind": "ruled", "step_px": 54, "opacity": 0.10}},
+    "ref04_collage_cyan": {
+        "schema": "gignilo.style-dna/2", "id": "ref04_collage_cyan", "name": "Ref04-Collage-Cyan", "archetype": "collage_cutout",
+        "palette": {"bg": ["#EEF2F1", "#0C141A"], "fg": ["#0F172A", "#F8FAFC"], "accent": ["#06B6D4", "#D4FF00"], "roles": {"highlight": "#D4FF00", "danger": "#E11D48"}},
+        "surface": {"type": "cutting-grid", "grid": {"kind": "ruled", "step_px": 46, "opacity": 0.11}},
+    },
+    "ref05_kinetic_teal": {
+        "schema": "gignilo.style-dna/2", "id": "ref05_kinetic_teal", "name": "Ref05-Kinetic-Teal", "archetype": "kinetic_flip",
+        "palette": {"bg": ["#FFFFFF", "#05070A"], "fg": ["#0A0D12", "#FFFFFF"], "accent": ["#14B8A6", "#FACC15"], "roles": {"highlight": "#14B8A6", "danger": "#F43F5E"}},
+        "surface": {"type": "pure-contrast", "grid": {"kind": "dot", "step_px": 52, "opacity": 0.08}},
+    },
+    "ref07_royal_purple": {
+        "schema": "gignilo.style-dna/2", "id": "ref07_royal_purple", "name": "Ref07-RoyalPurple-Mosaic", "archetype": "bold_color_mosaic",
+        "palette": {"bg": ["#FFFFFF", "#3B0764"], "fg": ["#141118", "#FFFFFF"], "accent": ["#D4FF00", "#A855F7"], "roles": {"highlight": "#D4FF00", "danger": "#E11D48"}},
+        "surface": {"type": "blueprint", "grid": {"kind": "ruled", "step_px": 54, "opacity": 0.12}},
     },
 }
 
@@ -66,14 +77,24 @@ def local_today_ist() -> str:
     return datetime.datetime.now(ist).strftime("%Y-%m-%d")
 
 
+def _resolve_style_world(db: TursoDB, requested: str, target_date: str, video_id: int | None = None) -> tuple[int | None, dict]:
+    if requested and requested != "auto" and requested in STYLE_WORLDS:
+        return None, STYLE_WORLDS[requested]
+    if db.enabled:
+        sid, dna = pick_style_dna(db, target_date, ENGINE / "src" / "default_dna.json", video_id=video_id)
+        if dna and dna.get("palette"):
+            return sid, dna
+    return None, random.choice(list(STYLE_WORLDS.values()))
+
+
 def cmd_init_db(db: TursoDB) -> None:
     if not db.enabled:
         raise RuntimeError("TURSO_URL and TURSO_TOKEN must be set!")
     n1 = db.apply_sql_file(ROOT / "cloud" / "003_video_factory.sql")
     n2 = db.apply_sql_file(ROOT / "cloud" / "004_style_dnas_7refs.sql")
-    n_facts = harvest_facts(db, limit_wiki=20)
+    n_facts = harvest_facts(db, limit_wiki=25)
     styles = db.execute("SELECT COUNT(*) AS c FROM reference_styles WHERE status='ready' AND enabled=1")[0]["c"]
-    print(f"✅ INIT COMPLETE: SQL(003={n1}, 004={n2}) | Facts={n_facts} | Ready Styles={styles}")
+    print(f"✅ V6 INIT COMPLETE: SQL(003={n1}, 004={n2}) | Facts={n_facts} | Ready Styles={styles}")
 
 
 def _render_video_bundle(
@@ -91,26 +112,21 @@ def _render_video_bundle(
     voice: str = "auto",
     seed: int = 7,
 ) -> dict:
-    """V5 Mixed-Media Pipeline: Unicode Font Verify -> Curated Framed Media -> Beat-Locked TTS -> Zero-Drift Align -> Render -> Mix -> QC."""
     work.mkdir(parents=True, exist_ok=True)
     sync_custom_sinhala_fonts(ENGINE)
-
-    # 1. Fetch curated framed documentary photos & short HD videos (NEVER random wallpaper!)
     scenes_ready = populate_scene_media(scenes, ENGINE / "public" / "cache")
 
-    # 2. Beat-Locked Expressive Voiceover (each micro-beat measured with FFprobe -> <0.2s sync!)
     voice_wav = work / "voice.wav"
     tts_res = synthesize_acts_voice(acts, lang, voice_wav, db=db, voice_override=voice)
     log.info("TTS OK: engine=%s voice=%s beats=%s total=%.2fs", tts_res["engine"], tts_res["voice"], tts_res["act_durations"], tts_res["total_duration_s"])
 
-    # 3. Zero-Drift Beat Alignment
     aligned_words, timed_scenes, total_dur = align_acts_zero_drift(acts, tts_res["act_durations"], scenes_ready)
 
     cut_events: list[tuple[float, str]] = [(0.04, "boom")]
     cur = 0.0
     for idx, sc in enumerate(timed_scenes):
         if idx > 0:
-            sfx = sc.get("sfx") or ("click" if sc["type"] in ("mm-domain-forensic", "mm-search-cta") else "pop" if idx % 2 == 0 else "whoosh")
+            sfx = sc.get("sfx") or ("click" if sc["type"] in ("dc-domain-scan", "dc-search-cta", "dc-red-circle") else "pop" if idx % 2 == 0 else "whoosh")
             if sfx != "none":
                 cut_events.append((round(cur, 2), sfx))
         cur += float(sc["duration_s"])
@@ -129,7 +145,6 @@ def _render_video_bundle(
     props_path = work / "props.json"
     props_path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 4. Remotion V5 Mixed-Media Render
     silent_mp4 = work / "silent.mp4"
     npx = "npx.cmd" if sys.platform == "win32" else "npx"
     subprocess.run(
@@ -139,11 +154,9 @@ def _render_video_bundle(
         shell=(sys.platform == "win32"),
     )
 
-    # 5. 118 BPM Documentary Beat + Cut SFX + -14 LUFS Mux
     final_mp4 = work / out_name
     mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
 
-    # 6. FFprobe + Vision QC
     ff_qc = check_rendered_mp4(final_mp4, min_dur=15.0, max_dur=95.0)
     if not ff_qc["ok"]:
         raise RuntimeError(f"FFprobe QC failed: {ff_qc['defects']}")
@@ -162,7 +175,7 @@ def _render_video_bundle(
     }
 
 
-def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "new_story", fps: int = 30, voice: str = "auto") -> None:
+def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "new_story", fps: int = 30, voice: str = "auto", style: str = "auto") -> None:
     router = RelayRouter(db)
     slot_rows = db.execute("SELECT * FROM vf_slots WHERE slot_key = ?", [slot_key]) if db.enabled else []
     slot = slot_rows[0] if slot_rows else {"slot_key": slot_key, "account": slot_key, "kind": "video", "region": "lk" if "lk" in slot_key else ("in" if "in" in slot_key else "ww"), "lang": "si" if "lk" in slot_key else ("hi" if "in" in slot_key else "en"), "link_code": f"{slot_key}_01"}
@@ -191,8 +204,7 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
         return
 
     if db.enabled and mode == "scheduled":
-        existing = db.execute("SELECT id FROM vf_videos WHERE slot_key = ? AND target_date = ? AND status IN ('ready','uploaded')", [slot_key, target_date])
-        if existing:
+        if db.execute("SELECT id FROM vf_videos WHERE slot_key = ? AND target_date = ? AND status IN ('ready','uploaded')", [slot_key, target_date]):
             return
 
     if db.enabled and mode in ("new_story", "new_style", "rerender"):
@@ -215,11 +227,11 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
 
     facts = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') ORDER BY used ASC, RANDOM() LIMIT 6", [genre, region]) if db.enabled else []
     if not facts and db.enabled:
-        harvest_facts(db, limit_wiki=20)
+        harvest_facts(db, limit_wiki=25)
         facts = db.execute("SELECT * FROM vf_source_facts ORDER BY used ASC, RANDOM() LIMIT 6")
 
     jobs = select_and_reserve_jobs(db, region, day_lane, account, video_id=vid_id, limit=2)
-    style_id, dna = pick_style_dna(db, target_date, ENGINE / "src" / "default_dna.json", video_id=vid_id)
+    style_id, dna = _resolve_style_world(db, style, target_date, video_id=vid_id)
 
     chosen_script, chosen_fact = None, None
     for cand in facts[:3]:
@@ -278,20 +290,19 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
     print(f"✅ PRODUCED {slot_key} ({target_date}): {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | QC={res['qc_score']}")
 
 
-def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30, voice: str = "auto", style: str = "paper_editorial") -> None:
-    """V5 Mixed-Media Cohesive Art Direction Test Render (Framed Real Photos/Videos + 2D Vector Art + 100% Clean Unicode Fonts!)."""
+def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30, voice: str = "auto", style: str = "auto") -> None:
     router = RelayRouter(db)
-    dna = COHESIVE_ART_STYLES.get(style, COHESIVE_ART_STYLES["paper_editorial"])
+    _, dna = _resolve_style_world(db, style if style != "auto" else "ref01_dot_cursor", local_today_ist())
     sample = json.loads((ROOT / "factory" / "samples" / f"phase1_{lang}.json").read_text(encoding="utf-8"))
     region = {"si": "lk", "hi": "in", "en": "ww"}.get(lang, "ww")
-    work = OUT / f"smoke_v5_{lang}"
-    out_name = f"gignilo_v5_mixed_{lang}.mp4"
+    work = OUT / f"smoke_v6_{lang}"
+    out_name = f"gignilo_v6_dc_{lang}.mp4"
     res = _render_video_bundle(db, router, lang=lang, region=region, acts=sample["acts"], scenes=sample["scenes"], dna=dna, work=work, out_name=out_name, fps=fps, voice=voice)
     tag = f"v-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}"
     up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)
     if res["sheet_path"].exists():
-        upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"qc_v5_{lang}.jpg")
-    print(f"✅ V5 MIXED-MEDIA COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Release={up.get('uploaded')}")
+        upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"qc_v6_{lang}.jpg")
+    print(f"✅ V6 DIRECTOR CUT COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Release={up.get('uploaded')}")
 
 
 def cmd_extract_style(db: TursoDB, url: str, name: str) -> None:
@@ -317,7 +328,7 @@ def cmd_deadline_check(db: TursoDB, target_date: str) -> None:
 
 def main() -> None:
     load_dotenv()
-    p = argparse.ArgumentParser(description="GIGNILO Auto-Video Factory V5 Mixed-Media CLI")
+    p = argparse.ArgumentParser(description="GIGNILO Auto-Video Factory V6 Director's Cut CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init-db")
     sub.add_parser("harvest")
@@ -325,13 +336,14 @@ def main() -> None:
     p_smoke.add_argument("--lang", choices=["si", "en", "hi"], default="si")
     p_smoke.add_argument("--fps", type=int, default=30)
     p_smoke.add_argument("--voice", default="auto")
-    p_smoke.add_argument("--style", default="paper_editorial")
+    p_smoke.add_argument("--style", default="auto")
     p_prod = sub.add_parser("produce")
     p_prod.add_argument("--slot", required=True)
     p_prod.add_argument("--date", default="")
     p_prod.add_argument("--mode", default="scheduled")
     p_prod.add_argument("--fps", type=int, default=30)
     p_prod.add_argument("--voice", default="auto")
+    p_prod.add_argument("--style", default="auto")
     p_ext = sub.add_parser("extract-style")
     p_ext.add_argument("--url", required=True)
     p_ext.add_argument("--name", required=True)
@@ -344,7 +356,7 @@ def main() -> None:
     if args.cmd == "init-db": cmd_init_db(db)
     elif args.cmd == "harvest": harvest_facts(db, limit_wiki=35)
     elif args.cmd == "smoke-render": cmd_smoke_render(db, lang=args.lang, fps=args.fps, voice=args.voice, style=args.style)
-    elif args.cmd == "produce": cmd_produce_slot(db, slot_key=args.slot, target_date=tdate, mode=args.mode, fps=args.fps, voice=args.voice)
+    elif args.cmd == "produce": cmd_produce_slot(db, slot_key=args.slot, target_date=tdate, mode=args.mode, fps=args.fps, voice=args.voice, style=args.style)
     elif args.cmd == "extract-style": cmd_extract_style(db, url=args.url, name=args.name)
     elif args.cmd == "deadline-check": cmd_deadline_check(db, target_date=tdate)
 
