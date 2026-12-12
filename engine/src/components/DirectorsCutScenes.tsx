@@ -153,7 +153,7 @@ export const DirectorsCutSceneView: React.FC<{
   seed: number;
 }> = ({ scene, dna, lang, idx, seed }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const isSi = lang === "si";
   const isDark = scene.mode === "dark";
   const fg = isDark ? dna.palette.fg[1] : dna.palette.fg[0];
@@ -164,7 +164,11 @@ export const DirectorsCutSceneView: React.FC<{
   const accInk = inkOnColor(accent);
   const hlInk = inkOnColor(hlBg);
   const fontFam = resolveFontFamily(lang, scene.font_mood || "impact", seed + idx);
-  const sp = spring({ frame, fps, config: { damping: 13, stiffness: 240, mass: 0.5 } });
+  const sp = spring({ frame, fps, config: { damping: 11, stiffness: 330, mass: 0.42 } });
+  const liveZoom = idx % 2 === 0
+    ? interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.075], { extrapolateRight: "clamp" })
+    : interpolate(frame, [0, Math.max(1, durationInFrames)], [1.075, 1.0], { extrapolateRight: "clamp" });
+  const liveFloatY = Math.sin(frame * 0.14 + idx) * 6;
 
   const hSize = computeHeadlineSize(scene.headline, lang, scene.text_scale || "large", false);
   const hCompact = computeHeadlineSize(scene.headline, lang, scene.text_scale || "large", true);
@@ -173,7 +177,32 @@ export const DirectorsCutSceneView: React.FC<{
     <AbsoluteFill style={{ fontFamily: fontFam, letterSpacing: isSi ? 0 : "-0.02em", overflow: "hidden" }}>
       <LayeredBackdrop dna={dna} isDark={isDark} bgWord={scene.bg_word} />
 
-      <AbsoluteFill style={{ padding: "118px 52px 260px", justifyContent: "center" }}>
+      <AbsoluteFill style={{ padding: "118px 52px 260px", justifyContent: "center", transform: `scale(${liveZoom}) translateY(${liveFloatY}px)` }}>
+        {/* 000. DC-HOOK-BURST: Explosive 0.0s–1.8s Scroll-Stop Viral Hook Opener! */}
+        {scene.type === "dc-hook-burst" && (
+          <div style={{ width: "100%", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 28, position: "relative" }}>
+            {/* Rotating Starburst Focus Rings (Instant Frame 0 Visual Magnet!) */}
+            <svg viewBox="0 0 900 900" style={{ position: "absolute", width: 960, height: 960, top: "50%", left: "50%", marginLeft: -480, marginTop: -480, opacity: 0.28, transform: `rotate(${frame * 1.4}deg)`, pointerEvents: "none" }}>
+              <circle cx="450" cy="450" r="260" fill="none" stroke={accent} strokeWidth="6" strokeDasharray="44 26" />
+              <circle cx="450" cy="450" r="360" fill="none" stroke={danger} strokeWidth="4" strokeDasharray="80 40" />
+              <circle cx="450" cy="450" r="430" fill="none" stroke={fg} strokeWidth="2.5" strokeDasharray="16 24" />
+            </svg>
+            {scene.kicker && (
+              <div style={{ display: "inline-block", background: danger, color: "#FFFFFF", fontFamily: UNIVERSAL_UI_FONT, fontSize: 32, fontWeight: 900, padding: "12px 32px", borderRadius: 999, boxShadow: `0 12px 36px ${danger}66`, transform: `scale(${interpolate(sp, [0, 1], [1.45, 1])}) rotate(-2deg)` }}>
+                ● {scene.kicker}
+              </div>
+            )}
+            <div style={{ position: "relative", zIndex: 5 }}>
+              <KineticHeadline text={scene.headline} highlight={scene.highlight} fontSize={Math.min(138, Math.round(hSize * 1.06))} color={fg} hlBg={hlBg} hlFg={hlInk} isSi={isSi} align="center" />
+            </div>
+            {scene.subtext && (
+              <div style={{ background: isDark ? "rgba(255,255,255,0.12)" : "#111317", color: isDark ? accent : "#FFFFFF", padding: "14px 32px", borderRadius: 16, fontSize: 36, fontWeight: 900, transform: `translateY(${interpolate(sp, [0, 1], [44, 0])}px)` }}>
+                {scene.subtext}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* 00A. DC-FULL-BROLL-CUT: Full-Bleed Moving Cinema HD B-Roll + Editorial Lower-Third Kinetic Punch! */}
         {scene.type === "dc-full-broll-cut" && (
           <AbsoluteFill>

@@ -149,9 +149,9 @@ def _render_video_bundle(
 
     voice_wav = work / "voice.wav"
     tts_res = synthesize_acts_voice(acts, lang, voice_wav, db=db, voice_override=voice)
-    log.info("TTS OK: engine=%s voice=%s beats=%s total=%.2fs", tts_res["engine"], tts_res["voice"], tts_res["act_durations"], tts_res["total_duration_s"])
+    log.info("SINGLE-VOICE TTS OK: engine=%s voice=%s total=%.2fs", tts_res["engine"], tts_res["voice"], tts_res["total_duration_s"])
 
-    aligned_words, timed_scenes, total_dur = align_acts_zero_drift(acts, tts_res["act_durations"], scenes_ready, act_wavs=tts_res.get("act_wavs"))
+    aligned_words, timed_scenes, total_dur = align_acts_zero_drift(acts, tts_res.get("act_durations") or [], scenes_ready, act_wavs=tts_res.get("act_wavs"), single_wav=tts_res.get("single_wav"), total_audio_dur=tts_res.get("total_duration_s"))
 
     cut_events: list[tuple[float, str]] = [(0.04, "boom")]
     cur = 0.0

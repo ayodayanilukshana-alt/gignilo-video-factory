@@ -25,14 +25,14 @@ READ THIS CAREFULLY — WHY VIEWERS WATCH UNTIL THE LAST SECOND:
 3. DO NOT SKIP THE BEST DETAILS in <SOURCE_EXTRACT>: include exact real names, exact dollar amounts, exact funny/shocking twists, and the real payoff!
 
 EXACT 8-BEAT CINEMATIC STORY STRUCTURE (56–64 seconds total, ~16–20 words per beat):
-- Beat 0 ("hook"): Stop-the-scroll opening hook — the single wildest true contrast or moment from <SOURCE_EXTRACT>. (NEVER start with "ඔබ දන්නවද", "Did you know", "Here are", "In today's video").
+- Beat 0 ("hook", CRITICAL 0.0s–2.5s VIRAL SCROLL-STOPPER!): Open with a razor-sharp Curiosity Gap + Shocking Real Contrast (exact dollar figure, impossible mistake, or unbelievable secret from <SOURCE_EXTRACT>) that makes TikTok/Shorts/Reels viewers STOP scrolling in 1.5 seconds! NEVER start with "ඔබ දන්නවද", "Did you know", "Here are", or "In today's video".
 - Beat 1 ("hook"): Clear human setup — introduce the real person/place/year simply so the viewer pictures the exact scene immediately. (Do NOT repeat the same year word-for-word from Beat 0!).
-- Beat 2 ("story"): The conflict / struggle / exact how-it-happened step 1 — concrete, vivid, easy to understand.
+- Beat 2 ("story"): The conflict / exact how-it-happened step 1 — vivid, concrete, AND end with a subtle 3-word curiosity open-loop so viewers MUST keep watching (e.g., "ඒත් කවුරුත් නොහිතපු දෙයක් වුණා" / "But one tiny detail changed everything").
 - Beat 3 ("story"): The dramatic turning point or twist — the exact unexpected event, mistake, or decision from <SOURCE_EXTRACT>.
 - Beat 4 ("story"): The jaw-dropping climax / payoff — how it actually ended (the massive reward, the rescue, the billion-dollar consequence, or the hidden catch!).
 - Beat 5 ("story"): The 1-sentence human takeaway — what that true story proves about opportunity, smart systems, or spotting traps in today's world. (STILL NO forced ad!).
 - Beat 6 ("cta"): SEAMLESS EARNED BRIDGE + REAL LIVE PROOF! Connect Beat 5's exact takeaway directly to GIGNILO — clearly explain in 1 plain phrase what GIGNILO does (free scam-screened remote jobs, freelance gigs & bounties) and cite 1–2 REAL named companies & roles from <REAL_JOBS> (e.g., "දැනටමත් OKX එකේ Compliance Analyst වගේ remote roles open වෙලා තියෙනවා"). NEVER say "Direct Employer" as a company name! Never invent pay or promise guaranteed income.
-- Beat 7 ("cta"): CRYSTAL-CLEAR ECOSYSTEM CLOSE! Tell viewers clearly to tap the bio link to join our free Telegram Channels and WhatsApp Channel for daily openings, and start @GigniloBot for personal skill alerts & free Scam Check. Calmly close: never pay to apply.
+- Beat 7 ("cta", ALGORITHM REACH + BIO-LINK CLICK MAGNET!): Tell viewers clearly to tap the bio link right now for today's free screened job list inside our Telegram Channels, WhatsApp Channel, and @GigniloBot (with free Scam Check), AND add a crisp natural engagement hook ("මේ video එක save කරලා ඔයාගේ skill එක comment කරන්න" / "Save this and comment your skill below") to supercharge TikTok/Reels/Shorts reach & link clicks! Close calmly: never pay to apply.
 
 CRITICAL SINHALA CONVERSATIONAL RULES (FOR lang == "si"):
 - Write `display` in warm, modern, super-clear spoken Colombo Sinhala + familiar English terms (remote, freelance, design, scam, Telegram, WhatsApp, @GigniloBot, company).

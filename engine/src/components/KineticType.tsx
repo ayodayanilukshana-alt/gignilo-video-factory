@@ -2,10 +2,9 @@ import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
 /**
- * After-Effects-Grade Word-by-Word Kinetic Headline:
- * - Words pop in sequentially every 3 frames with elastic overshoot (`0.72 -> 1.08 -> 1.0`)
- * - The highlight keyword scales BIGGER (`1.14x`) with a live-sweeping marker background (`0% -> 100%`)!
- * - Subtle rhythmic breathing motion keeps text alive instead of freezing!
+ * V12 High-Velocity After-Effects Word-by-Word Kinetic Headline:
+ * - Words whip/pop in every 2 frames with elastic overshoot + alternating directional fly-in!
+ * - Highlight keyword pops 1.16x larger with a 6-frame live-sweeping marker bar & subtle living pulse!
  */
 export const KineticHeadline: React.FC<{
   text?: string;
@@ -30,16 +29,20 @@ export const KineticHeadline: React.FC<{
         justifyContent: align === "center" ? "center" : "flex-start",
         alignItems: "baseline",
         columnGap: isSi ? 16 : 18,
-        rowGap: isSi ? 14 : 10,
+        rowGap: isSi ? 12 : 10,
         lineHeight: isSi ? 1.24 : 1.04,
       }}
     >
       {words.map((w, i) => {
-        const delay = Math.min(20, i * 3);
-        const sp = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 11, stiffness: 290, mass: 0.45 } });
+        const delay = Math.min(12, i * 2);
+        const fLocal = Math.max(0, frame - delay);
+        const sp = spring({ frame: fLocal, fps, config: { damping: 10, stiffness: 390, mass: 0.4 } });
         const isHl = Boolean(hlLower && (w.toLowerCase().includes(hlLower) || hlLower.includes(w.toLowerCase())));
-        const sweep = interpolate(frame - delay - 2, [0, 10], [0, 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-        const breathe = isHl ? 1 + Math.sin(frame * 0.14) * 0.03 : 1;
+        const sweep = interpolate(fLocal - 1, [0, 7], [0, 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+        const breathe = isHl ? 1 + Math.sin(frame * 0.19) * 0.035 : 1;
+        const fromX = i % 3 === 0 ? -42 : i % 3 === 1 ? 42 : 0;
+        const fromY = i % 3 === 2 ? 44 : 20;
+        const tilt = interpolate(sp, [0, 1], [i % 2 === 0 ? -4 : 4, 0]);
 
         return (
           <span
@@ -47,13 +50,13 @@ export const KineticHeadline: React.FC<{
             style={{
               display: "inline-block",
               position: "relative",
-              fontSize: isHl ? Math.round(fontSize * 1.14) : fontSize,
+              fontSize: isHl ? Math.round(fontSize * 1.16) : fontSize,
               fontWeight: 900,
               color: isHl ? hlFg : color,
-              padding: isHl ? "3px 16px" : "0 2px",
+              padding: isHl ? "3px 18px" : "0 2px",
               borderRadius: 12,
-              transform: `translateY(${interpolate(sp, [0, 1], [38, 0])}px) scale(${interpolate(sp, [0, 1], [0.74, 1]) * breathe})`,
-              opacity: interpolate(sp, [0, 0.35], [0, 1], { extrapolateRight: "clamp" }),
+              transform: `translate(${interpolate(sp, [0, 1], [fromX, 0])}px, ${interpolate(sp, [0, 1], [fromY, 0])}px) rotate(${tilt}deg) scale(${interpolate(sp, [0, 1], [0.68, 1]) * breathe})`,
+              opacity: interpolate(sp, [0, 0.3], [0, 1], { extrapolateRight: "clamp" }),
               overflow: "hidden",
             }}
           >

@@ -20,6 +20,7 @@ from factory.llm import RelayRouter
 log = logging.getLogger("vf.director")
 
 VALID_SCENE_TYPES = {
+    "dc-hook-burst",
     "dc-full-broll-cut",
     "dc-doc-cutout",
     "dc-kinetic-slam",
@@ -38,13 +39,14 @@ VALID_SCENE_TYPES = {
     "dc-search-cta",
 }
 
-TRANSITION_CYCLE = ["flash-cut", "whip-left", "zoom-punch", "whip-up", "diagonal-wipe", "flash-cut"]
+TRANSITION_CYCLE = ["whip-left", "flash-cut", "whip-up", "zoom-punch", "whip-right", "diagonal-wipe", "whip-down", "zoom-out"]
 
-DIRECTOR_SYSTEM = """You are an elite Vox / Johnny Harris / After Effects Senior Editor building a SECOND-BY-SECOND FAST-CUT 9:16 documentary reel (20 to 22 rapid scenes across 8 beats = 2 to 3 fast cuts per beat, avg ~2.3s/cut!).
+DIRECTOR_SYSTEM = """You are an elite Vox / Johnny Harris / After Effects Senior Editor building a SECOND-BY-SECOND FAST-CUT 9:16 documentary reel (25 to 28 ULTRA-FAST, HIGH-RETENTION scenes across 8 beats = 3 to 4 rapid visual cuts per beat, avg ~1.8s–2.1s/cut — voice stays calm while visuals move FAST!).
 
 EXACT FIELD SCHEMA PER SCENE TYPE (YOU MUST USE THESE EXACT KEY NAMES!):
-- EVERY scene MUST include: `id`, `act` (0..7), `type`, `mode` ("light"|"dark"), `text_scale` ("massive"|"large"|"medium"), `bg_word` (1 short uppercase English word), `font_mood` ("impact"|"editorial"|"poster"|"modern"), `transition` ("flash-cut"|"whip-left"|"whip-up"|"zoom-punch"|"diagonal-wipe"), `sfx` ("boom"|"whoosh"|"pop"|"click"), `weight` (0.8..1.6), AND `headline` (REQUIRED — 3 to 7 punchy words!).
-- `"dc-kinetic-slam"`: Fast 1.8s kinetic word slam. Required: `kicker`, `headline`, `highlight` (1-2 word substring of headline), `subtext`.
+- EVERY scene MUST include: `id`, `act` (0..7), `type`, `mode` ("light"|"dark"), `text_scale` ("massive"|"large"|"medium"), `bg_word` (1 short uppercase English word), `font_mood` ("impact"|"editorial"|"poster"|"modern"), `transition` ("whip-left"|"whip-right"|"whip-up"|"whip-down"|"zoom-punch"|"zoom-out"|"diagonal-wipe"|"flash-cut"), `sfx` ("boom"|"whoosh"|"pop"|"click"), `weight` (0.8..1.6), AND `headline` (REQUIRED — 3 to 7 punchy words!).
+- `"dc-hook-burst"` (USE AS SCENE #1 s01 IN BEAT 0!): Explosive 1.6s scroll-stop visual opener with starburst energy rays, instant kinetic word slam, and hook badge! Required: `kicker`, `headline` (3-5 ultra-punchy words!), `highlight`, `subtext`.
+- `"dc-kinetic-slam"`: Fast 1.5s kinetic word slam. Required: `kicker`, `headline`, `highlight` (1-2 word substring of headline), `subtext`.
 - `"dc-full-broll-cut"`: Full-bleed moving HD video B-roll + lower-third kinetic headline. Required: `kicker`, `headline`, `highlight`, `media_query` (2-4 concrete English words for Pixabay video!), `media_kind` ("video").
 - `"dc-cinema-window"`: Oversized headline + large framed moving HD video + 2D arrow. Required: `kicker`, `headline`, `highlight`, `media_query`, `media_kind` ("video"), `frame_badge`, `subtext`.
 - `"dc-doc-cutout"`: Tilted archival photo card. Use AT MOST ONCE in Beat 1 or 2 with `"use_source_image": true` + backup `media_query`. Required: `kicker`, `headline`, `highlight`, `source_credit`.
@@ -129,7 +131,7 @@ def normalize_and_repair_scenes(
     wiki_used = False
     top_job = jobs[0] if jobs else None
 
-    for i, raw_sc in enumerate(raw_scenes[:24]):
+    for i, raw_sc in enumerate(raw_scenes[:32]):
         sc = dict(raw_sc) if isinstance(raw_sc, dict) else {}
 
         # 1) Normalize common LLM field aliases
@@ -318,8 +320,52 @@ def normalize_and_repair_scenes(
         sub = 99 if t == "dc-search-cta" else (90 if t == "dc-channels-hub" else 10)
         return (a, sub)
     cleaned.sort(key=_sort_key)
+
+    # 7.5) HIGH-VELOCITY AUTO-BOOSTER: Guarantee Scene 0 is `dc-hook-burst` & every beat has >= 3 rapid cuts (~1.9s/cut)!
+    if cleaned and cleaned[0]["act"] == 0 and cleaned[0]["type"] != "dc-hook-burst":
+        cleaned[0]["type"] = "dc-hook-burst"
+        cleaned[0]["text_scale"] = "massive"
+
+    by_act: dict[int, list[dict]] = {}
+    for s in cleaned:
+        by_act.setdefault(int(s["act"]), []).append(s)
+
+    boosted: list[dict] = []
+    for a_i in range(len(acts)):
+        grp = by_act.get(a_i, [])
+        beat_txt = str(acts[a_i].get("display") or "").strip()
+        words_b = [w for w in re.split(r"\s+", beat_txt) if w]
+        # Guarantee every story beat (0..5) has 3 rapid cuts (~2.0-2.3s each) so NO shot ever sits still!
+        extra_slot = 0
+        while a_i <= max_act - 2 and len(grp) < 3 and len(words_b) >= 5 and extra_slot < 2:
+            slice_st = min(len(words_b) - 2, max(1, (len(words_b) * (extra_slot + 1)) // 3))
+            mid_phrase = " ".join(words_b[slice_st : slice_st + 4]).rstrip(",.;:")
+            accent_type = "dc-red-circle" if (a_i + extra_slot) % 2 == 0 else "dc-kinetic-slam"
+            grp.append({
+                "id": f"sb_{a_i}_{extra_slot}",
+                "act": a_i,
+                "weight": 0.72,
+                "type": accent_type,
+                "mode": "dark" if (grp and grp[-1].get("mode") == "light") else "light",
+                "text_scale": "massive",
+                "bg_word": "FOCUS" if extra_slot == 0 else "TWIST",
+                "font_mood": "poster" if (a_i + extra_slot) % 2 else "impact",
+                "transition": TRANSITION_CYCLE[(a_i * 3 + extra_slot + 1) % len(TRANSITION_CYCLE)],
+                "sfx": "pop" if extra_slot == 0 else "whoosh",
+                "kicker": "KEY DETAIL" if extra_slot == 0 else "THE TWIST",
+                "headline": mid_phrase or _extract_punchy_phrase(beat_txt, 4),
+                "highlight": words_b[slice_st] if slice_st < len(words_b) else "",
+            })
+            extra_slot += 1
+        boosted.extend(grp)
+    cleaned = boosted
+
+    # Enforce diverse alternating transitions & alternating light/dark contrast on every cut!
     for idx_f, s in enumerate(cleaned):
         s["id"] = f"s{idx_f+1:02d}"
+        if idx_f > 0 and s.get("transition") == cleaned[idx_f - 1].get("transition"):
+            s["transition"] = TRANSITION_CYCLE[idx_f % len(TRANSITION_CYCLE)]
+
 
     return cleaned
 
@@ -342,7 +388,7 @@ def build_ae_storyboard(
         f"ORGANIC MARKETING BRIDGE: {script.get('marketing_bridge', '')}\n\n"
         f"{acts_txt}\n\n"
         f"REAL REGION-SAFE JOBS: {json.dumps(jobs, ensure_ascii=False)}\n\n"
-        f"Plan a SECOND-BY-SECOND FAST-CUT storyboard of 20–22 scenes across ALL {len(acts)} beats (2–3 cuts per beat, ~2.3s each!). "
+        f"Plan a SECOND-BY-SECOND HIGH-VELOCITY storyboard of 26–28 rapid scenes across ALL {len(acts)} beats (3–4 rapid cuts per beat, avg ~1.9s each! Scene s01 MUST be `dc-hook-burst`!). "
         "Mix 8–10 real video/photo cuts (`dc-full-broll-cut`, `dc-cinema-window`, `dc-media-collage`, `dc-split-clash`, plus ONE `dc-doc-cutout` with `use_source_image: true` if HAS_OFFICIAL_WIKI_PHOTO is True), "
         "4–5 dynamic 2D motion/diagram scenes, and 5–6 fast kinetic slams with flash-cuts & whip-pans! "
         "Keep Beats 0–4 100% pure story, Beat 5 organic pivot, Beat 6 `dc-phone-3d` real job showcase, Beat 7 `dc-channels-hub` + `dc-search-cta`!"

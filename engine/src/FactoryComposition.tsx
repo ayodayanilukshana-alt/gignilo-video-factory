@@ -11,26 +11,40 @@ const SmoothTransition: React.FC<{ type?: TransitionType; children: React.ReactN
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const blur = interpolate(frame, [0, 4], [8, 0], { extrapolateRight: "clamp" });
+  const bf = blur > 0.4 ? `blur(${blur}px)` : "none";
 
   if (type === "whip-left") {
-    const sp = spring({ frame, fps, config: { damping: 17, stiffness: 350, mass: 0.42 } });
-    return <AbsoluteFill style={{ transform: `translateX(${interpolate(sp, [0, 1], [1080, 0])}px)` }}>{children}</AbsoluteFill>;
+    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 420, mass: 0.38 } });
+    return <AbsoluteFill style={{ transform: `translateX(${interpolate(sp, [0, 1], [1080, 0])}px)`, filter: bf }}>{children}</AbsoluteFill>;
+  }
+  if (type === "whip-right") {
+    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 420, mass: 0.38 } });
+    return <AbsoluteFill style={{ transform: `translateX(${interpolate(sp, [0, 1], [-1080, 0])}px)`, filter: bf }}>{children}</AbsoluteFill>;
   }
   if (type === "whip-up") {
-    const sp = spring({ frame, fps, config: { damping: 17, stiffness: 340, mass: 0.42 } });
-    return <AbsoluteFill style={{ transform: `translateY(${interpolate(sp, [0, 1], [1100, 0])}px)` }}>{children}</AbsoluteFill>;
+    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 410, mass: 0.38 } });
+    return <AbsoluteFill style={{ transform: `translateY(${interpolate(sp, [0, 1], [1150, 0])}px)`, filter: bf }}>{children}</AbsoluteFill>;
+  }
+  if (type === "whip-down") {
+    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 410, mass: 0.38 } });
+    return <AbsoluteFill style={{ transform: `translateY(${interpolate(sp, [0, 1], [-1150, 0])}px)`, filter: bf }}>{children}</AbsoluteFill>;
   }
   if (type === "zoom-punch") {
-    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 310, mass: 0.45 } });
-    return <AbsoluteFill style={{ transform: `scale(${interpolate(sp, [0, 1], [1.16, 1])})` }}>{children}</AbsoluteFill>;
+    const sp = spring({ frame, fps, config: { damping: 13, stiffness: 380, mass: 0.4 } });
+    return <AbsoluteFill style={{ transform: `scale(${interpolate(sp, [0, 1], [1.24, 1])})`, filter: bf }}>{children}</AbsoluteFill>;
+  }
+  if (type === "zoom-out") {
+    const sp = spring({ frame, fps, config: { damping: 13, stiffness: 370, mass: 0.4 } });
+    return <AbsoluteFill style={{ transform: `scale(${interpolate(sp, [0, 1], [0.76, 1])})`, filter: bf }}>{children}</AbsoluteFill>;
   }
   if (type === "diagonal-wipe") {
-    const p = interpolate(frame, [0, Math.round(fps * 0.22)], [0, 140], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+    const p = interpolate(frame, [0, Math.round(fps * 0.18)], [0, 145], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
     return <AbsoluteFill style={{ clipPath: `polygon(0 0, ${p}% 0, ${Math.max(0, p - 35)}% 100%, 0 100%)` }}>{children}</AbsoluteFill>;
   }
   if (type === "flash-cut") {
-    const fl = interpolate(frame, [0, 2, 7], [0.92, 0.42, 0], { extrapolateRight: "clamp" });
-    const sc = interpolate(frame, [0, 5], [1.08, 1], { extrapolateRight: "clamp" });
+    const fl = interpolate(frame, [0, 2, 6], [0.95, 0.45, 0], { extrapolateRight: "clamp" });
+    const sc = interpolate(frame, [0, 4], [1.11, 1], { extrapolateRight: "clamp" });
     return (
       <AbsoluteFill style={{ transform: `scale(${sc})` }}>
         {children}

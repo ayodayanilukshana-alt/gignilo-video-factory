@@ -1,11 +1,9 @@
 """
-V11 Exact Millisecond Beat-Anchored Aligner.
-Guarantees ZERO "voice ekata kalin shot maru wenawa" drift:
-  - Every beat k occupies the EXACT measured audio interval [beat_start, beat_end].
-  - Every scene inside beat k receives exact `start_s` and `duration_s` summing to `beat_end - beat_start`
-    to the exact 0.001s (zero rounding drift!).
-  - When a beat has 2 scenes and FFmpeg detects a real speech pause between clauses, the scene cut
-    snaps directly onto that acoustic pause — NEVER cutting mid-sentence!
+V12 Continuous-WAV Acoustic-Pause Aligner.
+Works with BOTH:
+  - Single continuous Gemini TTS WAV (detects all real silence pauses via FFmpeg `silencedetect`
+    and snaps every beat boundary & intra-beat cut to exact speech pauses using spoken syllable weights!)
+  - Legacy multi-WAV act_durations mode (100% backwards-compatible!).
 """
 from pathlib import Path
 import re
@@ -20,12 +18,13 @@ def get_audio_duration(audio_path: Path) -> float:
     return float(out)
 
 
-def detect_speech_spans(wav_path: Path | None, total_dur: float) -> list[tuple[float, float]]:
+def detect_pauses_and_spans(wav_path: Path | None, total_dur: float) -> tuple[list[float], list[tuple[float, float]]]:
+    """Returns (pause_midpoints, active_speech_spans) across a WAV file."""
     if not wav_path or not wav_path.exists():
-        return [(0.02, max(0.2, total_dur - 0.06))]
+        return [], [(0.02, max(0.3, total_dur - 0.45))]
     try:
         proc = subprocess.run(
-            ["ffmpeg", "-i", str(wav_path), "-af", "silencedetect=noise=-34dB:d=0.13", "-f", "null", "-"],
+            ["ffmpeg", "-i", str(wav_path), "-af", "silencedetect=noise=-34dB:d=0.14", "-f", "null", "-"],
             capture_output=True,
             text=True,
         )
@@ -37,19 +36,22 @@ def detect_speech_spans(wav_path: Path | None, total_dur: float) -> list[tuple[f
             if en > st + 0.08:
                 silences.append((st, min(total_dur, en)))
         if not silences:
-            return [(0.02, max(0.2, total_dur - 0.06))]
+            return [], [(0.02, max(0.3, total_dur - 0.45))]
 
+        pauses: list[float] = []
         spans: list[tuple[float, float]] = []
         cur = 0.0
         for s_st, s_en in silences:
             if s_st - cur >= 0.14:
                 spans.append((cur, s_st))
+            if 0.4 < s_st and s_en < total_dur - 0.35:
+                pauses.append(round(0.5 * (s_st + s_en), 3))
             cur = s_en
         if total_dur - cur >= 0.14:
             spans.append((cur, total_dur))
-        return spans if spans else [(0.02, max(0.2, total_dur - 0.06))]
+        return pauses, (spans if spans else [(0.02, max(0.3, total_dur - 0.45))])
     except Exception:
-        return [(0.02, max(0.2, total_dur - 0.06))]
+        return [], [(0.02, max(0.3, total_dur - 0.45))]
 
 
 def spoken_syllable_weight(token: str) -> float:
@@ -85,42 +87,40 @@ def spoken_syllable_weight(token: str) -> float:
     return syl * 1.1 + punct_pause
 
 
-def _align_beat_words(disp_words: list[str], offset: float, act_dur: float, spans: list[tuple[float, float]], act_idx: int) -> list[dict]:
-    if not disp_words:
-        return []
-    clauses: list[list[str]] = []
-    cur_c: list[str] = []
-    for w in disp_words:
-        cur_c.append(w)
-        if w.endswith((".", "!", "?", "—")):
-            clauses.append(cur_c)
-            cur_c = []
-    if cur_c:
-        clauses.append(cur_c)
+def _compute_continuous_beat_boundaries(
+    acts: list[dict],
+    total_dur: float,
+    wav_path: Path | None,
+) -> tuple[list[float], list[float]]:
+    """
+    Finds exact monotonic beat boundary timestamps [0.0, b1, b2, ..., speech_end]
+    by snapping syllable-weighted expectations to real acoustic pauses!
+    """
+    pauses, spans = detect_pauses_and_spans(wav_path, total_dur)
+    speech_start = spans[0][0] if spans else 0.02
+    speech_end = spans[-1][1] if spans else max(1.0, total_dur - 0.45)
+    usable = max(1.0, speech_end - speech_start)
 
-    out: list[dict] = []
-    if len(spans) == len(clauses) and len(clauses) > 1:
-        for cl, (sp_st, sp_en) in zip(clauses, spans):
-            wts = [spoken_syllable_weight(w) for w in cl]
-            tot_w = max(0.1, sum(wts))
-            wc = offset + sp_st
-            span_dur = max(0.25, sp_en - sp_st)
-            for w, wt in zip(cl, wts):
-                seg = span_dur * (wt / tot_w)
-                out.append({"disp": w, "act": act_idx, "start": round(wc, 3), "end": round(wc + seg, 3)})
-                wc += seg
-        return out
+    beat_wts = []
+    for a in acts:
+        ws = [w for w in str(a.get("display") or "").split() if w]
+        beat_wts.append(max(4.0, sum(spoken_syllable_weight(w) for w in ws) + 2.5))
+    tot_wt = sum(beat_wts)
 
-    speech_start, speech_end = spans[0][0], spans[-1][1]
-    usable = max(0.4, speech_end - speech_start)
-    wts = [spoken_syllable_weight(w) for w in disp_words]
-    tot_w = max(0.1, sum(wts))
-    wc = offset + speech_start
-    for w, wt in zip(disp_words, wts):
-        seg = usable * (wt / tot_w)
-        out.append({"disp": w, "act": act_idx, "start": round(wc, 3), "end": round(wc + seg, 3)})
-        wc += seg
-    return out
+    boundaries = [0.0]
+    cum = 0.0
+    prev_t = speech_start
+    for i in range(len(acts) - 1):
+        cum += beat_wts[i]
+        expected = speech_start + usable * (cum / tot_wt)
+        # Search for real acoustic pause within +/- 1.4s of expected beat end!
+        cands = [p for p in pauses if prev_t + 1.4 <= p <= speech_end - 1.4 and abs(p - expected) <= 1.45]
+        snapped = min(cands, key=lambda p: abs(p - expected)) if cands else expected
+        snapped = round(max(prev_t + 1.2, min(speech_end - 1.2, snapped)), 3)
+        boundaries.append(snapped)
+        prev_t = snapped
+    boundaries.append(round(speech_end, 3))
+    return boundaries, pauses
 
 
 def align_acts_zero_drift(
@@ -128,57 +128,72 @@ def align_acts_zero_drift(
     act_durations: list[float],
     scenes: list[dict],
     act_wavs: list[str] | None = None,
+    single_wav: str | None = None,
+    total_audio_dur: float | None = None,
 ) -> tuple[list[dict], list[dict], float]:
+    """
+    Aligns display words & rapid scenes strictly inside each beat's real acoustic window!
+    Supports single continuous WAV (V12) AND legacy per-beat WAVs.
+    """
     aligned_words: list[dict] = []
     timed_scenes: list[dict] = []
-    cursor = 0.0
+
+    if single_wav or not act_durations:
+        wav_p = Path(single_wav) if single_wav else None
+        tot_d = float(total_audio_dur or (get_audio_duration(wav_p) if (wav_p and wav_p.exists()) else 58.0))
+        beat_bounds, all_pauses = _compute_continuous_beat_boundaries(acts, tot_d, wav_p)
+    else:
+        beat_bounds = [0.0]
+        for d in act_durations:
+            beat_bounds.append(round(beat_bounds[-1] + float(d), 3))
+        all_pauses = []
 
     for act_idx, act in enumerate(acts):
-        act_dur = float(act_durations[act_idx]) if act_idx < len(act_durations) else 7.0
-        beat_start = cursor
-        beat_end = cursor + act_dur
-        wav_p = Path(act_wavs[act_idx]) if (act_wavs and act_idx < len(act_wavs)) else None
-        spans = detect_speech_spans(wav_p, act_dur)
+        b_st = beat_bounds[act_idx]
+        b_en = beat_bounds[act_idx + 1] if act_idx + 1 < len(beat_bounds) else b_st + 6.5
+        b_dur = max(0.8, b_en - b_st)
 
+        # 1) Align display words inside [b_st, b_en] using spoken syllable weights
         disp_words = [w for w in str(act.get("display") or "").split() if w]
-        aligned_words.extend(_align_beat_words(disp_words, beat_start, act_dur, spans, act_idx))
+        if disp_words:
+            pad_in = 0.04 if act_idx == 0 else 0.06
+            pad_out = 0.06
+            usable = max(0.4, b_dur - pad_in - pad_out)
+            wts = [spoken_syllable_weight(w) for w in disp_words]
+            tot_w = max(0.1, sum(wts))
+            wc = b_st + pad_in
+            for w, wt in zip(disp_words, wts):
+                seg = usable * (wt / tot_w)
+                aligned_words.append({"disp": w, "act": act_idx, "start": round(wc, 3), "end": round(wc + seg, 3)})
+                wc += seg
 
+        # 2) Distribute this beat's rapid scenes strictly across [b_st, b_en], snapping to local pauses where helpful!
         act_scenes = [dict(s) for s in scenes if int(s.get("act", 0)) == act_idx]
         if act_scenes:
-            n_sc = len(act_scenes)
-            # If 2 scenes in this beat and we have >=2 acoustic spans, snap scene 2 to the cleanest mid-beat pause!
-            split_points = [beat_start]
-            if n_sc == 2 and len(spans) >= 2:
-                # Pick pause closest to weighted ratio
-                w0 = float(act_scenes[0].get("weight") or 1.0)
-                w1 = float(act_scenes[1].get("weight") or 1.0)
-                target_t = act_dur * (w0 / max(0.1, w0 + w1))
-                # Candidate pauses are midpoints between consecutive speech spans
-                pauses = [0.5 * (spans[i][1] + spans[i + 1][0]) for i in range(len(spans) - 1)]
-                valid_pauses = [p for p in pauses if 0.25 * act_dur <= p <= 0.78 * act_dur]
-                best_split = min(valid_pauses, key=lambda p: abs(p - target_t)) if valid_pauses else target_t
-                split_points.append(beat_start + best_split)
-            else:
-                w_sum = sum(float(s.get("weight") or 1.0) for s in act_scenes)
-                acc = 0.0
-                for s in act_scenes[:-1]:
-                    acc += float(s.get("weight") or 1.0)
-                    split_points.append(beat_start + act_dur * (acc / max(0.1, w_sum)))
-            split_points.append(beat_end)
+            w_sum = sum(float(s.get("weight") or 1.0) for s in act_scenes)
+            split_pts = [b_st]
+            local_pauses = [p for p in all_pauses if b_st + 0.9 <= p <= b_en - 0.9]
+            acc_w = 0.0
+            for sc in act_scenes[:-1]:
+                acc_w += float(sc.get("weight") or 1.0)
+                exp_t = b_st + b_dur * (acc_w / max(0.1, w_sum))
+                cands = [p for p in local_pauses if p > split_pts[-1] + 0.85 and abs(p - exp_t) <= 0.55]
+                pt = min(cands, key=lambda p: abs(p - exp_t)) if cands else exp_t
+                split_pts.append(round(pt, 3))
+            split_pts.append(round(b_en, 3))
 
             for i_s, sc in enumerate(act_scenes):
-                s_st = round(split_points[i_s], 3)
-                s_en = round(split_points[i_s + 1], 3)
+                s_st = split_pts[i_s]
+                s_en = split_pts[i_s + 1]
                 sc["start_s"] = s_st
                 sc["end_s"] = s_en
-                sc["duration_s"] = round(max(0.8, s_en - s_st), 3)
+                sc["duration_s"] = round(max(0.75, s_en - s_st), 3)
                 timed_scenes.append(sc)
 
-        cursor = beat_end
-
-    # Exact tail hold on final scene only — NEVER shifts earlier scenes!
     if timed_scenes:
-        timed_scenes[-1]["end_s"] = round(timed_scenes[-1]["end_s"] + 0.85, 3)
+        final_end = max(timed_scenes[-1]["end_s"] + 0.65, float(total_audio_dur or 0.0) + 0.25)
+        timed_scenes[-1]["end_s"] = round(final_end, 3)
         timed_scenes[-1]["duration_s"] = round(timed_scenes[-1]["end_s"] - timed_scenes[-1]["start_s"], 3)
-    total_dur = round(timed_scenes[-1]["end_s"], 3) if timed_scenes else round(cursor + 0.85, 3)
+
+    total_dur = round(timed_scenes[-1]["end_s"], 3) if timed_scenes else round(beat_bounds[-1] + 0.65, 3)
     return aligned_words, timed_scenes, total_dur

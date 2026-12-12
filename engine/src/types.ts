@@ -18,6 +18,7 @@ export interface StyleDNA {
 }
 
 export type SceneType =
+  | "dc-hook-burst"
   | "dc-full-broll-cut"
   | "dc-doc-cutout"
   | "dc-kinetic-slam"     // NEW! Multi-scale fast kinetic typography slam (small setup -> GIANT bouncing hero word!)
@@ -35,7 +36,7 @@ export type SceneType =
   | "dc-channels-hub"
   | "dc-search-cta";
 
-export type TransitionType = "whip-left" | "whip-up" | "zoom-punch" | "flash-cut" | "diagonal-wipe" | "hard-cut";
+export type TransitionType = "whip-left" | "whip-right" | "whip-up" | "whip-down" | "zoom-punch" | "zoom-out" | "flash-cut" | "diagonal-wipe" | "hard-cut";
 
 export interface BarItem {
   label: string;
