@@ -19,9 +19,10 @@ DEFAULT_ROUTES: dict[str, list[tuple[str, float, int]]] = {
     "script_si": [("gemini-3.7-flash", 1.0, 3000), ("gemini-3.8-flash", 1.0, 3000)],
     "script_hi": [("qwen3.8-max", 0.3, 2800), ("deepseek-v4.1-flash", 0.3, 2800)],
     "fact_check": [("qwen3.7-max", 0.2, 1200), ("deepseek-v4-flash", 0.1, 1200)],
-    "storyboard": [("deepseek-v4.1-flash", 0.3, 4200), ("qwen3.7-max", 0.2, 4200)],
+    "storyboard": [("deepseek-v4.1-flash", 0.3, 8192), ("qwen3.7-max", 0.2, 8192)],
+    "tsx_coder": [("deepseek-v4.1-flash", 0.3, 8192), ("qwen3.8-max", 0.3, 8192), ("gemini-3.8-flash", 1.0, 8192)],
     "visual_qc": [("nemotron-3.5-super-vl", 0.001, 1200), ("gemini-3.5-flash", 1.0, 1200)],
-    "repair_plan": [("deepseek-v4.1-flash", 0.3, 800)],
+    "repair_plan": [("deepseek-v4.1-flash", 0.3, 8192), ("qwen3.7-max", 0.2, 8192)],
     "captions_en_hi": [("qwen3.7-plus", 0.1, 1200)],
     "captions_si": [("gemini-3.7-flash", 1.0, 1200)],
     "text_packs": [("deepseek-v4-flash", 0.1, 1600)],
@@ -42,7 +43,12 @@ def extract_json_object(raw_text: str) -> dict:
         raise ValueError(f"Could not parse JSON from model response: {txt[:220]}")
 
 
-def _direct_gemini_text_fallback(messages: list[dict], expect_json: bool, temperature: float) -> dict | None:
+def _direct_gemini_text_fallback(
+    messages: list[dict],
+    expect_json: bool,
+    temperature: float,
+    max_tokens: int | None = None,
+) -> dict | None:
     """Emergency $0 direct Google AI Studio fallback if RelayModels is temporarily 503."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
@@ -67,9 +73,12 @@ def _direct_gemini_text_fallback(messages: list[dict], expect_json: bool, temper
 
     for model in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        gen_cfg: dict = {"temperature": temperature}
+        if max_tokens:
+            gen_cfg["maxOutputTokens"] = max_tokens
         body: dict = {
             "contents": [{"role": "user", "parts": user_parts}],
-            "generationConfig": {"temperature": temperature},
+            "generationConfig": gen_cfg,
         }
         if sys_parts:
             body["systemInstruction"] = {"parts": [{"text": "\n".join(sys_parts)}]}
@@ -139,13 +148,15 @@ class RelayRouter:
         expect_json: bool = False,
         temperature: float = 0.25,
         use_cache: bool = True,
+        max_tokens: int | None = None,
     ) -> dict:
         self._check_budget()
         chain = self._get_chain(stage)
         last_err = None
 
         if self.api_key:
-            for model, ratio, max_tokens in chain:
+            for model, ratio, route_max_tokens in chain:
+                eff_max_tokens = max(route_max_tokens, max_tokens) if max_tokens else route_max_tokens
                 now = time.time()
                 fails = [t for t in self._breaker.get(model, []) if now - t < 600]
                 self._breaker[model] = fails
@@ -165,7 +176,7 @@ class RelayRouter:
                     "model": model,
                     "messages": messages,
                     "temperature": temperature,
-                    "max_tokens": max_tokens,
+                    "max_tokens": eff_max_tokens,
                 }
                 if expect_json:
                     payload["response_format"] = {"type": "json_object"}
@@ -202,7 +213,7 @@ class RelayRouter:
                 self._breaker.setdefault(model, []).append(time.time())
 
         # Emergency direct Gemini free fallback so scheduled videos NEVER fail on RelayModels 503!
-        direct = _direct_gemini_text_fallback(messages, expect_json, temperature)
+        direct = _direct_gemini_text_fallback(messages, expect_json, temperature, max_tokens=max_tokens)
         if direct:
             log.info("Stage %s recovered via %s", stage, direct["model"])
             return direct

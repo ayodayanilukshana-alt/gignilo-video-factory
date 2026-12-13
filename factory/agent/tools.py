@@ -139,8 +139,14 @@ def pick_style_archetype_7day(db: TursoDB, slot: str, target_date: str, requeste
     return st
 
 
-def render_preview_contact_sheet(props_path: Path, out_sheet: Path, total_dur: float, fps: int = 30) -> Path:
-    """Renders 6 evenly spaced preview stills of ActiveEpisode using `npx remotion still` and stitches a 3x2 sheet."""
+def render_preview_contact_sheet(
+    props_path: Path,
+    out_sheet: Path,
+    total_dur: float,
+    fps: int = 30,
+    composition_id: str = "ActiveEpisode",
+) -> Path:
+    """Renders 6 evenly spaced preview stills of the target composition using `npx remotion still` and stitches a 3x2 sheet."""
     out_sheet.parent.mkdir(parents=True, exist_ok=True)
     npx = "npx.cmd" if sys.platform == "win32" else "npx"
     stills: list[Image.Image] = []
@@ -150,7 +156,7 @@ def render_preview_contact_sheet(props_path: Path, out_sheet: Path, total_dur: f
         fr = min(tot_frames - 4, max(4, int((i + 0.5) * (tot_frames / 6))))
         fp = out_sheet.parent / f"still_{i+1}.jpg"
         subprocess.run(
-            [npx, "remotion", "still", "src/index.ts", "ActiveEpisode", str(fp), f"--frame={fr}", f"--props={props_path}", "--image-format=jpeg", "--jpeg-quality=80"],
+            [npx, "remotion", "still", "src/index.ts", composition_id, str(fp), f"--frame={fr}", f"--props={props_path}", "--image-format=jpeg", "--jpeg-quality=80"],
             cwd=str(ENGINE),
             check=True,
             shell=(sys.platform == "win32"),

@@ -100,19 +100,47 @@ def sanitize_scene_semantics(scenes: list[dict]) -> list[dict]:
     return out
 
 
+def _strip_tsx_comments(code: str) -> str:
+    """Strips JSX/TS comments so comments explaining rules never trigger false-positive semantic flags."""
+    out = re.sub(r"/\*.*?\*/", " ", code or "", flags=re.S)
+    out = re.sub(r"\{\s*/\*.*?\*/\s*\}", " ", out, flags=re.S)
+    out = re.sub(r"(^|[^:])//[^\n]*", r"\1", out)
+    return out
+
+
 def validate_tsx_semantics(tsx_code: str) -> dict:
     """Validates generated ActiveEpisode.tsx against Studio Rules & Semantic Safety before render."""
     defects: list[str] = []
-    code = tsx_code or ""
-    if "SafeCaptionBar" not in code:
+    raw = tsx_code or ""
+    if "SafeCaptionBar" not in raw:
         defects.append("missing_SafeCaptionBar")
-    if "export const ActiveEpisode" not in code:
+    if "export const ActiveEpisode" not in raw:
         defects.append("missing_ActiveEpisode_export")
-    # Catch ✓ / ✕ placed on country names or dollar amounts inside JSX strings
-    for line in code.splitlines():
+    if "ActiveEpisodeProps" not in raw:
+        defects.append("missing_ActiveEpisodeProps")
+
+    cleaned = _strip_tsx_comments(raw)
+    # Catch ✓ / ✕ ONLY when paired with country names or dollar amounts inside rendered string/JSX text!
+    # Ignore standard UI icons like BrowserCard's {isOfficial ? "✓" : "✕"} or pure SVG tags without places/money.
+    for line in cleaned.splitlines():
         if CHECK_SYMBOLS_RE.search(line) and (PLACE_NAMES_RE.search(line) or MONEY_AMOUNT_RE.search(line)):
-            defects.append(f"check_symbol_near_place_or_money:{line.strip()[:80]}")
-    # Catch banned compliance terms
-    if re.search(r"\b(100%\s*verified|guaranteed|handpicked|direct\s+employer)\b|තහවුරු\s*කළ|සහතික\s*කළ", code, re.I):
+            # Verify both appear inside quoted text or JSX text nodes (not variable names)
+            str_lits = " ".join(re.findall(r'["\'`]([^"\'`]+)["\'`]|>([^<>{}]+)<', line) and [
+                m[0] or m[1] for m in re.findall(r'["\'`]([^"\'`]+)["\'`]|>([^<>{}]+)<', line)
+            ])
+            if CHECK_SYMBOLS_RE.search(str_lits) and (PLACE_NAMES_RE.search(str_lits) or MONEY_AMOUNT_RE.search(str_lits)):
+                defects.append(f"check_symbol_near_place_or_money:{line.strip()[:80]}")
+
+    # Catch banned compliance terms in rendered string/JSX text literals
+    text_chunks = " ".join(
+        m[0] or m[1]
+        for m in re.findall(r'["\'`]([^"\'`]+)["\'`]|>([^<>{}]+)<', cleaned)
+    )
+    if re.search(
+        r"\b(100%\s*verified|verified|guaranteed|handpicked|direct\s+employer)\b|තහවුරු\s*කළ|සහතික\s*කළ",
+        text_chunks,
+        re.I,
+    ):
         defects.append("banned_compliance_word_in_tsx")
+
     return {"ok": len(defects) == 0, "defects": defects}

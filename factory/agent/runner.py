@@ -59,9 +59,17 @@ ACTIVE_TSX = ENGINE / "src" / "episodes" / "ActiveEpisode.tsx"
 
 def _strip_code_fences(raw: str) -> str:
     txt = (raw or "").strip()
-    m = re.search(r"```(?:tsx|typescript|ts|jsx)?\s*(.*?)```", txt, re.S)
+    m = re.search(r"```(?:tsx|typescript|ts|jsx)?\s*\n(.*?)```", txt, re.S)
     if m:
         return m.group(1).strip()
+    # Handle unclosed fence if model stopped right at end of file
+    m2 = re.search(r"```(?:tsx|typescript|ts|jsx)?\s*\n(.*)", txt, re.S)
+    if m2:
+        return m2.group(1).strip()
+    # Drop any leading prose before first import
+    imp = re.search(r"^\s*import\s+", txt, re.M)
+    if imp and imp.start() > 0:
+        return txt[imp.start():].strip()
     return txt
 
 
@@ -70,7 +78,48 @@ def _run_tsc() -> tuple[bool, str]:
     proc = subprocess.run([npx, "tsc", "--noEmit"], cwd=str(ENGINE), capture_output=True, text=True, shell=(sys.platform == "win32"))
     ok = proc.returncode == 0
     err = (proc.stdout + "\n" + proc.stderr).strip()
-    return ok, err[:1600]
+    return ok, err[:2400]
+
+
+def _build_motionkit_api_cheatsheet() -> str:
+    """Extracts exact exported component & type signatures from MotionKit.tsx & styles.ts so the LLM never guesses props."""
+    mk_src = (ENGINE / "src" / "kit" / "MotionKit.tsx").read_text(encoding="utf-8")
+    st_src = (ENGINE / "src" / "kit" / "styles.ts").read_text(encoding="utf-8")
+    sigs: list[str] = []
+    for m in re.finditer(r"export (?:const|function|type|interface)\s+([A-Za-z0-9_]+)([^={]*[={][^}]*\})?", mk_src):
+        header = re.sub(r"\s+", " ", m.group(0)).strip()
+        if len(header) <= 260:
+            sigs.append(header)
+    style_ids = re.findall(r'"([a-z0-9_]+)"', st_src.split("export type StyleArchetypeId")[1].split(";")[0]) if "StyleArchetypeId" in st_src else STYLE_ARCHETYPES
+    return (
+        "EXACT MOTIONKIT & STYLES API CHEATSHEET (USE ONLY THESE EXACT PROP NAMES & TYPES):\n"
+        f"- `../kit/styles`: `StyleArchetypeId` = {' | '.join(repr(s) for s in style_ids)}; `StyleTheme`; `getTheme(id?: string): StyleTheme`.\n"
+        "  `StyleTheme` fields: `id, name, personality ('tactile'|'glass'|'swiss'|'archival'|'tech3d'|'blueprint'|'collage'), defaultMode ('light'|'dark'), lightBg, darkBg, alertBg, inkLight, inkDark, accent, accent2, danger, gridKind, gridStep, showViewfinder, cardRadius, shadowOffset, useSerifDisplay`.\n"
+        "- `../kit/MotionKit` exports:\n"
+        "  * `KIT_FONT_UI`, `KIT_FONT_SI`, `KIT_FONT_SERIF`, `kitFont(lang: string, useSerif?: boolean): string`\n"
+        "  * `type KitWord = { disp: string; act?: number; start: number; end: number }`\n"
+        "  * `type CutTransitionType = 'hard' | 'whip-left' | 'whip-right' | 'whip-up' | 'zoom-punch' | 'flash'`\n"
+        "  * `<CameraDrift seed?: number>{children}</CameraDrift>`\n"
+        "  * `<StageSurface theme={theme} mode?='light'|'dark'|'alert' bgWord?='...' />`\n"
+        "  * `<ViewfinderOverlay theme={theme} isDark?={boolean} topRight?='...' bottomLeft?='...' footer?={props.footer} showFooter?={boolean} />`\n"
+        "  * `<CutTransition type?={CutTransitionType}>{children}</CutTransition>`\n"
+        "  * `<TactileCard tilt?={number} bg?='...' borderColor?='...' shadowColor?='...' shadowOffset?={number} radius?={number} padding?={string|number} theme?={theme}>{children}</TactileCard>`\n"
+        "  * `<SplitImpactBg leftColor='...' rightColor?='...' />`\n"
+        "  * `<FullBleedBroll file?='...' kind?='video'|'image' darkness?={number} seed?={number} />`\n"
+        "  * `<FramedMedia file?='...' kind?='video'|'image' height?={number} badge?='...' accent?='...' />`\n"
+        "  * `<KineticWords text='...' highlight?='...' size?={number} color?='...' hlBg?='...' hlFg?='...' lang?='...' align?='left'|'center' />`\n"
+        "  * `<StickerSlam text='...' subtext?='...' bg?='...' fg?='...' subBg?='...' subFg?='...' lang?='...' />`\n"
+        "  * `<BrowserCard url='...' status='scam'|'official' title='...' body='...' lang?='...' />`\n"
+        "  * `<TelegramCard handle?='...' subtitle?='...' feature1Title='...' feature1Body='...' feature2Title?='...' feature2Body?='...' accent?='...' lang?='...' focusStep?={1|2} />`\n"
+        "  * `<GlassDossier kicker?='...' accent?='...'>{children}</GlassDossier>`\n"
+        "  * `<ArchivalCutout file?='...' kind?='video'|'image' caption?='...' accent?='...' lang?='...' />`\n"
+        "  * `<CursorHighlight label='...' accent?='...' lang?='...' />`\n"
+        "  * `<CautionTapeBanner text='...' bg?='...' fg?='...' />`\n"
+        "  * `<MosaicGrid items={[{ title, badge?, file?, kind? }]} accent?='...' lang?='...' />`\n"
+        "  * `<SafeCaptionBar words={props.words} lang={props.lang} accent={theme.accent} />`\n"
+        "- `../components/VectorIcons`: `<VectorIcon kind='lk'|'in'|'globe'|'bot'|'whatsapp'|'shield'|'cursor'|'search' size?={number} color?='...' />`\n"
+        f"- Detected exported symbols in MotionKit.tsx: {len(sigs)}"
+    )
 
 
 def _plan_media_queries(router: RelayRouter, script: dict, fact_title: str) -> list[dict]:
@@ -106,25 +155,18 @@ def _generate_bespoke_episode_tsx(
 ) -> str:
     rules_md = (ROOT / ".agent" / "rules" / "gignilo-studio-rules.md").read_text(encoding="utf-8")
     skill_md = (ROOT / ".agent" / "skills" / "05-motion-graphics-coder" / "SKILL.md").read_text(encoding="utf-8")
+    api_cheatsheet = _build_motionkit_api_cheatsheet()
     reference_tsx = ACTIVE_TSX.read_text(encoding="utf-8")
 
     sys_prompt = (
-        f"{rules_md}\n\n{skill_md}\n\n"
+        f"{rules_md}\n\n{skill_md}\n\n{api_cheatsheet}\n\n"
         "OUTPUT RULES: Return ONLY the complete, valid TypeScript/TSX file for `engine/src/episodes/ActiveEpisode.tsx`. "
-        "Keep the exact exported interface `ActiveEpisodeProps` and exported component `ActiveEpisode`. "
+        "Keep the exact exported `export interface ActiveEpisodeProps` and `export const ActiveEpisode: React.FC<ActiveEpisodeProps>`. "
         "Import ONLY from `react`, `remotion`, `../kit/MotionKit`, `../kit/styles`, and `../components/VectorIcons`. "
-        "Do NOT import any files that do not exist! "
-        "Create 16 to 22 fast, purposeful cuts locked strictly inside `props.beatBounds` (6 beats -> 3 rapid cuts per beat! NO shot may sit still longer than 2.6 seconds; hook cuts 1.2–1.8s, body cuts 2.0–2.6s!). "
+        "Do NOT invent prop names that are not in the API Cheatsheet above! "
+        "Create 16 to 20 fast, purposeful cuts locked strictly inside `props.beatBounds` (6 beats -> 3 rapid cuts per beat! NO shot may sit still longer than 2.6 seconds; hook cuts 1.2–1.8s, body cuts 2.0–2.6s!). "
         "Wrap EVERY shot in `<CameraDrift seed={i}>` so nothing ever freezes dead on screen, and mix `<FullBleedBroll>` cutaways between cards! "
-        "Use `props.media` keys that actually exist in the manifest below, plus custom story-specific 2D SVG art, `<TactileCard theme={theme}>`, `<SplitImpactBg>`, `<StickerSlam>`, `<FullBleedBroll>`, `<FramedMedia>`, `<BrowserCard>`, `<TelegramCard>`, `<GlassDossier>`, `<ArchivalCutout>`, `<CursorHighlight>`, `<CautionTapeBanner>`, and `<MosaicGrid>`. "
-        "BUILD LAYOUTS NATIVELY FOR THE CHOSEN `styleId`: "
-        "`tactile_editorial` = warm paper grid + tilted offset-shadow lime/crimson cards + 50/50 split; "
-        "`cinema_documentary` = deep obsidian #080C14 + full-bleed B-roll + `<GlassDossier>` + warm amber #F59E0B (zero cartoon borders); "
-        "`swiss_kinetic` = pure white/black instant flips + cyan #06B6D4 spotlight circles + crisp flat Swiss grid; "
-        "`archival_dossier` = parchment #EFE9DC + `<ArchivalCutout>` + red scanner line + serif display contrast; "
-        "`dark_tech_3d` = charcoal #0A0D12 + 3D perspective `<TactileCard theme={theme}>` + `<CautionTapeBanner>` + emerald/cobalt neon; "
-        "`cursor_blueprint` = dot-grid + `<CursorHighlight>` + dashed selection boxes + glossy dark corners; "
-        "`royal_collage` = royal violet #2E1065 & white + starburst corners + `<MosaicGrid>` + electric lime #A3E635. "
+        "Use `props.media` keys that actually exist in the manifest below, plus story-specific 2D SVG art or the MotionKit components matching `styleId`. "
         "ALWAYS include `<SafeCaptionBar words={props.words} lang={props.lang} accent={theme.accent} />` and `<ViewfinderOverlay ... />` at the root! "
         "NEVER put green ✓ or red ✕ on countries or stolen money amounts, and NEVER write `Direct Employer`, `verified`, `guaranteed`, or `තහවුරු කළ`!"
     )
@@ -137,31 +179,116 @@ def _generate_bespoke_episode_tsx(
         + "\n".join(f"  Beat {i} [{beat_bounds[i]:.2f}s - {beat_bounds[i+1]:.2f}s] ({a['mood']}): {a['display']}" for i, a in enumerate(script["acts"]) if i + 1 < len(beat_bounds))
         + f"\n\nAVAILABLE REAL MEDIA (`props.media`): {json.dumps(media_manifest, indent=2)}\n"
         f"THEME-MATCHED REAL JOBS (use only if natural): {json.dumps(jobs, ensure_ascii=False)}\n\n"
-        f"REFERENCE STRUCTURE EXAMPLE (match this exact level of tactile craft, adapting completely to THIS story & style `{style_id}`):\n```tsx\n{reference_tsx}\n```\n\n"
-        "Write the complete bespoke `ActiveEpisode.tsx` now inside a single ```tsx code block."
+        f"REFERENCE STRUCTURE EXAMPLE (match this exact TypeScript structure & tactile craft, adapting completely to THIS story & style `{style_id}`):\n```tsx\n{reference_tsx[:5500]}\n```\n\n"
+        "Write the COMPLETE, UNTRUNCATED bespoke `ActiveEpisode.tsx` now inside a single ```tsx code block."
     )
 
-    stage = "script_si" if lang == "si" else "storyboard"
     res = router.complete_messages(
-        stage,
+        "tsx_coder",
         [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_prompt}],
         expect_json=False,
-        temperature=0.35,
+        temperature=0.30,
         use_cache=False,
+        max_tokens=8192,
     )
     return _strip_code_fences(res["text"])
 
 
 def _heal_episode_tsx(router: RelayRouter, current_tsx: str, error_feedback: str, lang: str) -> str:
+    api_cheatsheet = _build_motionkit_api_cheatsheet()
     prompt = (
-        "Fix the issues reported below in `ActiveEpisode.tsx`. Keep the exact exported `ActiveEpisodeProps` and `ActiveEpisode`. "
-        "Return ONLY the complete fixed TypeScript/TSX file inside a ```tsx code block.\n\n"
+        "Fix ALL TypeScript and semantic issues reported below in `ActiveEpisode.tsx`. "
+        "Keep the exact exported `export interface ActiveEpisodeProps` and `export const ActiveEpisode: React.FC<ActiveEpisodeProps>`. "
+        "Use ONLY exact props from the API Cheatsheet below. "
+        "Return ONLY the complete, untruncated fixed TypeScript/TSX file inside a single ```tsx code block.\n\n"
+        f"{api_cheatsheet}\n\n"
         f"ISSUES TO FIX:\n{error_feedback}\n\n"
         f"CURRENT TSX:\n```tsx\n{current_tsx}\n```"
     )
-    stage = "script_si" if lang == "si" else "repair_plan"
-    res = router.complete_messages(stage, [{"role": "user", "content": prompt}], expect_json=False, temperature=0.2, use_cache=False)
+    res = router.complete_messages(
+        "tsx_coder",
+        [{"role": "user", "content": prompt}],
+        expect_json=False,
+        temperature=0.15,
+        use_cache=False,
+        max_tokens=8192,
+    )
     return _strip_code_fences(res["text"])
+
+
+def _build_deterministic_dynamic_cuts(script: dict, media_manifest: dict, style_id: str, lang: str) -> list[dict]:
+    """Zero-fail 18-cut DynamicMotionEpisode fallback plan if LLM JSON or bespoke TSX fails."""
+    acts = script.get("acts") or []
+    media_keys = list(media_manifest.keys())
+    mk0 = media_keys[0] if media_keys else ""
+    mk1 = media_keys[1] if len(media_keys) > 1 else mk0
+    title = str(script.get("source_title") or "GIGNILO Story")[:38]
+
+    def _short(idx: int, max_words: int = 8) -> str:
+        txt = str((acts[idx] if idx < len(acts) else {}).get("display") or title)
+        words = txt.split()
+        return " ".join(words[:max_words])
+
+    style_card_kind = {
+        "cinema_documentary": "glass_dossier",
+        "archival_dossier": "archival",
+        "cursor_blueprint": "cursor_box",
+        "royal_collage": "mosaic",
+    }.get(style_id, "media_card")
+
+    cuts = [
+        {"beat": 0, "kind": "cursor_box" if style_id == "cursor_blueprint" else "sticker", "mode": "dark", "bgWord": "WATCH THIS", "title": title[:26], "subtitle": _short(0, 7)},
+        {"beat": 0, "kind": "broll_sticker" if mk0 else "kinetic_words", "mediaKey": mk0, "bgWord": "TRUE STORY", "subtitle": _short(0, 10)},
+        {"beat": 0, "kind": "number", "mode": "dark", "bgWord": "FACT", "bigNumber": str(script.get("era_or_year") or "01"), "title": _short(1, 7)},
+
+        {"beat": 1, "kind": style_card_kind if mk0 else "kinetic_words", "mode": "light", "badge": "CONTEXT", "mediaKey": mk0, "title": _short(1, 9), "mosaicItems": [{"title": _short(1, 5), "badge": "01", "mediaKey": mk0}, {"title": _short(2, 5), "badge": "02", "mediaKey": mk1}, {"title": "Key Detail", "badge": "03"}, {"title": "Turning Point", "badge": "04"}]},
+        {"beat": 1, "kind": "kinetic_words", "mode": "dark", "bgWord": "STAKES", "badge": "THE SETUP", "title": _short(1, 10)},
+        {"beat": 1, "kind": "broll_sticker" if mk1 else "sticker", "mediaKey": mk1, "title": "STEP BY STEP", "subtitle": _short(2, 7)},
+
+        {"beat": 2, "kind": "media_card" if mk1 else "kinetic_words", "mode": "light", "badge": "ESCALATION", "mediaKey": mk1, "title": _short(2, 9)},
+        {"beat": 2, "kind": "split_sticker", "bgWord": "WHY?", "title": "THE TWIST", "subtitle": _short(2, 8)},
+        {"beat": 2, "kind": "kinetic_words", "mode": "dark", "bgWord": "PRESSURE", "title": _short(2, 11)},
+
+        {"beat": 3, "kind": "archival" if style_id == "archival_dossier" else "kinetic_words", "mode": "light", "mediaKey": mk0, "bgWord": "THE TWIST", "badge": "THE PAYOFF", "title": _short(3, 10)},
+        {"beat": 3, "kind": "broll_sticker" if mk0 else "sticker", "mediaKey": mk0, "title": "PAYOFF", "subtitle": _short(3, 8)},
+        {"beat": 3, "kind": "glass_dossier" if style_id == "cinema_documentary" else "kinetic_words", "mode": "dark", "badge": "KEY LESSON", "mediaKey": mk1, "title": _short(3, 11)},
+
+        {"beat": 4, "kind": "split_sticker", "title": "1-SECOND CHECK", "subtitle": _short(4, 7)},
+        {"beat": 4, "kind": "browser_compare", "bgWord": "SCAM CHECK", "browserScam": {"url": "wa-easy-task.xyz/fee", "title": "Deposit Fee Trap", "body": "Never pay upfront fees or deposits to apply."}, "browserOfficial": {"url": "company.com/careers", "title": "Official Portal", "body": "Legitimate employers never charge applicants."}},
+        {"beat": 4, "kind": "sticker", "mode": "alert", "bgWord": "NO PAYMENT", "cautionText": "SCAM ALERT • NEVER PAY FEES" if style_id == "dark_tech_3d" else "", "title": "NO PAYMENT", "subtitle": "Apply කරන්න සල්ලි එපා" if lang == "si" else "Never pay to apply"},
+
+        {"beat": 5, "kind": "telegram_card", "bgWord": "@GIGNILOBOT", "telegram": {"subtitle": "Telegram + WhatsApp Channels + Bot", "feature1Title": "STEP 01 • SKILL MATCH", "feature1Body": "Answer quick skill questions for scam-screened job alerts", "feature2Title": "STEP 02 • FREE SCAM CHECK", "feature2Body": "Tap Scam Check inside @GigniloBot anytime", "focusStep": 1}},
+        {"beat": 5, "kind": "telegram_card", "bgWord": "SCAM CHECK", "telegram": {"subtitle": "Free Scam Check + Daily Channels", "feature1Title": "STEP 01 • SKILL MATCH", "feature1Body": "Answer quick skill questions for scam-screened job alerts", "feature2Title": "STEP 02 • FREE SCAM CHECK", "feature2Body": "Tap Scam Check inside @GigniloBot anytime", "focusStep": 2}},
+        {"beat": 5, "kind": "outro", "bgWord": "GIGNILO"},
+    ]
+    return cuts
+
+
+def _generate_dynamic_cuts_plan(
+    router: RelayRouter,
+    *,
+    style_id: str,
+    lang: str,
+    script: dict,
+    media_manifest: dict,
+) -> list[dict]:
+    prompt = (
+        f"Style: {style_id} | Language: {lang} | Story: {script.get('source_title', '')}\n"
+        f"Beats (0..5): {json.dumps([a['display'] for a in script['acts']], ensure_ascii=False)}\n"
+        f"Media keys: {list(media_manifest.keys())}\n\n"
+        "Create an 18-cut DynamicMotionEpisode JSON plan (3 cuts per beat 0..5, NO shot > 2.6s). "
+        "Allowed `kind`: sticker, number, broll_sticker, media_card, split_sticker, browser_compare, telegram_card, archival, glass_dossier, cursor_box, mosaic, kinetic_words, outro. "
+        "End beat 5 with 2 telegram_card cuts (focusStep 1 then 2) + 1 outro cut. Never write 'verified', 'guaranteed', 'Direct Employer', or ✓/✕ on money/countries.\n"
+        'Return ONLY JSON: {"cuts": [{"beat": 0, "kind": "...", "title": "...", "subtitle": "...", "bgWord": "...", "mediaKey": "..."}]}'
+    )
+    try:
+        res = router.complete_messages("storyboard", [{"role": "user", "content": prompt}], expect_json=True, temperature=0.3, max_tokens=4096)
+        cuts = (res.get("json") or {}).get("cuts") or []
+        if len(cuts) >= 12:
+            return cuts[:22]
+    except Exception as e:
+        log.warning("LLM DynamicMotionEpisode plan fallback triggered (%s)", str(e)[:120])
+    return _build_deterministic_dynamic_cuts(script, media_manifest, style_id, lang)
 
 
 def run_smoke_agent(db: TursoDB, lang: str = "si", style: str = "tactile_editorial", fps: int = 30, voice: str = "auto") -> None:
@@ -303,70 +430,84 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
     code = _generate_bespoke_episode_tsx(router, style_id=style_id, lang=lang, script=chosen_script, beat_bounds=bounds, media_manifest=media_map, jobs=jobs)
     ACTIVE_TSX.write_text(code, encoding="utf-8")
 
-    # 4A. Semantic + TypeScript Self-Heal (up to 3 passes)
+    # 4A. Semantic + TypeScript Self-Heal (initial check + up to 3 self-heal passes, ALWAYS checking after final heal!)
     compiled_ok = False
-    for attempt in range(3):
+    last_reason = ""
+    for attempt in range(4):
         sem_chk = validate_tsx_semantics(code)
         ok_ts, ts_err = _run_tsc()
         if ok_ts and sem_chk["ok"]:
             compiled_ok = True
-            log.info("Bespoke ActiveEpisode.tsx compiled & passed semantic gate cleanly on pass %d!", attempt + 1)
+            log.info("Bespoke ActiveEpisode.tsx compiled & passed semantic gate cleanly on check #%d!", attempt + 1)
             break
         err_parts = []
         if not sem_chk["ok"]:
             err_parts.append("Semantic/Compliance violations:\n" + "\n".join(sem_chk["defects"]))
         if not ok_ts:
             err_parts.append(f"TypeScript compiler error:\n{ts_err}")
-        log.warning("ActiveEpisode.tsx check failed pass %d -> auto-healing...", attempt + 1)
-        code = _heal_episode_tsx(router, code, "\n\n".join(err_parts), lang)
+        last_reason = "\n\n".join(err_parts)
+        log.warning("ActiveEpisode.tsx check failed pass %d: %s", attempt + 1, last_reason[:800])
+        if attempt >= 3:
+            break
+        code = _heal_episode_tsx(router, code, last_reason, lang)
         ACTIVE_TSX.write_text(code, encoding="utf-8")
 
+    composition_id = "ActiveEpisode"
     if not compiled_ok:
         ACTIVE_TSX.write_text(backup_tsx, encoding="utf-8")
-        raise RuntimeError("Bespoke ActiveEpisode.tsx failed TypeScript/Semantic checks after 3 self-heal passes")
+        log.warning(
+            "WARNING: FALLBACK_TO_DYNAMIC_MOTION_EPISODE — bespoke ActiveEpisode.tsx failed after 3 self-heal passes (%s); generating typed DynamicMotionEpisode plan!",
+            last_reason[:300],
+        )
+        composition_id = "DynamicMotionEpisode"
+        props["cuts"] = _generate_dynamic_cuts_plan(router, style_id=style_id, lang=lang, script=chosen_script, media_manifest=media_map)
+        props_path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # 4B. 6-Frame Visual Preview + Self-Heal if Clipping/Overlap/Semantic Defect Detected!
-    preview_sheet = render_preview_contact_sheet(props_path, work / "preview_sheet.jpg", total_dur=bounds[-1], fps=fps)
+    preview_sheet = render_preview_contact_sheet(props_path, work / "preview_sheet.jpg", total_dur=bounds[-1], fps=fps, composition_id=composition_id)
     b64 = base64.b64encode(preview_sheet.read_bytes()).decode("ascii")
     narration = " ".join(a["display"] for a in chosen_script["acts"])
-    try:
-        vqc_res = router.complete_messages(
-            "visual_qc",
-            [
-                {"role": "system", "content": 'Inspect this 3x2 preview sheet of a 9:16 video. Flag text clipping, overlap, broken Sinhala glyphs, empty boring screens, or semantic errors. Return ONLY JSON: {"score": 0-100, "needs_fix": bool, "fix_notes": "exact CSS/JSX changes needed"}'},
-                {"role": "user", "content": [
-                    {"type": "text", "text": f"Language: {lang}. Story: {narration[:500]}. Inspect frames #1-#6 strictly."},
-                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
-                ]},
-            ],
-            expect_json=True,
-            temperature=0.0,
-            use_cache=False,
-        )
-        v_j = vqc_res.get("json") or {}
-        if v_j.get("needs_fix") or int(v_j.get("score") or 90) < 80:
-            log.warning("Visual QC requested self-heal (score=%s): %s", v_j.get("score"), v_j.get("fix_notes"))
-            healed = _heal_episode_tsx(router, code, f"Visual QC defects found in rendered frames:\n{v_j.get('fix_notes')}", lang)
-            ACTIVE_TSX.write_text(healed, encoding="utf-8")
-            ok2, _ = _run_tsc()
-            sem2 = validate_tsx_semantics(healed)
-            if ok2 and sem2["ok"]:
-                code = healed
-                preview_sheet = render_preview_contact_sheet(props_path, work / "preview_sheet.jpg", total_dur=bounds[-1], fps=fps)
-                log.info("Visual Self-Heal patch compiled & previewed cleanly!")
-            else:
-                ACTIVE_TSX.write_text(code, encoding="utf-8")
-    except Exception as e:
-        log.warning("Preview Vision QC skipped (%s)", str(e)[:120])
+    if composition_id == "ActiveEpisode":
+        try:
+            vqc_res = router.complete_messages(
+                "visual_qc",
+                [
+                    {"role": "system", "content": 'Inspect this 3x2 preview sheet of a 9:16 video. Flag text clipping, overlap, broken Sinhala glyphs, empty boring screens, or semantic errors. Return ONLY JSON: {"score": 0-100, "needs_fix": bool, "fix_notes": "exact CSS/JSX changes needed"}'},
+                    {"role": "user", "content": [
+                        {"type": "text", "text": f"Language: {lang}. Story: {narration[:500]}. Inspect frames #1-#6 strictly."},
+                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                    ]},
+                ],
+                expect_json=True,
+                temperature=0.0,
+                use_cache=False,
+            )
+            v_j = vqc_res.get("json") or {}
+            if v_j.get("needs_fix") or int(v_j.get("score") or 90) < 80:
+                log.warning("Visual QC requested self-heal (score=%s): %s", v_j.get("score"), v_j.get("fix_notes"))
+                healed = _heal_episode_tsx(router, code, f"Visual QC defects found in rendered frames:\n{v_j.get('fix_notes')}", lang)
+                ACTIVE_TSX.write_text(healed, encoding="utf-8")
+                ok2, err2 = _run_tsc()
+                sem2 = validate_tsx_semantics(healed)
+                if ok2 and sem2["ok"]:
+                    code = healed
+                    preview_sheet = render_preview_contact_sheet(props_path, work / "preview_sheet.jpg", total_dur=bounds[-1], fps=fps, composition_id=composition_id)
+                    log.info("Visual Self-Heal patch compiled & previewed cleanly!")
+                else:
+                    log.warning("Visual Self-Heal patch rejected (%s) — keeping verified code", (err2 or str(sem2["defects"]))[:300])
+                    ACTIVE_TSX.write_text(code, encoding="utf-8")
+        except Exception as e:
+            log.warning("Preview Vision QC skipped (%s)", str(e)[:120])
 
-    # Save generated bespoke TSX archive
-    (work / "BespokeEpisode.tsx").write_text(code, encoding="utf-8")
+    # Save generated bespoke TSX archive (or dynamic props archive)
+    if composition_id == "ActiveEpisode":
+        (work / "BespokeEpisode.tsx").write_text(code, encoding="utf-8")
 
     # 5. Final 1080x1920 H.264 Render + -14 LUFS Mix + Publish!
     silent_mp4 = work / "silent.mp4"
     final_mp4 = work / f"gignilo_{slot}_{tdate}.mp4"
     npx = "npx.cmd" if sys.platform == "win32" else "npx"
-    subprocess.run([npx, "remotion", "render", "src/index.ts", "ActiveEpisode", str(silent_mp4), f"--props={props_path}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p", "--muted"], cwd=str(ENGINE), check=True, shell=(sys.platform == "win32"))
+    subprocess.run([npx, "remotion", "render", "src/index.ts", composition_id, str(silent_mp4), f"--props={props_path}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p", "--muted"], cwd=str(ENGINE), check=True, shell=(sys.platform == "win32"))
 
     cut_events = [(0.04, "boom")] + [(round(t, 2), "pop" if i % 2 == 0 else "whoosh") for i, t in enumerate(bounds[1:-1])]
     mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
