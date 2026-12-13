@@ -29,12 +29,13 @@ on:
         type: choice
         options:
           - auto
-          - ref01_dot_cursor
-          - ref02_dark_neon_3d
-          - ref03_vox_paper
-          - ref04_collage_cyan
-          - ref05_kinetic_teal
-          - ref07_royal_purple
+          - tactile_editorial
+          - cinema_documentary
+          - swiss_kinetic
+          - archival_dossier
+          - dark_tech_3d
+          - cursor_blueprint
+          - royal_collage
       voice:
         description: "Narrator voice (auto = Orus SI / Puck HI / Charon EN)"
         required: false
@@ -69,6 +70,10 @@ jobs:
       RELAY_BASE_URL: ${{ secrets.RELAY_BASE_URL }}
       RELAY_API_KEY: ${{ secrets.RELAY_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+      GOOGLE_CLOUD_TTS_KEY: ${{ secrets.GOOGLE_CLOUD_TTS_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ALLOW_EDGE_FALLBACK: "false"
       MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
       MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
@@ -100,7 +105,7 @@ jobs:
             python -m factory.cli harvest
           elif [ "${{ inputs.mode }}" = "produce_live" ]; then
             SLOT="tt_lk"
-            if [ "${{ inputs.lang }}" = "hi" ]; then SLOT="yt_in"; fi
+            if [ "${{ inputs.lang }}" = "hi" ]; then SLOT="tt_in"; fi
             if [ "${{ inputs.lang }}" = "en" ]; then SLOT="yt_gl"; fi
             python -m factory.cli produce --slot "$SLOT" --mode new_story --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}" --style "${{ inputs.art_style }}"
           else

@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "smoke_agent (built-in video_2-grade showcase) | produce_agent (full AI bespoke TSX coder + Visual Self-Heal!)"
+        description: "smoke_agent (built-in 7-style tactile showcase) | produce_agent (full live Turso AI video!)"
         required: true
-        default: "smoke_agent"
+        default: "produce_agent"
         type: choice
         options:
-          - smoke_agent
           - produce_agent
+          - smoke_agent
       slot:
         description: "Slot (tt_lk=Sinhala SL | yt_in=India Hinglish | yt_gl=Global EN | tt_gl=Global TikTok EN)"
         required: true
@@ -22,7 +22,7 @@ on:
           - yt_gl
           - tt_gl
       style:
-        description: "Visual Style Archetype (auto rotates 7 distinct styles!)"
+        description: "Visual Style World (auto rotates 7 distinct styles!)"
         required: false
         default: "auto"
         type: choice
@@ -36,7 +36,7 @@ on:
           - cursor_blueprint
           - royal_collage
       voice:
-        description: "Narrator Voice"
+        description: "Narrator Voice (Orus SI / Puck HI / Charon EN)"
         required: false
         default: "auto"
         type: choice
@@ -67,6 +67,11 @@ jobs:
       RELAY_BASE_URL: ${{ secrets.RELAY_BASE_URL }}
       RELAY_API_KEY: ${{ secrets.RELAY_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+      GOOGLE_CLOUD_TTS_KEY: ${{ secrets.GOOGLE_CLOUD_TTS_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+      ALLOW_EDGE_FALLBACK: "false"
       MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
       MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
@@ -79,13 +84,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Restore TTS Voice Cache
+        uses: actions/cache@v4
+        with:
+          path: out/_tts_cache
+          key: gignilo-tts-cache-${{ github.run_id }}
+          restore-keys: |
+            gignilo-tts-cache-
       - name: Install FFmpeg, Python deps & Remotion
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
           pip install -r requirements.txt
           cd engine && npm install
-      - name: Run Antigravity Autonomous Studio Agent
+      - name: Run V15 Permanent Tactile Motion Studio
         run: |
           LANG_CODE="si"
           if [ "${{ inputs.slot }}" = "yt_in" ]; then LANG_CODE="hi"; fi
@@ -95,7 +107,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: agent-studio-${{ inputs.mode }}-${{ inputs.slot }}-${{ github.run_id }}
+          name: v15-studio-${{ inputs.mode }}-${{ inputs.slot }}-${{ github.run_id }}
           path: out/
           retention-days: 3
           if-no-files-found: ignore

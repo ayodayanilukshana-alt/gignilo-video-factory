@@ -7,20 +7,9 @@ export type StyleArchetypeId =
   | "cursor_blueprint"
   | "royal_collage";
 
-export type StyleCardPersonality =
-  | "tactile"
-  | "glass"
-  | "swiss"
-  | "archival"
-  | "tech3d"
-  | "blueprint"
-  | "collage";
-
 export interface StyleTheme {
   id: StyleArchetypeId;
   name: string;
-  personality: StyleCardPersonality;
-  defaultMode: "light" | "dark";
   lightBg: string;
   darkBg: string;
   alertBg: string;
@@ -34,16 +23,15 @@ export interface StyleTheme {
   showViewfinder: boolean;
   cardRadius: number;
   shadowOffset: number;
-  useSerifDisplay: boolean;
+  cardBorderPx: number;
+  preferDark: boolean;
 }
 
 export const STYLE_THEMES: Record<StyleArchetypeId, StyleTheme> = {
-  // 1. Warm paper grid + tilted hard-offset lime (#D4FF00) / crimson (#E11D48) sticker cards + 50/50 splits
+  // 1. Tactile Paper + Electric Lime & Crimson Offset-Shadow Cards (Signature video_2.mp4 Craft!)
   tactile_editorial: {
     id: "tactile_editorial",
-    name: "Tactile Editorial (Paper & Lime)",
-    personality: "tactile",
-    defaultMode: "light",
+    name: "Tactile Editorial (Lime & Paper)",
     lightBg: "#F1EFEA",
     darkBg: "#0D131F",
     alertBg: "#F8E8EA",
@@ -57,18 +45,17 @@ export const STYLE_THEMES: Record<StyleArchetypeId, StyleTheme> = {
     showViewfinder: true,
     cardRadius: 24,
     shadowOffset: 10,
-    useSerifDisplay: false,
+    cardBorderPx: 3.5,
+    preferDark: false,
   },
-  // 2. Deep obsidian (#080C14) + full-bleed dark-graded B-roll + frosted glass dossiers + warm amber gold (#F59E0B)
+  // 2. Vox / Netflix Dark Cinema Documentary (Deep Obsidian + Warm Amber Gold + Glass Dossiers)
   cinema_documentary: {
     id: "cinema_documentary",
-    name: "Cinema Documentary (Obsidian & Amber)",
-    personality: "glass",
-    defaultMode: "dark",
-    lightBg: "#0E1420",
+    name: "Cinema Documentary (Vox Gold)",
+    lightBg: "#F3EFE6",
     darkBg: "#080C14",
-    alertBg: "#1A0D12",
-    inkLight: "#F8FAFC",
+    alertBg: "#1F0D12",
+    inkLight: "#141210",
     inkDark: "#F8FAFC",
     accent: "#F59E0B",
     accent2: "#38BDF8",
@@ -76,79 +63,75 @@ export const STYLE_THEMES: Record<StyleArchetypeId, StyleTheme> = {
     gridKind: "none",
     gridStep: 56,
     showViewfinder: true,
-    cardRadius: 22,
+    cardRadius: 20,
     shadowOffset: 0,
-    useSerifDisplay: false,
+    cardBorderPx: 2,
+    preferDark: true,
   },
-  // 3. Ultra-crisp Pure White <-> Pitch Black instant flips + oversized bold Swiss type + electric cyan (#06B6D4) spotlights
+  // 3. Swiss High-Contrast Pure White <-> Pitch Black + Electric Cyan/Teal
   swiss_kinetic: {
     id: "swiss_kinetic",
-    name: "Swiss Kinetic (Pure Contrast & Cyan)",
-    personality: "swiss",
-    defaultMode: "light",
+    name: "Swiss Kinetic (Teal & Contrast)",
     lightBg: "#FFFFFF",
-    darkBg: "#06080C",
-    alertBg: "#ECFEFF",
+    darkBg: "#05070B",
+    alertBg: "#FFF1F2",
     inkLight: "#0A0D12",
     inkDark: "#FFFFFF",
-    accent: "#06B6D4",
-    accent2: "#14B8A6",
+    accent: "#14B8A6",
+    accent2: "#FACC15",
     danger: "#F43F5E",
     gridKind: "none",
     gridStep: 60,
     showViewfinder: false,
-    cardRadius: 12,
-    shadowOffset: 0,
-    useSerifDisplay: false,
+    cardRadius: 16,
+    shadowOffset: 8,
+    cardBorderPx: 3,
+    preferDark: false,
   },
-  // 4. Warm vintage parchment (#EFE9DC) + torn paper strips + sweeping red scanner line + classic serif contrast
+  // 4. Warm Archival Gallery Parchment + Crimson Marker + Yellow Highlighter
   archival_dossier: {
     id: "archival_dossier",
-    name: "Archival Dossier (Parchment & Scanner)",
-    personality: "archival",
-    defaultMode: "light",
-    lightBg: "#EFE9DC",
-    darkBg: "#1C1814",
-    alertBg: "#F5E4E0",
+    name: "Archival Dossier (Warm Parchment)",
+    lightBg: "#EFE8DA",
+    darkBg: "#171412",
+    alertBg: "#F6E5E2",
     inkLight: "#1A1614",
     inkDark: "#FAF6EE",
-    accent: "#FACC15",
-    accent2: "#0EA5E9",
+    accent: "#FDE047",
+    accent2: "#0284C7",
     danger: "#DC2626",
     gridKind: "ruled",
-    gridStep: 48,
+    gridStep: 46,
     showViewfinder: true,
-    cardRadius: 14,
-    shadowOffset: 8,
-    useSerifDisplay: true,
+    cardRadius: 16,
+    shadowOffset: 9,
+    cardBorderPx: 3,
+    preferDark: false,
   },
-  // 5. Matte charcoal (#0A0D12) + 3D perspective-tilted UI cards + glowing emerald (#10B981) / cobalt (#3B82F6) + caution tape
+  // 5. Dark 3D Tech UI + Glowing Emerald/Cobalt Neon + Caution Tape
   dark_tech_3d: {
     id: "dark_tech_3d",
-    name: "Dark Tech 3D (Charcoal & Neon)",
-    personality: "tech3d",
-    defaultMode: "dark",
-    lightBg: "#111622",
-    darkBg: "#0A0D12",
+    name: "Dark Tech 3D (Obsidian Emerald)",
+    lightBg: "#F4F7FB",
+    darkBg: "#070A10",
     alertBg: "#1C0C10",
-    inkLight: "#F8FAFC",
+    inkLight: "#0F172A",
     inkDark: "#FFFFFF",
-    accent: "#10B981",
+    accent: "#22C55E",
     accent2: "#3B82F6",
     danger: "#EF4444",
     gridKind: "dot",
-    gridStep: 46,
+    gridStep: 44,
     showViewfinder: false,
-    cardRadius: 26,
+    cardRadius: 28,
     shadowOffset: 0,
-    useSerifDisplay: false,
+    cardBorderPx: 2,
+    preferDark: true,
   },
-  // 6. Crisp architectural dot-grid (#F4F4F2) + sculpted glossy dark corners + dashed selection boxes + animated cursor
+  // 6. Crisp Architectural Dot-Grid + Glossy Dark Corner Blobs + Lime Selection
   cursor_blueprint: {
     id: "cursor_blueprint",
-    name: "Cursor Blueprint (Dot Grid & Cursor)",
-    personality: "blueprint",
-    defaultMode: "light",
+    name: "Cursor Blueprint (Dot Grid)",
     lightBg: "#F4F4F2",
     darkBg: "#111216",
     alertBg: "#FEF2F2",
@@ -161,29 +144,29 @@ export const STYLE_THEMES: Record<StyleArchetypeId, StyleTheme> = {
     gridStep: 40,
     showViewfinder: true,
     cardRadius: 20,
-    shadowOffset: 8,
-    useSerifDisplay: false,
+    shadowOffset: 7,
+    cardBorderPx: 3,
+    preferDark: false,
   },
-  // 7. Deep royal violet (#2E1065) & clean white + geometric starburst corners + 2x2 mosaic + vibrant electric lime (#A3E635)
+  // 7. Bold Royal Violet & Crisp White Starburst Mosaic + Electric Lime
   royal_collage: {
     id: "royal_collage",
     name: "Royal Collage (Violet & Lime)",
-    personality: "collage",
-    defaultMode: "dark",
     lightBg: "#FFFFFF",
     darkBg: "#2E1065",
-    alertBg: "#FAF5FF",
+    alertBg: "#FDF2F8",
     inkLight: "#141118",
     inkDark: "#FFFFFF",
     accent: "#A3E635",
-    accent2: "#A855F7",
+    accent2: "#C084FC",
     danger: "#E11D48",
     gridKind: "ruled",
     gridStep: 56,
     showViewfinder: false,
     cardRadius: 26,
     shadowOffset: 10,
-    useSerifDisplay: false,
+    cardBorderPx: 3.5,
+    preferDark: true,
   },
 };
 
