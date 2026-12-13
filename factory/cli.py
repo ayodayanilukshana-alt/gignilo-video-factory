@@ -213,7 +213,9 @@ def _render_video_bundle(
 
 
 def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "new_story", fps: int = 30, voice: str = "auto", style: str = "auto") -> None:
+    # Phase A1: Auto-reroute retired banned tt_in -> yt_in (YouTube Shorts India Hinglish)!
     if slot_key == "tt_in":
+        log.info("Phase A1: Rerouting retired slot tt_in -> yt_in (YouTube Shorts India)")
         slot_key = "yt_in"
     # Route video slots straight through the V14 Antigravity Bespoke TSX Coding & Visual Self-Heal Agent!
     if slot_key in ("tt_lk", "tt_lk_pm", "yt_in", "yt_in_pm", "yt_gl", "tt_gl", "ig_in"):

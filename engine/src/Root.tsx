@@ -23,7 +23,10 @@ const DEFAULT_FACTORY_PROPS: FactoryProps = {
   totalDurationSec: 10,
   footer: "Pay & eligibility vary • Never pay to apply",
   dna: defaultDna as StyleDNA,
-  scenes: [],
+  scenes: [
+    { id: "s1", layout: "L3", mode: "dark", duration_s: 5, badge: "PHASE A", headline: "Zero AI Slop Engine" },
+    { id: "s2", layout: "L4", mode: "dark", duration_s: 5, card: { kind: "end_card", bot_handle: "@GigniloBot", channels_line: "Telegram + WhatsApp", cta_benefit: "Free Scam Check" } },
+  ],
   words: [],
 };
 

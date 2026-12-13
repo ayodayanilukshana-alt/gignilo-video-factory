@@ -1,5 +1,9 @@
 """
-V6 Hardened Region-Matched Live Job Selector (Blocks ANZ/US/UK/EU-only jobs & broken pay strings!).
+V11 Real-Company Region-Matched Job Selector.
+Fixes the hilarious "Direct Employer සමාගමේ" bug permanently:
+  - Strictly rejects jobs with missing/generic company names ("Direct Employer", "Unknown", "Confidential", "N/A").
+  - Strictly blocks US/UK/CA/EU/AU/NZ/ANZ-only jobs for LK/IN slots.
+  - Formats clean, natural pay labels (never bogus $400 stipends on senior roles).
 """
 import logging
 import re
@@ -16,6 +20,10 @@ FOREIGN_ONLY_RE = re.compile(
     re.I,
 )
 
+GENERIC_COMPANIES = {
+    "", "direct employer", "unknown", "confidential", "n/a", "none", "company", "employer", "hiring", "remote", "anonymous", "various"
+}
+
 PAY_RE = re.compile(
     r"(\$\s?\d[\d,]*(?:\.\d+)?(?:k|K)?(?:\s?[-–]\s?\$?\d[\d,]*(?:\.\d+)?(?:k|K)?)?\s?(?:/hour|/hr|/month|/mo|/year|/yr)|"
     r"\$\s?\d[\d,]*(?:\.\d+)?(?:k|K)(?:\s?[-–]\s?\$?\d[\d,]*(?:\.\d+)?(?:k|K))?|"
@@ -25,9 +33,22 @@ PAY_RE = re.compile(
 )
 
 
+def is_real_company(name: str) -> bool:
+    c = (name or "").strip()
+    if len(c) < 2:
+        return False
+    if c.lower() in GENERIC_COMPANIES:
+        return False
+    if c.lower().startswith(("direct ", "confidential", "unknown")):
+        return False
+    return True
+
+
 def is_job_region_safe(job: dict, region: str) -> bool:
     blob = " ".join(str(job.get(k) or "") for k in ("title", "company", "summary", "channels")).strip()
     if FOREIGN_ONLY_RE.search(blob):
+        return False
+    if not is_real_company(str(job.get("company") or "")):
         return False
 
     if region == "lk" and "elig_lk" in job:
@@ -51,7 +72,7 @@ def extract_pay_display(job: dict) -> str:
     if m:
         val = m.group(1).strip()
         if re.fullmatch(r"\$\s?[1-9]\d{2}", val) and any(w in str(job.get("title", "")).lower() for w in ("manager", "director", "senior", "lead", "head", "vp")):
-            return "USD Remote • See Portal"
+            return "USD Remote • $0 To Apply"
         return val
     return "USD Remote • $0 To Apply"
 
@@ -67,12 +88,14 @@ def select_and_reserve_jobs(db: TursoDB, region: str, day_lane: int, account: st
           AND j.url LIKE 'https://%'
           AND COALESCE(j.risk, 0) <= 3
           AND COALESCE(j.verdict, 'P') IN ('P', 'publish', 'published', 'approved')
+          AND length(trim(COALESCE(j.company, ''))) >= 2
+          AND lower(trim(COALESCE(j.company, ''))) NOT IN ('direct employer', 'unknown', 'confidential', 'n/a')
           AND NOT EXISTS (SELECT 1 FROM job_feature_log f WHERE f.job_id = j.id)
         ORDER BY
           CASE WHEN COALESCE(j.lane, 2) = ? THEN 1 ELSE 0 END DESC,
           COALESCE(j.value_score, 0) DESC,
           j.id DESC
-        LIMIT 40
+        LIMIT 50
         """,
         [day_lane],
     )
@@ -82,7 +105,7 @@ def select_and_reserve_jobs(db: TursoDB, region: str, day_lane: int, account: st
     for r in rows:
         if not is_job_region_safe(r, region):
             continue
-        co = str(r.get("company") or "Direct Employer").strip()
+        co = str(r.get("company") or "").strip()
         if co.lower() in seen_co and len(rows) > 4:
             continue
         job_id = int(r["id"])
@@ -106,5 +129,5 @@ def select_and_reserve_jobs(db: TursoDB, region: str, day_lane: int, account: st
         if len(picked) >= limit:
             break
 
-    log.info("Selected %d strict region-safe (%s) jobs", len(picked), region.upper())
+    log.info("Selected %d real-company, region-safe (%s) jobs", len(picked), region.upper())
     return picked
