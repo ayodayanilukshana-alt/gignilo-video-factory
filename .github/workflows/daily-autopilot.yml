@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       slate:
-        description: "wave1 (tt_lk + yt_in + yt_gl + tt_gl + IG/FB/WA packs) | wave1_plus_pm (adds PM slots) | text_and_package"
+        description: "wave1 (4 videos parallel + IG/FB/WA packs) | wave1_plus_pm (6 videos parallel) | text_and_package"
         required: true
         default: "wave1"
         type: choice
@@ -36,29 +36,84 @@ concurrency:
   group: gignilo-daily-autopilot
   cancel-in-progress: false
 
+env:
+  TURSO_URL: ${{ secrets.TURSO_URL }}
+  TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+  RELAY_BASE_URL: ${{ secrets.RELAY_BASE_URL }}
+  RELAY_API_KEY: ${{ secrets.RELAY_API_KEY }}
+  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+  GOOGLE_CLOUD_TTS_KEY: ${{ secrets.GOOGLE_CLOUD_TTS_KEY }}
+  ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+  ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+  ALLOW_EDGE_FALLBACK: "false"
+  DAILY_WT_CAP: "2000000"
+  MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
+  MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
+  PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+  ADMIN_TG_BOT_TOKEN: ${{ secrets.ADMIN_TG_BOT_TOKEN }}
+  ADMIN_TG_CHAT_ID: ${{ secrets.ADMIN_TG_CHAT_ID }}
+  STUDIO_PANEL_URL: ${{ secrets.STUDIO_PANEL_URL }}
+  GIGNILO_GO_BASE: ${{ secrets.GIGNILO_GO_BASE }}
+
 jobs:
-  autopilot:
+  # JOB 1 (~35s): Run DB migrations, check vault & compute parallel video slot matrix
+  prepare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    env:
-      TURSO_URL: ${{ secrets.TURSO_URL }}
-      TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
-      RELAY_BASE_URL: ${{ secrets.RELAY_BASE_URL }}
-      RELAY_API_KEY: ${{ secrets.RELAY_API_KEY }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
-      GOOGLE_CLOUD_TTS_KEY: ${{ secrets.GOOGLE_CLOUD_TTS_KEY }}
-      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-      ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
-      ALLOW_EDGE_FALLBACK: "false"
-      DAILY_WT_CAP: "2000000"
-      MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
-      MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
-      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-      ADMIN_TG_BOT_TOKEN: ${{ secrets.ADMIN_TG_BOT_TOKEN }}
-      ADMIN_TG_CHAT_ID: ${{ secrets.ADMIN_TG_CHAT_ID }}
-      STUDIO_PANEL_URL: ${{ secrets.STUDIO_PANEL_URL }}
-      GIGNILO_GO_BASE: ${{ secrets.GIGNILO_GO_BASE }}
+    timeout-minutes: 10
+    outputs:
+      slate: ${{ steps.plan.outputs.slate }}
+      fps: ${{ steps.plan.outputs.fps }}
+      force: ${{ steps.plan.outputs.force }}
+      slots_json: ${{ steps.plan.outputs.slots_json }}
+      has_videos: ${{ steps.plan.outputs.has_videos }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install Python deps & prepare DB/Vault
+        run: |
+          pip install -r requirements.txt
+          python -m factory.agent.autopilot --phase prepare
+      - name: Build Parallel Slot Matrix
+        id: plan
+        run: |
+          SLATE="${{ inputs.slate }}"
+          if [ -z "$SLATE" ]; then SLATE="wave1"; fi
+          FPS="${{ inputs.fps }}"
+          if [ -z "$FPS" ]; then FPS="30"; fi
+          FORCE="${{ inputs.force }}"
+          if [ -z "$FORCE" ]; then FORCE="false"; fi
+
+          if [ "$SLATE" = "wave1_plus_pm" ]; then
+            SLOTS='["tt_lk","tt_lk_pm","yt_in","yt_in_pm","yt_gl","tt_gl"]'
+            HAS="true"
+          elif [ "$SLATE" = "text_and_package" ]; then
+            SLOTS='[]'
+            HAS="false"
+          else
+            SLOTS='["tt_lk","yt_in","yt_gl","tt_gl"]'
+            HAS="true"
+          fi
+
+          echo "slate=$SLATE" >> "$GITHUB_OUTPUT"
+          echo "fps=$FPS" >> "$GITHUB_OUTPUT"
+          echo "force=$FORCE" >> "$GITHUB_OUTPUT"
+          echo "slots_json=$SLOTS" >> "$GITHUB_OUTPUT"
+          echo "has_videos=$HAS" >> "$GITHUB_OUTPUT"
+
+  # JOB 2 (PARALLEL! ALL 4-6 VIDEOS RENDER SIMULTANEOUSLY IN ~10-14 MINS TOTAL!)
+  render_slot:
+    needs: prepare
+    if: needs.prepare.outputs.has_videos == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: ${{ fromJson(needs.prepare.outputs.slots_json) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -68,33 +123,53 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: "npm"
+          cache-dependency-path: engine/package-lock.json
       - name: Restore TTS Voice Cache
         uses: actions/cache@v4
         with:
           path: out/_tts_cache
-          key: gignilo-tts-cache-${{ github.run_id }}
+          key: gignilo-tts-${{ matrix.slot }}-${{ github.run_id }}
           restore-keys: |
-            gignilo-tts-cache-
+            gignilo-tts-${{ matrix.slot }}-
+            gignilo-tts-
       - name: Install FFmpeg, Python deps & Remotion
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
           pip install -r requirements.txt
           cd engine && npm install
-      - name: Run GIGNILO Overnight Daily Autopilot
+      - name: Render ${{ matrix.slot }} Video (4-Core Accelerated)
         run: |
-          SLATE="${{ inputs.slate }}"
-          if [ -z "$SLATE" ]; then SLATE="wave1"; fi
-          FPS="${{ inputs.fps }}"
-          if [ -z "$FPS" ]; then FPS="30"; fi
-          FORCE_FLAG=""
-          if [ "${{ inputs.force }}" = "true" ]; then FORCE_FLAG="--force"; fi
-          python -m factory.agent.autopilot --slate "$SLATE" --fps "$FPS" $FORCE_FLAG
+          SLOT="${{ matrix.slot }}"
+          LANG_CODE="si"
+          if [[ "$SLOT" == *"in"* ]]; then LANG_CODE="hi"; fi
+          if [[ "$SLOT" == *"gl"* ]]; then LANG_CODE="en"; fi
+          SKIP_FLAG="--skip-if-ready"
+          if [ "${{ needs.prepare.outputs.force }}" = "true" ]; then SKIP_FLAG=""; fi
+          python -m factory.agent.runner --mode produce_agent --slot "$SLOT" --lang "$LANG_CODE" --style auto --format auto --fps "${{ needs.prepare.outputs.fps }}" $SKIP_FLAG
       - name: Upload backup artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daily-autopilot-${{ github.run_id }}
+          name: autopilot-${{ matrix.slot }}-${{ github.run_id }}
           path: out/
           retention-days: 3
           if-no-files-found: ignore
+
+  # JOB 3 (~45s): Repackage IG/FB + Generate WhatsApp/FB Group Digests + Send Telegram Summary
+  finalize:
+    needs: [prepare, render_slot]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Repackage IG/FB, Generate Text Digests & Send Telegram Alert
+        run: |
+          pip install -r requirements.txt
+          python -m factory.agent.autopilot --phase finalize --slate "${{ needs.prepare.outputs.slate }}"

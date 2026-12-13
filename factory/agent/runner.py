@@ -167,9 +167,11 @@ def _render_motion_studio_bundle(
     props_path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
     silent_mp4 = work / "silent.mp4"
+    import os as _os
+    conc = str(max(2, min(4, _os.cpu_count() or 4)))
     npx = "npx.cmd" if sys.platform == "win32" else "npx"
     subprocess.run(
-        [npx, "remotion", "render", "src/index.ts", "MotionStudio", str(silent_mp4), f"--props={props_path}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p", "--muted"],
+        [npx, "remotion", "render", "src/index.ts", "MotionStudio", str(silent_mp4), f"--props={props_path}", "--codec=h264", "--crf=20", f"--concurrency={conc}", "--pixel-format=yuv420p", "--muted"],
         cwd=str(ENGINE),
         check=True,
         shell=(sys.platform == "win32"),

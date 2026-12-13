@@ -177,15 +177,86 @@ def run_daily_autopilot(
     return {"target_date": tdate, "ok": ok_slots, "failed": failed_slots}
 
 
+def run_prepare_only() -> None:
+    """Runs DB migrations (005-009) & auto-harvests vault ONCE before parallel matrix fan-out."""
+    db = TursoDB()
+    ensure_migrations_and_vault(db)
+    print("✅ Prepare phase complete (migrations & story vault verified).")
+
+
+def run_finalize_only(slate: str = "wave1") -> dict:
+    """Runs IG/FB repackaging + WA/FB/X text digests + logs daily summary + sends Telegram alert."""
+    db = TursoDB()
+    router = RelayRouter(db)
+    tdate = ist_today()
+
+    video_slots = SLATES.get(slate, SLATES["wave1"])
+    ok_slots: list[str] = []
+    failed_slots: list[str] = []
+    lines: list[str] = [f"🎬 *GIGNILO Daily Studio Slate Ready* (`{tdate}` | `{slate}`)"]
+
+    if db.enabled and video_slots:
+        for slot in video_slots:
+            rows = db.execute(
+                "SELECT asset_name, duration_s, genre, qc_score FROM vf_videos WHERE slot_key = ? AND target_date = ? AND status IN ('ready','uploaded') ORDER BY id DESC LIMIT 1",
+                [slot, tdate],
+            )
+            if rows:
+                r = rows[0]
+                ok_slots.append(slot)
+                lines.append(f"• `{slot}` ✅ `{r.get('duration_s')}s` | `{r.get('genre')}` | QC `{r.get('qc_score')}`")
+            else:
+                failed_slots.append(slot)
+                lines.append(f"• `{slot}` ⚠️ not ready")
+
+    repacked = run_repackaging(db, router, tdate)
+    if repacked:
+        ok_slots.extend(repacked)
+        lines.append(f"• Repackaged: `{', '.join(repacked)}` ✅")
+
+    text_done = run_text_digests(db, router, tdate)
+    if text_done:
+        ok_slots.extend(text_done)
+        lines.append(f"• Text Digests: `{', '.join(text_done)}` ✅")
+
+    studio_url = os.getenv("STUDIO_PANEL_URL", "").strip()
+    if studio_url:
+        lines.append(f"\nOpen Studio Panel: {studio_url}")
+    summary = "\n".join(lines)
+
+    if db.enabled:
+        try:
+            db.execute(
+                "INSERT INTO vf_daily_runs (target_date, slate_mode, slots_ok, slots_failed, summary) VALUES (?, ?, ?, ?, ?)",
+                [tdate, slate, json.dumps(ok_slots), json.dumps(failed_slots), summary],
+            )
+        except Exception:
+            pass
+
+    try:
+        send_telegram_alert(summary)
+    except Exception as e:
+        log.warning("Telegram summary alert skipped: %s", str(e)[:100])
+
+    print(summary)
+    return {"target_date": tdate, "ok": ok_slots, "failed": failed_slots}
+
+
 def main() -> None:
     load_dotenv()
-    p = argparse.ArgumentParser(description="GIGNILO V19 Overnight Daily Autopilot")
+    p = argparse.ArgumentParser(description="GIGNILO V19.1 Parallel Daily Autopilot")
     p.add_argument("--slate", choices=["wave1", "wave1_plus_pm", "text_and_package"], default="wave1")
+    p.add_argument("--phase", choices=["all", "prepare", "finalize"], default="all")
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--voice", default="auto")
     p.add_argument("--force", action="store_true")
     args = p.parse_args()
-    run_daily_autopilot(slate=args.slate, fps=args.fps, voice=args.voice, force_rerender=args.force)
+    if args.phase == "prepare":
+        run_prepare_only()
+    elif args.phase == "finalize":
+        run_finalize_only(slate=args.slate)
+    else:
+        run_daily_autopilot(slate=args.slate, fps=args.fps, voice=args.voice, force_rerender=args.force)
 
 
 if __name__ == "__main__":
