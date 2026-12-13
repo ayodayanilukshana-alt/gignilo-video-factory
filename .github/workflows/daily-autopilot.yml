@@ -1,0 +1,100 @@
+name: daily-autopilot
+
+on:
+  schedule:
+    # Runs automatically every day at 20:00 UTC = 01:30 AM IST (ready for morning upload!)
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+    inputs:
+      slate:
+        description: "wave1 (tt_lk + yt_in + yt_gl + tt_gl + IG/FB/WA packs) | wave1_plus_pm (adds PM slots) | text_and_package"
+        required: true
+        default: "wave1"
+        type: choice
+        options:
+          - wave1
+          - wave1_plus_pm
+          - text_and_package
+      force:
+        description: "Regenerate slots even if already ready today?"
+        required: false
+        default: false
+        type: boolean
+      fps:
+        description: "Frame rate"
+        required: true
+        default: "30"
+        type: choice
+        options:
+          - "30"
+          - "60"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gignilo-daily-autopilot
+  cancel-in-progress: false
+
+jobs:
+  autopilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TURSO_URL: ${{ secrets.TURSO_URL }}
+      TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+      RELAY_BASE_URL: ${{ secrets.RELAY_BASE_URL }}
+      RELAY_API_KEY: ${{ secrets.RELAY_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+      GOOGLE_CLOUD_TTS_KEY: ${{ secrets.GOOGLE_CLOUD_TTS_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+      ALLOW_EDGE_FALLBACK: "false"
+      DAILY_WT_CAP: "2000000"
+      MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
+      MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      ADMIN_TG_BOT_TOKEN: ${{ secrets.ADMIN_TG_BOT_TOKEN }}
+      ADMIN_TG_CHAT_ID: ${{ secrets.ADMIN_TG_CHAT_ID }}
+      STUDIO_PANEL_URL: ${{ secrets.STUDIO_PANEL_URL }}
+      GIGNILO_GO_BASE: ${{ secrets.GIGNILO_GO_BASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Restore TTS Voice Cache
+        uses: actions/cache@v4
+        with:
+          path: out/_tts_cache
+          key: gignilo-tts-cache-${{ github.run_id }}
+          restore-keys: |
+            gignilo-tts-cache-
+      - name: Install FFmpeg, Python deps & Remotion
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          pip install -r requirements.txt
+          cd engine && npm install
+      - name: Run GIGNILO Overnight Daily Autopilot
+        run: |
+          SLATE="${{ inputs.slate }}"
+          if [ -z "$SLATE" ]; then SLATE="wave1"; fi
+          FPS="${{ inputs.fps }}"
+          if [ -z "$FPS" ]; then FPS="30"; fi
+          FORCE_FLAG=""
+          if [ "${{ inputs.force }}" = "true" ]; then FORCE_FLAG="--force"; fi
+          python -m factory.agent.autopilot --slate "$SLATE" --fps "$FPS" $FORCE_FLAG
+      - name: Upload backup artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-autopilot-${{ github.run_id }}
+          path: out/
+          retention-days: 3
+          if-no-files-found: ignore

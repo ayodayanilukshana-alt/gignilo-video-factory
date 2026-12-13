@@ -243,11 +243,16 @@ def run_smoke_agent(db: TursoDB, lang: str = "si", style: str = "tactile_editori
     print(f"✅ V15 STUDIO SMOKE COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={style_id} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
 
 
-def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fps: int = 30, voice: str = "auto", allow_edge_fallback: bool | None = None, fmt: str = "auto") -> None:
+def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fps: int = 30, voice: str = "auto", allow_edge_fallback: bool | None = None, fmt: str = "auto", skip_if_ready: bool = False) -> dict:
     if slot == "tt_in":
         slot = "yt_in"
     router = RelayRouter(db)
     tdate = ist_today()
+    if skip_if_ready and db.enabled:
+        existing = db.execute("SELECT id, asset_name FROM vf_videos WHERE slot_key = ? AND target_date = ? AND status IN ('ready','uploaded') LIMIT 1", [slot, tdate])
+        if existing:
+            log.info("Slot '%s' already ready/uploaded for %s (video #%s) — skipping!", slot, tdate, existing[0]["id"])
+            return {"slot": slot, "skipped": True, "video_id": existing[0]["id"], "asset_name": existing[0].get("asset_name", "")}
     region = "lk" if "lk" in slot else ("in" if "in" in slot else "ww")
     lang = "si" if region == "lk" else ("hi" if region == "in" else "en")
     genre, lane = pick_genre_and_lane(slot, tdate)
@@ -327,17 +332,22 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
         )
         db.execute("UPDATE vf_source_facts SET used = used + 1 WHERE id = ?", [chosen_fact["id"]])
         db.execute("UPDATE vf_videos SET status='voided' WHERE slot_key=? AND target_date=? AND status NOT IN ('voided','failed')", [slot, tdate])
+        script_meta = dict(chosen_script)
+        script_meta["_studio"] = {"format_id": creative_meta["format_id"], "style_id": style_id, "cuts": res["cuts"]}
         db.execute(
-            "INSERT INTO vf_videos (slot_key, target_date, status, genre, voice_engine, qc_score, mp4_url, release_tag, asset_name, cover_url, duration_s, size_bytes, ready_at) VALUES (?, ?, 'ready', ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))",
-            [slot, tdate, genre, res["voice_engine"], res["qc_score"], up.get("api_url") or up.get("download_url") or "", tag, out_name, cover_url, res["duration_s"], res["size_bytes"]],
+            "INSERT INTO vf_videos (slot_key, target_date, status, genre, script_json, voice_engine, qc_score, mp4_url, release_tag, asset_name, cover_url, duration_s, size_bytes, ready_at) VALUES (?, ?, 'ready', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))",
+            [slot, tdate, f"{genre} • {creative_meta['format_id']}", json.dumps(script_meta, ensure_ascii=False), res["voice_engine"], res["qc_score"], up.get("api_url") or up.get("download_url") or "", tag, out_name, cover_url, res["duration_s"], res["size_bytes"]],
         )
+        vrows = db.execute("SELECT id FROM vf_videos WHERE slot_key=? AND target_date=? AND status='ready' ORDER BY id DESC LIMIT 1", [slot, tdate])
+        vid_id = int(vrows[0]["id"]) if vrows else None
         db.execute("UPDATE vf_posts SET status='void' WHERE slot_key=? AND target_date=?", [slot, tdate])
         db.execute(
-            "INSERT INTO vf_posts (slot_key, target_date, kind, title, caption, pinned_comment, hashtags, tracked_url, status) VALUES (?, ?, 'video_post', ?, ?, ?, ?, ?, 'ready')",
-            [slot, tdate, pack["title"], pack["caption"], pack["pinned_comment"], pack["hashtags"], pack["tracked_url"]],
+            "INSERT INTO vf_posts (video_id, slot_key, target_date, kind, title, caption, pinned_comment, hashtags, tracked_url, status) VALUES (?, ?, ?, 'video_post', ?, ?, ?, ?, ?, 'ready')",
+            [vid_id, slot, tdate, pack["title"], pack["caption"], pack["pinned_comment"], pack["hashtags"], pack["tracked_url"]],
         )
 
-    print(f"✅ V15 PERMANENT STUDIO LIVE COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={style_id} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
+    print(f"✅ V19 STUDIO LIVE COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Format={creative_meta['format_id']} | Style={style_id} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
+    return {"slot": slot, "skipped": False, "asset_name": out_name, "duration_s": res["duration_s"], "format_id": creative_meta["format_id"], "style_id": style_id, "qc_score": res["qc_score"]}
 
 
 def main() -> None:
@@ -351,6 +361,7 @@ def main() -> None:
     p.add_argument("--voice", default="auto")
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--allow-edge-fallback", action="store_true")
+    p.add_argument("--skip-if-ready", action="store_true")
     args = p.parse_args()
 
     db = TursoDB()
@@ -358,7 +369,7 @@ def main() -> None:
     if args.mode == "smoke_agent":
         run_smoke_agent(db, lang=args.lang, style=args.style, fps=args.fps, voice=args.voice, allow_edge_fallback=allow_edge)
     else:
-        run_autonomous_agent_episode(db, slot=args.slot, style=args.style, fps=args.fps, voice=args.voice, allow_edge_fallback=allow_edge, fmt=args.format)
+        run_autonomous_agent_episode(db, slot=args.slot, style=args.style, fps=args.fps, voice=args.voice, allow_edge_fallback=allow_edge, fmt=args.format, skip_if_ready=args.skip_if_ready)
 
 
 if __name__ == "__main__":

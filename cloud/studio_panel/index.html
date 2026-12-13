@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GIGNILO — Video Studio & Autopilot Command</title>
+  <style>
+    :root {
+      --bg: #090d14;
+      --surface: #111827;
+      --card: #151e30;
+      --border: rgba(255,255,255,0.1);
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #d4ff00;
+      --accent-ink: #090d14;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --danger: #f43f5e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.45; }
+    header { position: sticky; top: 0; z-index: 20; background: rgba(9,13,20,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 900; font-size: 18px; letter-spacing: 0.4px; }
+    .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 900; font-size: 20px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button { font: inherit; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); padding: 8px 12px; }
+    button { cursor: pointer; font-weight: 700; transition: 0.15s; }
+    button:hover { border-color: rgba(255,255,255,0.28); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn-blue { background: rgba(56,189,248,0.16); color: var(--blue); border-color: rgba(56,189,248,0.35); }
+    .btn-green { background: rgba(34,197,94,0.16); color: var(--green); border-color: rgba(34,197,94,0.35); }
+    .tabs { display: flex; gap: 8px; padding: 14px 20px 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tab { background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 16px; color: var(--muted); font-weight: 800; }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    main { max-width: 1260px; margin: 0 auto; padding: 20px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .p-ready { background: rgba(56,189,248,0.18); color: var(--blue); }
+    .p-uploaded, .p-posted { background: rgba(34,197,94,0.2); color: var(--green); }
+    .p-pending { background: rgba(148,163,184,0.18); color: var(--muted); }
+    .p-failed { background: rgba(244,63,94,0.2); color: var(--danger); }
+    .meta { font-size: 12px; color: var(--muted); }
+    .cover { width: 100%; border-radius: 10px; border: 1px solid var(--border); max-height: 220px; object-fit: cover; background: #0a0f18; }
+    .copy-box { background: rgba(9,13,20,0.65); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 13px; white-space: pre-wrap; max-height: 125px; overflow-y: auto; color: #e2e8f0; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn-sm { font-size: 12px; padding: 6px 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: var(--accent-ink); padding: 12px 18px; border-radius: 12px; font-weight: 800; box-shadow: 0 10px 30px rgba(0,0,0,0.4); display: none; z-index: 99; }
+    video { width: 100%; border-radius: 12px; max-height: 420px; background: #000; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="logo">G</div><span>GIGNILO Video Studio</span></div>
+    <div class="controls">
+      <input type="date" id="datePick" />
+      <input type="password" id="adminKey" placeholder="Admin Key" style="width:140px" />
+      <button class="btn-primary" onclick="loadSlate()">Refresh</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="switchTab('slate', this)">🎬 Daily Slate</button>
+    <button class="tab" onclick="switchTab('links', this)">🔗 Bio Links (/go)</button>
+    <button class="tab" onclick="switchTab('metrics', this)">📊 Metrics & Growth</button>
+    <button class="tab" onclick="switchTab('autopilot', this)">⚙️ Autopilot Controls</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: DAILY SLATE -->
+    <section id="tab-slate" class="panel active">
+      <div class="row" style="margin-bottom:14px">
+        <div id="slateSummary" class="meta">Loading today's slate...</div>
+        <div class="btn-row">
+          <button class="btn-primary btn-sm" onclick="triggerWorkflow('daily-autopilot.yml', {slate:'wave1', fps:'30'})">🚀 Run Wave 1 Slate</button>
+          <button class="btn-blue btn-sm" onclick="triggerWorkflow('daily-autopilot.yml', {slate:'text_and_package', fps:'30'})">📦 Repackage + Text Packs</button>
+        </div>
+      </div>
+      <div id="slateGrid" class="grid"></div>
+    </section>
+
+    <!-- TAB 2: BIO LINKS -->
+    <section id="tab-links" class="panel">
+      <div class="card">
+        <div class="row"><strong>Tracked /go/&lt;code&gt; Bio Links & Clicks</strong><span class="meta">Edit destination URLs anytime without redeploying!</span></div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Short Code</th><th>Slot</th><th>Clicks (Today / 7d / All)</th><th>Destination URL</th><th>Save</th></tr></thead>
+            <tbody id="linksBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: METRICS -->
+    <section id="tab-metrics" class="panel">
+      <div class="card" style="margin-bottom:16px">
+        <strong>Log Platform Performance (Weekly / Per-Post)</strong>
+        <div class="controls" style="margin-top:8px">
+          <select id="mSlot"><option value="tt_lk">tt_lk (TikTok SL)</option><option value="yt_in">yt_in (YT India)</option><option value="yt_gl">yt_gl (YT Global)</option><option value="tt_gl">tt_gl (TikTok Global)</option><option value="ig_gl">ig_gl (IG Global)</option><option value="fb_page">fb_page</option></select>
+          <input type="number" id="mViews" placeholder="Views" style="width:110px" />
+          <input type="number" step="0.1" id="mAvgPct" placeholder="Avg % Viewed" style="width:130px" />
+          <input type="number" step="0.1" id="mViewed" placeholder="Viewed vs Swiped %" style="width:160px" />
+          <input type="number" id="mShares" placeholder="Shares/Sends" style="width:120px" />
+          <input type="number" id="mSaves" placeholder="Saves" style="width:100px" />
+          <input type="number" id="mTaps" placeholder="Link Taps" style="width:110px" />
+          <button class="btn-primary" onclick="saveMetric()">Save Metric</button>
+        </div>
+      </div>
+      <div class="card">
+        <strong>Recent Performance Log</strong>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Date</th><th>Slot</th><th>Views</th><th>Avg %</th><th>Viewed %</th><th>Shares</th><th>Saves</th><th>Link Taps</th></tr></thead>
+            <tbody id="metricsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AUTOPILOT CONTROLS -->
+    <section id="tab-autopilot" class="panel">
+      <div class="grid" style="margin-bottom:18px">
+        <div class="card">
+          <strong>🚀 Overnight Wave 1 (4 Videos + IG/FB/WA Packs)</strong>
+          <div class="meta">Produces tt_lk, yt_in, yt_gl, tt_gl + repackages ig_gl, fb_page, ig_in + daily WA/FB/X text digests.</div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="triggerWorkflow('daily-autopilot.yml', {slate:'wave1', fps:'30'})">Run Wave 1 Now</button>
+            <button class="btn-blue" onclick="triggerWorkflow('daily-autopilot.yml', {slate:'wave1_plus_pm', fps:'30'})">Run Wave 1 + PM (6 Videos)</button>
+          </div>
+        </div>
+        <div class="card">
+          <strong>🗄️ Vault & Database Maintenance</strong>
+          <div class="meta">Apply pending SQL migrations (005-009) or harvest fresh documentary stories into Turso.</div>
+          <div class="btn-row">
+            <button class="btn-green" onclick="triggerWorkflow('phase1-test.yml', {mode:'harvest', lang:'si', fps:'30'})">🌱 Harvest Vault</button>
+            <button onclick="triggerWorkflow('phase1-test.yml', {mode:'init_db', lang:'si', fps:'30'})">🗄️ Init / Migrate DB</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <strong>Recent Daily Autopilot Runs</strong>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Date</th><th>Mode</th><th>Succeeded</th><th>Failed</th><th>Logged At</th></tr></thead>
+            <tbody id="runsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const keyInput = document.getElementById("adminKey");
+    const datePick = document.getElementById("datePick");
+    keyInput.value = localStorage.getItem("gignilo_admin_key") || "";
+    keyInput.addEventListener("change", () => localStorage.setItem("gignilo_admin_key", keyInput.value.trim()));
+
+    const istNow = new Date(Date.now() + 5.5 * 3600 * 1000);
+    datePick.value = istNow.toISOString().slice(0, 10);
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    function hdrs() {
+      const h = { "Content-Type": "application/json" };
+      const k = keyInput.value.trim();
+      if (k) h["X-Admin-Key"] = k;
+      return h;
+    }
+
+    function mediaUrl(rawUrl, name, dl = false) {
+      const k = encodeURIComponent(keyInput.value.trim());
+      return `/api/studio/media?url=${encodeURIComponent(rawUrl)}&name=${encodeURIComponent(name || "video.mp4")}&dl=${dl ? 1 : 0}&key=${k}`;
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    async function copyTxt(txt, label) {
+      await navigator.clipboard.writeText(txt || "");
+      toast(`Copied ${label}!`);
+    }
+
+    async function triggerWorkflow(workflow, inputs) {
+      try {
+        const r = await fetch("/api/studio/trigger", { method: "POST", headers: hdrs(), body: JSON.stringify({ workflow, inputs }) });
+        const d = await r.json();
+        if (!d.ok) return toast("Error: " + d.error);
+        toast(`Triggered ${workflow}! Check GitHub Actions.`);
+      } catch (e) { toast("Trigger failed: " + e.message); }
+    }
+
+    async function markUploaded(videoId, postId) {
+      const r = await fetch("/api/studio/mark", { method: "POST", headers: hdrs(), body: JSON.stringify({ action: "mark_uploaded", video_id: videoId, post_id: postId }) });
+      const d = await r.json();
+      if (d.ok) { toast("Marked as Uploaded!"); loadSlate(); } else toast("Error: " + d.error);
+    }
+
+    async function saveLink(code, slotKey) {
+      const targetUrl = document.getElementById("lnk_" + code).value.trim();
+      const r = await fetch("/api/studio/mark", { method: "POST", headers: hdrs(), body: JSON.stringify({ action: "update_link", code, slot_key: slotKey, target_url: targetUrl }) });
+      const d = await r.json();
+      toast(d.ok ? `Updated /go/${code}!` : "Error: " + d.error);
+    }
+
+    async function saveMetric() {
+      const payload = {
+        action: "save_metric",
+        slot_key: document.getElementById("mSlot").value,
+        target_date: datePick.value,
+        views: Number(document.getElementById("mViews").value || 0),
+        avg_pct_viewed: Number(document.getElementById("mAvgPct").value || 0),
+        viewed_vs_swiped: Number(document.getElementById("mViewed").value || 0),
+        shares_or_sends: Number(document.getElementById("mShares").value || 0),
+        saves: Number(document.getElementById("mSaves").value || 0),
+        link_taps: Number(document.getElementById("mTaps").value || 0),
+      };
+      const r = await fetch("/api/studio/mark", { method: "POST", headers: hdrs(), body: JSON.stringify(payload) });
+      const d = await r.json();
+      if (d.ok) { toast("Metric saved!"); loadSlate(); } else toast("Error: " + d.error);
+    }
+
+    async function loadSlate() {
+      const d = datePick.value;
+      const r = await fetch(`/api/studio/slate?date=${encodeURIComponent(d)}`, { headers: hdrs() });
+      const data = await r.json();
+      if (!data.ok) {
+        document.getElementById("slateSummary").textContent = "Error: " + data.error;
+        return;
+      }
+
+      const vidBySlot = {};
+      (data.videos || []).forEach((v) => { if (!vidBySlot[v.slot_key]) vidBySlot[v.slot_key] = v; });
+      const postBySlot = {};
+      (data.posts || []).forEach((p) => { if (!postBySlot[p.slot_key]) postBySlot[p.slot_key] = p; });
+      const clickByCode = {};
+      (data.clicks || []).forEach((c) => { clickByCode[c.code] = c; });
+
+      const activeSlots = (data.slots || []).filter((s) => s.enabled === 1);
+      const readyCount = activeSlots.filter((s) => (vidBySlot[s.slot_key] || postBySlot[s.slot_key])).length;
+      document.getElementById("slateSummary").textContent = `Date: ${data.date} • ${readyCount}/${activeSlots.length} active slots ready`;
+
+      const grid = document.getElementById("slateGrid");
+      grid.innerHTML = "";
+      activeSlots.forEach((slot) => {
+        const v = vidBySlot[slot.slot_key] || (slot.slot_key === "ig_gl" || slot.slot_key === "fb_page" ? vidBySlot["yt_gl"] : slot.slot_key === "ig_in" ? vidBySlot["yt_in"] : null);
+        const p = postBySlot[slot.slot_key];
+        const status = p?.status === "posted" || v?.status === "uploaded" ? "uploaded" : (v || p) ? "ready" : "pending";
+        const isVideoSlot = ["tt_lk", "tt_lk_pm", "yt_in", "yt_in_pm", "yt_gl", "tt_gl"].includes(slot.slot_key);
+        const fullCopy = p ? `${p.title || ""}
+
+${p.caption || ""}
+
+${p.hashtags || ""}
+
+Pinned Comment:
+${p.pinned_comment || ""}` : "";
+
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="row">
+            <div><strong>${slot.label}</strong><div class="meta">${slot.slot_key} • ${slot.account} • ${slot.local_time} IST</div></div>
+            <span class="pill p-${status}">${status}</span>
+          </div>
+          ${v && v.cover_url ? `<img class="cover" src="${mediaUrl(v.cover_url, "cover.jpg")}" loading="lazy" />` : ""}
+          ${v ? `<div class="meta">⏱ ${v.duration_s || "?"}s • ${v.genre || ""} • QC ${v.qc_score ?? "?"} • ${v.voice_engine || ""}</div>` : `<div class="meta">No render yet for ${data.date}</div>`}
+          ${p ? `<div class="copy-box">${(p.title ? p.title + "
+
+" : "") + (p.caption || "")}</div>` : ""}
+          <div class="btn-row">
+            ${v && v.mp4_url ? `<a href="${mediaUrl(v.mp4_url, v.asset_name || slot.slot_key + ".mp4", true)}"><button class="btn-primary btn-sm">⬇ Download MP4</button></a>` : ""}
+            ${p ? `<button class="btn-sm" onclick='copyTxt(${JSON.stringify(p.caption || "")}, "Caption")'>📋 Caption</button>` : ""}
+            ${p && p.pinned_comment ? `<button class="btn-sm" onclick='copyTxt(${JSON.stringify(p.pinned_comment)}, "Pinned Comment")'>📌 Pin</button>` : ""}
+            ${p ? `<button class="btn-sm" onclick='copyTxt(${JSON.stringify(fullCopy)}, "Full Pack")'>📋 All</button>` : ""}
+            ${(v || p) && status !== "uploaded" ? `<button class="btn-green btn-sm" onclick="markUploaded(${v ? v.id : "null"}, ${p ? p.id : "null"})">✅ Mark Uploaded</button>` : ""}
+            ${isVideoSlot ? `<button class="btn-blue btn-sm" onclick="triggerWorkflow('agent-studio.yml', {mode:'produce_agent', slot:'${slot.slot_key}', format:'auto', style:'auto', fps:'30'})">🔄 Render New</button>` : ""}
+          </div>
+        `;
+        grid.appendChild(el);
+      });
+
+      // Bio Links table
+      const lb = document.getElementById("linksBody");
+      lb.innerHTML = (data.links || []).map((l) => {
+        const c = clickByCode[l.code] || { today_clicks: 0, week_clicks: 0, total_clicks: 0 };
+        return `<tr>
+          <td><code>/go/${l.code}</code></td>
+          <td>${l.slot_key}</td>
+          <td><b>${c.today_clicks || 0}</b> / ${c.week_clicks || 0} / ${c.total_clicks || 0}</td>
+          <td><input id="lnk_${l.code}" value="${l.target_url}" style="width:100%;min-width:240px" /></td>
+          <td><button class="btn-primary btn-sm" onclick="saveLink('${l.code}','${l.slot_key}')">Save</button></td>
+        </tr>`;
+      }).join("");
+
+      // Metrics table
+      document.getElementById("metricsBody").innerHTML = (data.metrics || []).map((m) =>
+        `<tr><td>${m.target_date}</td><td>${m.slot_key}</td><td>${m.views}</td><td>${m.avg_pct_viewed}%</td><td>${m.viewed_vs_swiped}%</td><td>${m.shares_or_sends}</td><td>${m.saves}</td><td>${m.link_taps}</td></tr>`
+      ).join("") || `<tr><td colspan="8" class="meta">No metrics logged yet.</td></tr>`;
+
+      // Runs table
+      document.getElementById("runsBody").innerHTML = (data.runs || []).map((rn) =>
+        `<tr><td>${rn.target_date}</td><td>${rn.slate_mode}</td><td style="color:var(--green)">${rn.slots_ok}</td><td style="color:var(--danger)">${rn.slots_failed}</td><td>${rn.created_at}</td></tr>`
+      ).join("") || `<tr><td colspan="5" class="meta">No autopilot runs logged yet.</td></tr>`;
+    }
+
+    loadSlate();
+  </script>
+</body>
+</html>

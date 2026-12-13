@@ -121,7 +121,7 @@ def cmd_init_db(db: TursoDB) -> None:
         raise RuntimeError("TURSO_URL and TURSO_TOKEN must be set!")
     n1 = db.apply_sql_file(ROOT / "cloud" / "003_video_factory.sql")
     n2 = db.apply_sql_file(ROOT / "cloud" / "004_style_dnas_7refs.sql")
-    for mig in ("005_fix_style_palettes.sql", "006_upgrade_story_vault.sql", "007_vault_v13_upgrade.sql", "008_phase_a_slots.sql"):
+    for mig in ("005_fix_style_palettes.sql", "006_upgrade_story_vault.sql", "007_vault_v13_upgrade.sql", "008_phase_a_slots.sql", "009_autopilot_and_links.sql"):
         if (ROOT / "cloud" / mig).exists():
             db.apply_sql_file(ROOT / "cloud" / mig)
     n_facts = harvest_facts(db, limit_wiki=45)
@@ -213,9 +213,7 @@ def _render_video_bundle(
 
 
 def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "new_story", fps: int = 30, voice: str = "auto", style: str = "auto") -> None:
-    # Phase A1: Auto-reroute retired banned tt_in -> yt_in (YouTube Shorts India Hinglish)!
     if slot_key == "tt_in":
-        log.info("Phase A1: Rerouting retired slot tt_in -> yt_in (YouTube Shorts India)")
         slot_key = "yt_in"
     # Route video slots straight through the V14 Antigravity Bespoke TSX Coding & Visual Self-Heal Agent!
     if slot_key in ("tt_lk", "tt_lk_pm", "yt_in", "yt_in_pm", "yt_gl", "tt_gl", "ig_in"):
@@ -233,7 +231,12 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
         print(f"✅ Daily Text Packs ready for {target_date}!")
         return
 
-    if slot_key in ("package", "ig_gl", "fb_page"):
+    if slot_key in ("package", "ig_gl", "fb_page", "ig_in"):
+        from factory.agent.autopilot import run_repackaging
+        done = run_repackaging(db, router, target_date)
+        print(f"✅ Repackaged {done} for {target_date}!")
+        return
+    if False:
         yt_rows = db.execute("SELECT * FROM vf_videos WHERE slot_key = 'yt_gl' AND target_date = ? AND status IN ('ready','uploaded','needs_review') ORDER BY id DESC LIMIT 1", [target_date])
         if not yt_rows:
             return
@@ -289,7 +292,7 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
         if sc["fact_check"]["unsupported"] > 2:
             continue
         th = compute_topic_hash(f"{lang}|{sc.get('primary_entity', cand['title'])}", sc.get("era_or_year", ""))
-        ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "", lang=lang)
+        ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "")
         if not ok_mem:
             continue
         chosen_script, chosen_fact = sc, cand
@@ -376,7 +379,7 @@ def cmd_extract_style(db: TursoDB, url: str, name: str) -> None:
 def cmd_deadline_check(db: TursoDB, target_date: str) -> None:
     if not db.enabled:
         return
-    missing = [sk for sk in ("tt_lk", "yt_in", "yt_gl", "tt_gl") if not db.execute("SELECT 1 FROM vf_videos WHERE slot_key=? AND target_date=? AND status IN ('ready','uploaded')", [sk, target_date])]
+    missing = [sk for sk in ("tt_lk", "tt_in", "yt_gl") if not db.execute("SELECT 1 FROM vf_videos WHERE slot_key=? AND target_date=? AND status IN ('ready','uploaded')", [sk, target_date])]
     if missing:
         send_telegram_alert(f"⚠️ GIGNILO Video Factory ({target_date}): Missing slots at 05:37 IST: {', '.join(missing)}")
 

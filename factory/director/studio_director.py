@@ -196,6 +196,9 @@ def normalize_studio_shots(
             hl = str(sh.get("headline") or "").strip()
             if not hl:
                 sh["headline"] = _phrase_from_beat(beat_disp, 5)
+            if st == "stat_slam" and not str(sh.get("stat_value") or "").strip():
+                sh["stat_value"] = _phrase_from_beat(beat_disp, 2)
+                sh["stat_label"] = sh.get("stat_label") or sh["headline"]
             elif lang == "si" and st not in ("sticker_hook", "stat_slam") and _si_ratio(hl) < 0.25 and _si_ratio(beat_disp) >= 0.35:
                 sh["headline"] = _phrase_from_beat(beat_disp, 5)
                 sh["highlight"] = ""
