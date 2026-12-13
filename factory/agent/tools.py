@@ -19,7 +19,7 @@ import sys
 from dotenv import load_dotenv
 from PIL import Image, ImageDraw
 
-from factory.audio.align import align_acts_zero_drift
+from factory.audio.align import align_acts_zero_drift, compute_beat_bounds
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_acts_voice
 from factory.llm import RelayRouter
@@ -55,37 +55,88 @@ def ist_today() -> str:
     return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
 
 
-def pick_style_archetype_7day(db: TursoDB, slot: str, target_date: str, requested: str = "auto") -> str:
-    """Picks 1 of 7 visual style archetypes enforcing a strict 7-day cooldown and no same-day collision."""
-    if requested and requested in STYLE_ARCHETYPES:
-        return requested
+ARCHETYPE_TO_V14 = {
+    "collage_cutout": "tactile_editorial",
+    "polaroid_editorial": "cinema_documentary",
+    "kinetic_flip": "swiss_kinetic",
+    "documentary_gallery": "archival_dossier",
+    "3d_ui_kinetic": "dark_tech_3d",
+    "cursor_grid": "cursor_blueprint",
+    "bold_color_mosaic": "royal_collage",
+}
 
-    recent_7d: set[str] = set()
-    same_day: set[str] = set()
+
+def pick_style_with_ref_id(db: TursoDB, slot: str, target_date: str, requested: str = "auto") -> tuple[str, int | None]:
+    """
+    Atomic 7-day style rotation using Turso `reference_styles` (`last_used_at` per archetype)
+    plus `vf_videos` same-day guard so consecutive videos NEVER share the same style or palette.
+    """
+    if requested and requested in STYLE_ARCHETYPES:
+        ref_id = None
+        if db and db.enabled:
+            try:
+                rows = db.execute("SELECT id, dna_json FROM reference_styles WHERE enabled = 1 AND status = 'ready'")
+                for r in rows:
+                    dna = json.loads(str(r.get("dna_json") or "{}"))
+                    mapped = ARCHETYPE_TO_V14.get(str(dna.get("archetype") or ""), "")
+                    if mapped == requested:
+                        ref_id = int(r["id"])
+                        db.execute("UPDATE reference_styles SET last_used_at = datetime('now'), use_count = use_count + 1 WHERE id = ?", [ref_id])
+                        break
+            except Exception as e:
+                log.debug("Manual style ref_id update skipped: %s", e)
+        return requested, ref_id
+
     if db and db.enabled:
         try:
-            r7 = db.execute(
-                "SELECT props_hash FROM vf_videos WHERE props_hash IS NOT NULL AND status NOT IN ('voided', 'failed') AND created_at >= datetime('now', '-7 days')"
-            )
-            recent_7d = {str(r["props_hash"]) for r in r7 if r.get("props_hash") in STYLE_ARCHETYPES}
             rd = db.execute(
                 "SELECT props_hash FROM vf_videos WHERE target_date = ? AND props_hash IS NOT NULL AND status NOT IN ('voided', 'failed')",
                 [target_date],
             )
             same_day = {str(r["props_hash"]) for r in rd if r.get("props_hash") in STYLE_ARCHETYPES}
+
+            # 1) Strict 7-day cooldown via reference_styles.last_used_at
+            rows = db.execute(
+                """
+                SELECT id, dna_json FROM reference_styles
+                WHERE enabled = 1 AND status = 'ready'
+                  AND (last_used_at IS NULL OR last_used_at <= datetime('now', '-7 days'))
+                ORDER BY last_used_at IS NOT NULL, last_used_at ASC, id ASC
+                """
+            )
+            for r in rows:
+                dna = json.loads(str(r.get("dna_json") or "{}"))
+                st = ARCHETYPE_TO_V14.get(str(dna.get("archetype") or ""), "")
+                if st in STYLE_ARCHETYPES and st not in same_day:
+                    ref_id = int(r["id"])
+                    db.execute("UPDATE reference_styles SET last_used_at = datetime('now'), use_count = use_count + 1 WHERE id = ?", [ref_id])
+                    return st, ref_id
+
+            # 2) Relaxed fallback: pick oldest-used style not used today
+            rows2 = db.execute(
+                """
+                SELECT id, dna_json FROM reference_styles
+                WHERE enabled = 1 AND status = 'ready'
+                ORDER BY COALESCE(last_used_at, '1970-01-01') ASC, id ASC
+                """
+            )
+            for r in rows2:
+                dna = json.loads(str(r.get("dna_json") or "{}"))
+                st = ARCHETYPE_TO_V14.get(str(dna.get("archetype") or ""), "")
+                if st in STYLE_ARCHETYPES and st not in same_day:
+                    ref_id = int(r["id"])
+                    db.execute("UPDATE reference_styles SET last_used_at = datetime('now'), use_count = use_count + 1 WHERE id = ?", [ref_id])
+                    return st, ref_id
         except Exception as e:
-            log.debug("7-day style cooldown lookup skipped: %s", e)
+            log.debug("Turso reference_styles 7-day rotation fallback (%s)", e)
 
     seed = int(hashlib.md5(f"{target_date}_{slot}".encode("utf-8")).hexdigest()[:8], 16)
-    rotated = [STYLE_ARCHETYPES[(seed + i) % len(STYLE_ARCHETYPES)] for i in range(len(STYLE_ARCHETYPES))]
+    return STYLE_ARCHETYPES[seed % len(STYLE_ARCHETYPES)], None
 
-    for st in rotated:
-        if st not in recent_7d and st not in same_day:
-            return st
-    for st in rotated:
-        if st not in same_day:
-            return st
-    return rotated[0]
+
+def pick_style_archetype_7day(db: TursoDB, slot: str, target_date: str, requested: str = "auto") -> str:
+    st, _ = pick_style_with_ref_id(db, slot, target_date, requested=requested)
+    return st
 
 
 def render_preview_contact_sheet(props_path: Path, out_sheet: Path, total_dur: float, fps: int = 30) -> Path:
@@ -194,11 +245,15 @@ def main() -> None:
         odir.mkdir(parents=True, exist_ok=True)
         wav = odir / "voice.wav"
         tts_res = synthesize_acts_voice(sc["acts"], args.lang, wav, db=db, voice_override=args.voice)
-        words, _, tot = align_acts_zero_drift(sc["acts"], tts_res["act_durations"], [], act_wavs=tts_res.get("act_wavs"), total_audio_dur=tts_res["total_duration_s"])
-        bounds = [0.0]
-        for d in tts_res["act_durations"]:
-            bounds.append(round(bounds[-1] + float(d), 3))
-        bounds[-1] = round(max(bounds[-1] + 0.5, tot), 3)
+        words, _, tot = align_acts_zero_drift(
+            sc["acts"],
+            tts_res["act_durations"],
+            [],
+            act_wavs=tts_res.get("act_wavs"),
+            single_wav=tts_res.get("single_wav"),
+            total_audio_dur=tts_res["total_duration_s"],
+        )
+        bounds = compute_beat_bounds(sc["acts"], words, tot, act_durations=tts_res["act_durations"], single_wav=tts_res.get("single_wav"))
         tl = {"engine": tts_res["engine"], "voice": tts_res["voice"], "total_duration_s": bounds[-1], "beat_bounds": bounds, "words": words}
         (odir / "timeline.json").write_text(json.dumps(tl, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"✅ Audio + Timeline ready ({tl['total_duration_s']}s, {len(words)} words)")

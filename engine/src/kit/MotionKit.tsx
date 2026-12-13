@@ -21,10 +21,32 @@ const { fontFamily: notoSi } = loadSinhala("normal", { weights: ["500", "600", "
 
 export const KIT_FONT_UI = `${interFont}, ${notoSi}, sans-serif`;
 export const KIT_FONT_SI = `${notoSi}, ${interFont}, sans-serif`;
+export const KIT_FONT_SERIF = `Georgia, "Times New Roman", ${notoSi}, serif`;
 
-export function kitFont(lang: string): string {
-  return lang === "si" ? KIT_FONT_SI : KIT_FONT_UI;
+export function kitFont(lang: string, useSerif = false): string {
+  if (lang === "si") return KIT_FONT_SI;
+  return useSerif ? KIT_FONT_SERIF : KIT_FONT_UI;
 }
+
+/**
+ * Continuous Living Camera Motion Wrapper:
+ * Prevents any shot from ever sitting dead/frozen by applying a smooth 1.00 -> 1.06 (or 1.06 -> 1.00) push/pull drift.
+ */
+export const CameraDrift: React.FC<{
+  seed?: number;
+  children: React.ReactNode;
+}> = ({ seed = 1, children }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const p = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 1], { extrapolateRight: "clamp" });
+  const sc = seed % 2 === 0 ? interpolate(p, [0, 1], [1.0, 1.055]) : interpolate(p, [0, 1], [1.055, 1.0]);
+  const tx = seed % 3 === 0 ? interpolate(p, [0, 1], [-8, 8]) : interpolate(p, [0, 1], [6, -6]);
+  return (
+    <AbsoluteFill style={{ transform: `scale(${sc}) translateX(${tx}px)`, willChange: "transform" }}>
+      {children}
+    </AbsoluteFill>
+  );
+};
 
 export interface KitWord {
   disp: string;
@@ -40,14 +62,16 @@ export const StageSurface: React.FC<{
   theme: StyleTheme;
   mode?: "light" | "dark" | "alert";
   bgWord?: string;
-}> = ({ theme, mode = "light", bgWord }) => {
+}> = ({ theme, mode, bgWord }) => {
   const frame = useCurrentFrame();
-  const bg = mode === "dark" ? theme.darkBg : mode === "alert" ? theme.alertBg : theme.lightBg;
-  const isDark = mode === "dark";
+  const effectiveMode = mode || theme.defaultMode;
+  const bg = effectiveMode === "dark" ? theme.darkBg : effectiveMode === "alert" ? theme.alertBg : theme.lightBg;
+  const isDark = effectiveMode === "dark" || (effectiveMode === "alert" && (theme.id === "cinema_documentary" || theme.id === "dark_tech_3d"));
   const lineCol = isDark ? "rgba(255,255,255,0.06)" : "rgba(17,19,23,0.065)";
   const step = theme.gridStep || 52;
   const drift = (frame * 0.45) % step;
-  const wmShift = interpolate(frame, [0, 120], [50, -90]);
+  const wmShift = interpolate(frame, [0, 90], [45, -75]);
+  const scanY = interpolate((frame * 9) % 1920, [0, 1920], [160, 1680]);
 
   return (
     <AbsoluteFill style={{ backgroundColor: bg, overflow: "hidden" }}>
@@ -63,19 +87,37 @@ export const StageSurface: React.FC<{
           }}
         />
       )}
+      {theme.id === "swiss_kinetic" && (
+        <>
+          <div style={{ position: "absolute", top: 220, right: -140, width: 520, height: 520, borderRadius: "50%", background: `radial-gradient(circle, ${theme.accent}33 0%, transparent 68%)`, pointerEvents: "none" }} />
+          <div style={{ position: "absolute", bottom: 280, left: -160, width: 460, height: 460, borderRadius: "50%", border: `3px solid ${theme.accent}44`, pointerEvents: "none" }} />
+        </>
+      )}
+      {theme.id === "dark_tech_3d" && (
+        <>
+          <div style={{ position: "absolute", top: -120, left: -120, width: 560, height: 560, borderRadius: "50%", background: `radial-gradient(circle, ${theme.accent2}26 0%, transparent 70%)`, pointerEvents: "none" }} />
+          <div style={{ position: "absolute", bottom: 180, right: -120, width: 520, height: 520, borderRadius: "50%", background: `radial-gradient(circle, ${theme.accent}24 0%, transparent 70%)`, pointerEvents: "none" }} />
+        </>
+      )}
+      {theme.id === "archival_dossier" && (
+        <>
+          <div style={{ position: "absolute", left: 0, right: 0, top: scanY, height: 4, backgroundColor: `${theme.danger}66`, boxShadow: `0 0 18px ${theme.danger}88`, pointerEvents: "none" }} />
+          <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 50% 45%, transparent 45%, rgba(65,45,25,0.12) 100%)", pointerEvents: "none" }} />
+        </>
+      )}
       {bgWord && (
         <div
           style={{
             position: "absolute",
             top: 155,
             left: -80,
-            fontFamily: KIT_FONT_UI,
+            fontFamily: theme.useSerifDisplay ? KIT_FONT_SERIF : KIT_FONT_UI,
             fontSize: 210,
             fontWeight: 900,
-            color: isDark ? "rgba(255,255,255,0.045)" : "rgba(17,19,23,0.055)",
+            color: isDark ? "rgba(255,255,255,0.048)" : "rgba(17,19,23,0.055)",
             whiteSpace: "nowrap",
             transform: `translateX(${wmShift}px)`,
-            letterSpacing: -4,
+            letterSpacing: theme.useSerifDisplay ? 2 : -4,
             pointerEvents: "none",
           }}
         >
@@ -83,9 +125,14 @@ export const StageSurface: React.FC<{
         </div>
       )}
       {theme.id === "royal_collage" && (
-        <svg viewBox="0 0 300 300" style={{ position: "absolute", top: -20, right: -20, width: 260, height: 260, opacity: 0.85, pointerEvents: "none" }}>
-          <polygon points="300,0 130,30 230,90 150,150 260,170 220,280 300,220" fill={isDark ? theme.accent : "#7E22CE"} />
-        </svg>
+        <>
+          <svg viewBox="0 0 300 300" style={{ position: "absolute", top: -20, right: -20, width: 270, height: 270, opacity: 0.9, pointerEvents: "none" }}>
+            <polygon points="300,0 130,30 230,90 150,150 260,170 220,280 300,220" fill={isDark ? theme.accent : "#2E1065"} />
+          </svg>
+          <svg viewBox="0 0 220 220" style={{ position: "absolute", bottom: 140, left: -40, width: 210, height: 210, opacity: 0.75, pointerEvents: "none" }}>
+            <circle cx="110" cy="110" r="88" fill="none" stroke={theme.accent} strokeWidth="14" strokeDasharray="24 14" />
+          </svg>
+        </>
       )}
       {theme.id === "cursor_blueprint" && (
         <>
@@ -94,7 +141,7 @@ export const StageSurface: React.FC<{
         </>
       )}
       {theme.id === "cinema_documentary" && (
-        <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at 50% 36%, ${theme.accent}18 0%, transparent 65%)`, pointerEvents: "none" }} />
+        <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at 50% 36%, ${theme.accent}20 0%, transparent 65%)`, pointerEvents: "none" }} />
       )}
     </AbsoluteFill>
   );
@@ -193,6 +240,7 @@ export const TactileCard: React.FC<{
   shadowOffset?: number;
   radius?: number;
   padding?: string | number;
+  theme?: StyleTheme;
   children: React.ReactNode;
 }> = ({
   tilt = -1.2,
@@ -202,23 +250,58 @@ export const TactileCard: React.FC<{
   shadowOffset = 10,
   radius = 24,
   padding = "32px 34px",
+  theme,
   children,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const sp = spring({ frame, fps, config: { damping: 13, stiffness: 260, mass: 0.5 } });
+  const drift = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.035], { extrapolateRight: "clamp" });
+
+  // Adapt card surface dynamically to the active Style Archetype so all 7 styles feel distinct!
+  let effBg = bg;
+  let effBorder = `3.5px solid ${borderColor}`;
+  let effShadow = shadowOffset > 0 ? `${shadowOffset}px ${shadowOffset}px 0px ${shadowColor}, 0 24px 55px rgba(0,0,0,0.16)` : "0 28px 65px rgba(0,0,0,0.28)";
+  let effTransform = `rotate(${tilt}deg) scale(${interpolate(sp, [0, 1], [0.86, 1]) * drift}) translateY(${interpolate(sp, [0, 1], [36, 0])}px)`;
+  let effRadius = radius;
+
+  if (theme) {
+    effRadius = theme.cardRadius;
+    if (theme.personality === "glass") {
+      effBg = "rgba(12, 18, 30, 0.86)";
+      effBorder = `1.5px solid ${ensureVividAccent(theme.accent)}77`;
+      effShadow = "0 28px 70px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.12)";
+      effTransform = `scale(${interpolate(sp, [0, 1], [0.92, 1]) * drift}) translateY(${interpolate(sp, [0, 1], [26, 0])}px)`;
+    } else if (theme.personality === "tech3d") {
+      effBg = "#111827";
+      effBorder = `2px solid ${theme.accent2}88`;
+      effShadow = `0 24px 60px ${theme.accent2}33, 0 0 28px ${theme.accent}22`;
+      effTransform = `perspective(1100px) rotateY(${tilt >= 0 ? -4 : 4}deg) rotateX(2deg) scale(${interpolate(sp, [0, 1], [0.88, 1]) * drift})`;
+    } else if (theme.personality === "swiss") {
+      effBorder = `3px solid ${theme.accent}`;
+      effShadow = "0 18px 42px rgba(0,0,0,0.14)";
+      effTransform = `scale(${interpolate(sp, [0, 1], [0.92, 1]) * drift}) translateY(${interpolate(sp, [0, 1], [22, 0])}px)`;
+    } else if (theme.personality === "blueprint") {
+      effBorder = "3px dashed #111317";
+      effShadow = `8px 8px 0px ${theme.accent}`;
+    } else if (theme.personality === "archival") {
+      effBg = "#FAF6EE";
+      effBorder = "2.5px solid #1A1614";
+      effShadow = `8px 8px 0px rgba(26,22,20,0.22)`;
+    }
+  }
 
   return (
     <div
       style={{
         width: "100%",
         boxSizing: "border-box",
-        backgroundColor: bg,
-        border: `3.5px solid ${borderColor}`,
-        borderRadius: radius,
+        backgroundColor: effBg,
+        border: effBorder,
+        borderRadius: effRadius,
         padding,
-        boxShadow: shadowOffset > 0 ? `${shadowOffset}px ${shadowOffset}px 0px ${shadowColor}, 0 24px 55px rgba(0,0,0,0.16)` : "0 28px 65px rgba(0,0,0,0.28)",
-        transform: `rotate(${tilt}deg) scale(${interpolate(sp, [0, 1], [0.86, 1])}) translateY(${interpolate(sp, [0, 1], [36, 0])}px)`,
+        boxShadow: effShadow,
+        transform: effTransform,
         opacity: interpolate(sp, [0, 0.3], [0, 1], { extrapolateRight: "clamp" }),
       }}
     >
@@ -475,6 +558,7 @@ export const TelegramCard: React.FC<{
   feature2Body?: string;
   accent?: string;
   lang?: string;
+  focusStep?: 1 | 2;
 }> = ({
   handle = "@GigniloBot",
   subtitle = "Telegram Channels + WhatsApp + Bot",
@@ -484,9 +568,17 @@ export const TelegramCard: React.FC<{
   feature2Body,
   accent = "#D4FF00",
   lang = "si",
+  focusStep,
 }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
   const isSi = lang === "si";
   const accInk = inkOnColor(accent);
+  // Staggered internal animations: step 1 pops immediately, step 2 lights up after 12 frames!
+  const step1Sp = spring({ frame, fps, config: { damping: 13, stiffness: 280 } });
+  const step2Sp = spring({ frame: Math.max(0, frame - 12), fps, config: { damping: 13, stiffness: 280 } });
+  const step2Active = focusStep === 2 || (focusStep !== 1 && frame >= 18);
+
   return (
     <TactileCard tilt={0} bg="#FFFFFF" shadowColor={accent} padding="34px 32px">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, paddingBottom: 18, borderBottom: "2px solid #E2E8F0" }}>
@@ -503,13 +595,33 @@ export const TelegramCard: React.FC<{
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 18, fontFamily: kitFont(lang) }}>
-        <div style={{ backgroundColor: accent, color: accInk, border: "2.5px solid #111317", borderRadius: 18, padding: "22px 24px" }}>
+        <div
+          style={{
+            backgroundColor: step2Active ? "#F8FAFC" : accent,
+            color: step2Active ? "#111317" : accInk,
+            border: step2Active ? "2.5px solid #CBD5E1" : "2.5px solid #111317",
+            borderRadius: 18,
+            padding: "22px 24px",
+            transform: `translateY(${interpolate(step1Sp, [0, 1], [24, 0])}px) scale(${step2Active ? 0.985 : 1.01})`,
+            opacity: interpolate(step1Sp, [0, 0.4], [0, 1], { extrapolateRight: "clamp" }),
+          }}
+        >
           <div style={{ fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 800, opacity: 0.78, marginBottom: 6 }}>{feature1Title}</div>
           <div style={{ fontSize: isSi ? 34 : 36, fontWeight: isSi ? 700 : 800, lineHeight: isSi ? 1.38 : 1.28, letterSpacing: isSi ? 0 : undefined }}>{feature1Body}</div>
         </div>
         {feature2Title && feature2Body && (
-          <div style={{ backgroundColor: "#F8FAFC", color: "#111317", border: "2.5px solid #CBD5E1", borderRadius: 18, padding: "22px 24px" }}>
-            <div style={{ fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 800, color: "#64748B", marginBottom: 6 }}>{feature2Title}</div>
+          <div
+            style={{
+              backgroundColor: step2Active ? accent : "#F8FAFC",
+              color: step2Active ? accInk : "#111317",
+              border: step2Active ? "2.5px solid #111317" : "2.5px solid #CBD5E1",
+              borderRadius: 18,
+              padding: "22px 24px",
+              transform: `translateY(${interpolate(step2Sp, [0, 1], [28, 0])}px) scale(${step2Active ? 1.01 : 0.985})`,
+              opacity: interpolate(step2Sp, [0, 0.4], [0, 1], { extrapolateRight: "clamp" }),
+            }}
+          >
+            <div style={{ fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 800, opacity: 0.78, marginBottom: 6 }}>{feature2Title}</div>
             <div style={{ fontSize: isSi ? 34 : 36, fontWeight: isSi ? 700 : 800, lineHeight: isSi ? 1.38 : 1.28, letterSpacing: isSi ? 0 : undefined }}>{feature2Body}</div>
           </div>
         )}

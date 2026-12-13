@@ -14,14 +14,14 @@ description: Select high-fascination grounded stories from Turso vf_source_facts
    - **Work, Money & Psychology (20%)**: SWIFT, Bretton Woods, Suez Canal Ever Given, Sunk Cost, Anchoring, Dunning-Kruger.
 3. Same hero story MAY be localized across `si`, `hi`, and `en` (audiences don't overlap), but NEVER repeated within the same language (`topic_hash` includes `lang`).
 
-## 7 Visual Style Archetypes (7-Day Cooldown — NEVER Repeat Same Look!)
-1. `tactile_editorial` — Warm light paper grid + `#D4FF00` lime / `#E11D48` crimson offset-shadow tilted cards + 50/50 split slams + viewfinder brackets (Signature `video_2.mp4` style!).
-2. `cinema_documentary` — Deep dark cinema grade (`#090D14`) + full-bleed moving HD B-roll + translucent glass dossiers + warm gold `#FACC15` highlights (Vox/Netflix style).
-3. `swiss_kinetic` — High-contrast Pure White ↔ Pitch Black instant flips + giant ghost typography + teal `#14B8A6` spotlight halos.
-4. `archival_dossier` — Warm vintage gallery paper (`#EFEBE2`) + tilted archival photo cutouts + torn yellow highlight strips + sweeping red laser / hand-drawn red marker ovals.
-5. `dark_tech_3d` — Matte obsidian (`#070A10`) + 3D tilted smartphone/browser cards + glowing neon pills + electric blue step timelines + blurred yellow/black caution tape.
-6. `cursor_blueprint` — Off-white dot-grid (`#F4F4F2`) + sculpted glossy dark blobs + dashed selection bounding boxes + animated Mac mouse cursor clicks.
-7. `royal_collage` — Deep purple (`#3B0764`) & crisp white contrast + geometric corner starbursts + 2×2 rounded media mosaic + bold lime `#D4FF00` highlights.
+## 7 Visual Style Archetypes (Atomic 7-Day Cooldown via `reference_styles` — NEVER Repeat Same Look!)
+1. `tactile_editorial` — Warm paper grid (`#F1EFEA`) + tilted hard-offset lime (`#D4FF00`) / crimson (`#E11D48`) sticker cards + 50/50 vertical splits + viewfinder brackets.
+2. `cinema_documentary` — Deep obsidian (`#080C14`) + full-bleed dark-graded moving HD B-roll + frosted glass dossiers + warm amber gold (`#F59E0B`) accents (no hard cartoon borders).
+3. `swiss_kinetic` — Ultra-crisp Pure White ↔ Pitch Black instant flips + oversized bold Swiss typography + electric cyan/teal (`#06B6D4`) spotlight circles.
+4. `archival_dossier` — Warm vintage parchment (`#EFE9DC`) + torn-edge paper strips + sweeping red scanner line + archival photo frames + classic serif display contrast.
+5. `dark_tech_3d` — Matte charcoal (`#0A0D12`) + 3D perspective-tilted UI cards + glowing emerald (`#10B981`) / cobalt (`#3B82F6`) neon pills + caution tape stripes.
+6. `cursor_blueprint` — Crisp architectural dot-grid (`#F4F4F2`) + sculpted glossy dark corner shapes + dashed selection bounding boxes + animated Mac mouse cursor clicks.
+7. `royal_collage` — Deep royal violet (`#2E1065`) & clean white + geometric starburst corners + 2×2 rounded media mosaic + vibrant electric lime (`#A3E635`).
 
 ## Job Filtering Rules
 - Only feature a job from `mirror_jobs` if:

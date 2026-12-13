@@ -30,8 +30,8 @@ import subprocess
 import sys
 from dotenv import load_dotenv
 
-from factory.agent.tools import STYLE_ARCHETYPES, ist_today, pick_style_archetype_7day, render_preview_contact_sheet
-from factory.audio.align import align_acts_zero_drift
+from factory.agent.tools import STYLE_ARCHETYPES, ist_today, pick_style_with_ref_id, render_preview_contact_sheet
+from factory.audio.align import align_acts_zero_drift, compute_beat_bounds
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_acts_voice
 from factory.llm import RelayRouter
@@ -114,9 +114,17 @@ def _generate_bespoke_episode_tsx(
         "Keep the exact exported interface `ActiveEpisodeProps` and exported component `ActiveEpisode`. "
         "Import ONLY from `react`, `remotion`, `../kit/MotionKit`, `../kit/styles`, and `../components/VectorIcons`. "
         "Do NOT import any files that do not exist! "
-        "Create 11 to 14 fast-paced, tactile, visually diverse cuts locked strictly inside `props.beatBounds` (6 beats -> 2 rapid cuts per beat!). "
-        "Use `props.media` keys that actually exist in the manifest below, plus custom story-specific 2D SVG art, `<TactileCard>`, `<SplitImpactBg>`, `<StickerSlam>`, `<FullBleedBroll>`, `<FramedMedia>`, `<BrowserCard>`, `<TelegramCard>`, `<GlassDossier>`, `<ArchivalCutout>`, `<CursorHighlight>`, `<CautionTapeBanner>`, and `<MosaicGrid>`. "
-        "Match the assigned `styleId` visually: e.g. `cinema_documentary` uses `<FullBleedBroll>` + `<GlassDossier>`, `archival_dossier` uses `<ArchivalCutout>`, `cursor_blueprint` uses `<CursorHighlight>`, `dark_tech_3d` uses `<CautionTapeBanner>`, `royal_collage` uses `<MosaicGrid>`. "
+        "Create 16 to 22 fast, purposeful cuts locked strictly inside `props.beatBounds` (6 beats -> 3 rapid cuts per beat! NO shot may sit still longer than 2.6 seconds; hook cuts 1.2–1.8s, body cuts 2.0–2.6s!). "
+        "Wrap EVERY shot in `<CameraDrift seed={i}>` so nothing ever freezes dead on screen, and mix `<FullBleedBroll>` cutaways between cards! "
+        "Use `props.media` keys that actually exist in the manifest below, plus custom story-specific 2D SVG art, `<TactileCard theme={theme}>`, `<SplitImpactBg>`, `<StickerSlam>`, `<FullBleedBroll>`, `<FramedMedia>`, `<BrowserCard>`, `<TelegramCard>`, `<GlassDossier>`, `<ArchivalCutout>`, `<CursorHighlight>`, `<CautionTapeBanner>`, and `<MosaicGrid>`. "
+        "BUILD LAYOUTS NATIVELY FOR THE CHOSEN `styleId`: "
+        "`tactile_editorial` = warm paper grid + tilted offset-shadow lime/crimson cards + 50/50 split; "
+        "`cinema_documentary` = deep obsidian #080C14 + full-bleed B-roll + `<GlassDossier>` + warm amber #F59E0B (zero cartoon borders); "
+        "`swiss_kinetic` = pure white/black instant flips + cyan #06B6D4 spotlight circles + crisp flat Swiss grid; "
+        "`archival_dossier` = parchment #EFE9DC + `<ArchivalCutout>` + red scanner line + serif display contrast; "
+        "`dark_tech_3d` = charcoal #0A0D12 + 3D perspective `<TactileCard theme={theme}>` + `<CautionTapeBanner>` + emerald/cobalt neon; "
+        "`cursor_blueprint` = dot-grid + `<CursorHighlight>` + dashed selection boxes + glossy dark corners; "
+        "`royal_collage` = royal violet #2E1065 & white + starburst corners + `<MosaicGrid>` + electric lime #A3E635. "
         "ALWAYS include `<SafeCaptionBar words={props.words} lang={props.lang} accent={theme.accent} />` and `<ViewfinderOverlay ... />` at the root! "
         "NEVER put green ✓ or red ✕ on countries or stolen money amounts, and NEVER write `Direct Employer`, `verified`, `guaranteed`, or `තහවුරු කළ`!"
     )
@@ -163,14 +171,18 @@ def run_smoke_agent(db: TursoDB, lang: str = "si", style: str = "tactile_editori
     work = OUT / f"agent_smoke_{lang}"
     work.mkdir(parents=True, exist_ok=True)
 
-    # 1. Single-Voice Beat TTS + Exact Alignment
+    # 1. Single Continuous Gemini Voice TTS + Acoustic Pause-Snapped Alignment
     voice_wav = work / "voice.wav"
     tts_res = synthesize_acts_voice(sample["acts"], lang, voice_wav, db=db, voice_override=voice)
-    words, _, tot = align_acts_zero_drift(sample["acts"], tts_res["act_durations"], [], act_wavs=tts_res.get("act_wavs"), total_audio_dur=tts_res["total_duration_s"])
-    bounds = [0.0]
-    for d in tts_res["act_durations"]:
-        bounds.append(round(bounds[-1] + float(d), 3))
-    bounds[-1] = round(max(bounds[-1] + 0.55, tot), 3)
+    words, _, tot = align_acts_zero_drift(
+        sample["acts"],
+        tts_res["act_durations"],
+        [],
+        act_wavs=tts_res.get("act_wavs"),
+        single_wav=tts_res.get("single_wav"),
+        total_audio_dur=tts_res["total_duration_s"],
+    )
+    bounds = compute_beat_bounds(sample["acts"], words, tot, act_durations=tts_res["act_durations"], single_wav=tts_res.get("single_wav"))
 
     # 2. Fetch vision-screened real photos for the showcase
     media_items = populate_scene_media(
@@ -228,7 +240,7 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
     lang = "si" if region == "lk" else ("hi" if region == "in" else "en")
     genre, lane = pick_genre_and_lane(slot, tdate)
     hook_arch = pick_hook_archetype(db, slot, genre)
-    style_id = pick_style_archetype_7day(db, slot, tdate, requested=style)
+    style_id, ref_style_id = pick_style_with_ref_id(db, slot, tdate, requested=style)
 
     # 1. Story & Region-Safe Real Jobs
     facts = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6", [genre, region]) if db.enabled else []
@@ -255,14 +267,18 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
     work = OUT / f"agent_{tdate}_{slot}"
     work.mkdir(parents=True, exist_ok=True)
 
-    # 2. Single-Voice Beat Audio & Exact Timing
+    # 2. Single Continuous Gemini Voice Audio & Acoustic Pause-Snapped Timing
     voice_wav = work / "voice.wav"
     tts_res = synthesize_acts_voice(chosen_script["acts"], lang, voice_wav, db=db, voice_override=voice)
-    words, _, tot = align_acts_zero_drift(chosen_script["acts"], tts_res["act_durations"], [], act_wavs=tts_res.get("act_wavs"), total_audio_dur=tts_res["total_duration_s"])
-    bounds = [0.0]
-    for d in tts_res["act_durations"]:
-        bounds.append(round(bounds[-1] + float(d), 3))
-    bounds[-1] = round(max(bounds[-1] + 0.55, tot), 3)
+    words, _, tot = align_acts_zero_drift(
+        chosen_script["acts"],
+        tts_res["act_durations"],
+        [],
+        act_wavs=tts_res.get("act_wavs"),
+        single_wav=tts_res.get("single_wav"),
+        total_audio_dur=tts_res["total_duration_s"],
+    )
+    bounds = compute_beat_bounds(chosen_script["acts"], words, tot, act_durations=tts_res["act_durations"], single_wav=tts_res.get("single_wav"))
 
     # 3. Vision-Screened Real Videos & Archival Photos
     media_plan = _plan_media_queries(router, chosen_script, chosen_fact["title"])
@@ -370,7 +386,7 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
         db.execute("INSERT OR IGNORE INTO story_memory (topic_hash, entity_keys, genre, hook_archetype, hook_text, hook_sig, source_id, account, lang, featured_job_ids, status, used_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'rendered', ?)", [th, json.dumps(chosen_script.get("entity_keys") or []), genre, hook_arch, chosen_script.get("hook_line", ""), compute_simhash64(chosen_script.get("hook_line", "")), chosen_fact["id"], slot, lang, json.dumps([j["id"] for j in jobs]), tdate])
         srows = db.execute("SELECT id FROM story_memory WHERE topic_hash = ? LIMIT 1", [th])
         story_id = int(srows[0]["id"]) if srows else None
-        style_num = STYLE_ARCHETYPES.index(style_id) + 1 if style_id in STYLE_ARCHETYPES else 1
+        style_num = ref_style_id if ref_style_id is not None else (STYLE_ARCHETYPES.index(style_id) + 1 if style_id in STYLE_ARCHETYPES else 1)
         db.execute("UPDATE vf_source_facts SET used = used + 1 WHERE id = ?", [chosen_fact["id"]])
         db.execute("UPDATE vf_videos SET status='voided' WHERE slot_key=? AND target_date=? AND status NOT IN ('voided','failed')", [slot, tdate])
         db.execute(
