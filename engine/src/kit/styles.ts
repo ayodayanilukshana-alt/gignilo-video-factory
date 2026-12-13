@@ -124,3 +124,102 @@ export function getTheme(id?: string): StyleTheme {
   }
   return STYLE_MATRIX.style_001;
 }
+
+export type FormatArchetypeId =
+  | "cinema_vox"        // Full-bleed documentary film, frosted glass overlays, warm lower-thirds, minimal sleek outro
+  | "editorial_zine"    // Warm tactile paper, tilted offset-shadow cards, sticker slams, 50/50 vertical splits
+  | "swiss_poster"      // High-contrast kinetic typography flips, marquee ticker bands, sharp magazine bars
+  | "tech_terminal"     // Dark obsidian 3D phone alerts, sleek glass UI windows, neon step glows
+  | "archival_casefile" // Investigative parchment dossier, polaroid stacks, magnifier clue scans, red tape
+  | "vibrant_creator";  // Bold saturated color-block stages, dual 50/50 split video screens, pop cards
+
+export type AnimStyleId =
+  | "snappy_whip"       // Fast whip pans & elastic spring overshoot
+  | "cinema_drift"      // Smooth cubic dissolves & slow documentary drift
+  | "editorial_slide"   // Crisp vertical card slides & wipe masks
+  | "kinetic_punch";    // Flash cuts & bold zoom-punches
+
+export interface CustomStoryPalette {
+  lightBg?: string;
+  darkBg?: string;
+  accent?: string;
+  accent2?: string;
+  danger?: string;
+  preferDark?: boolean;
+}
+
+function isValidHex(v?: string): boolean {
+  return Boolean(v && /^#[0-9a-fA-F]{6}$/.test(v.trim()));
+}
+
+/**
+ * Merges an AI-chosen story palette + Format Archetype into a verified StyleTheme!
+ * Ensures every single video has a genuinely unique color world, surface, and card personality.
+ */
+export function resolveDynamicTheme(
+  styleId?: string,
+  formatId?: FormatArchetypeId,
+  custom?: CustomStoryPalette | null
+): StyleTheme {
+  const base = { ...getTheme(styleId) };
+
+  // Let Format Archetype reshape the physical card & surface personality!
+  if (formatId === "cinema_vox") {
+    base.surfaceTexture = "clean_gradient";
+    base.cardPersonality = "cinema_glass";
+    base.shadowOffset = 0;
+    base.tiltScale = 0;
+    base.cardRadius = 22;
+    base.preferDark = true;
+    base.showViewfinder = true;
+  } else if (formatId === "editorial_zine") {
+    base.surfaceTexture = "ruled_grid";
+    base.cardPersonality = "tactile_offset";
+    base.shadowOffset = 10;
+    base.tiltScale = 1.0;
+    base.cardRadius = 22;
+    base.preferDark = false;
+    base.showViewfinder = true;
+  } else if (formatId === "swiss_poster") {
+    base.surfaceTexture = "diagonal_stripe";
+    base.cardPersonality = "magazine_sharp";
+    base.shadowOffset = 6;
+    base.tiltScale = 0.0;
+    base.cardRadius = 8;
+    base.showViewfinder = false;
+  } else if (formatId === "tech_terminal") {
+    base.surfaceTexture = "dot_blueprint";
+    base.cardPersonality = "cinema_glass";
+    base.shadowOffset = 0;
+    base.tiltScale = 0.3;
+    base.cardRadius = 28;
+    base.preferDark = true;
+    base.showViewfinder = false;
+  } else if (formatId === "archival_casefile") {
+    base.surfaceTexture = "ruled_grid";
+    base.cardPersonality = "magazine_sharp";
+    base.shadowOffset = 9;
+    base.tiltScale = 0.75;
+    base.cardRadius = 12;
+    base.preferDark = false;
+    base.showViewfinder = true;
+  } else if (formatId === "vibrant_creator") {
+    base.surfaceTexture = "clean_gradient";
+    base.cardPersonality = "tactile_offset";
+    base.shadowOffset = 8;
+    base.tiltScale = 0.65;
+    base.cardRadius = 28;
+    base.showViewfinder = false;
+  }
+
+  // Apply AI-selected story-specific colors safely!
+  if (custom) {
+    if (isValidHex(custom.lightBg)) base.lightBg = custom.lightBg!;
+    if (isValidHex(custom.darkBg)) base.darkBg = custom.darkBg!;
+    if (isValidHex(custom.accent)) base.accent = custom.accent!;
+    if (isValidHex(custom.accent2)) base.accent2 = custom.accent2!;
+    if (isValidHex(custom.danger)) base.danger = custom.danger!;
+    if (typeof custom.preferDark === "boolean") base.preferDark = custom.preferDark;
+  }
+  return base;
+}

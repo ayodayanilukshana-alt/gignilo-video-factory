@@ -38,7 +38,7 @@ def ist_today() -> str:
 from factory.audio.align import align_acts_zero_drift
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_acts_voice
-from factory.director.studio_director import plan_studio_shots
+from factory.director.studio_director import FORMAT_ARCHETYPES, plan_studio_shots
 from factory.llm import RelayRouter
 from factory.media import populate_scene_media
 from factory.package.social import generate_video_social_pack
@@ -102,6 +102,9 @@ def _render_motion_studio_bundle(
     source_url: str = "",
     story_topic: str = "",
     allow_edge_fallback: bool | None = None,
+    format_id: str = "cinema_vox",
+    anim_style: str = "snappy_whip",
+    custom_palette: dict | None = None,
 ) -> dict:
     work.mkdir(parents=True, exist_ok=True)
 
@@ -144,6 +147,9 @@ def _render_motion_studio_bundle(
 
     props = {
         "styleId": style_id,
+        "formatId": format_id,
+        "animStyle": anim_style,
+        "customPalette": custom_palette,
         "lang": lang,
         "fps": fps,
         "totalDurationSec": total_dur,
@@ -231,7 +237,7 @@ def run_smoke_agent(db: TursoDB, lang: str = "si", style: str = "tactile_editori
     print(f"✅ V15 STUDIO SMOKE COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={style_id} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
 
 
-def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fps: int = 30, voice: str = "auto", allow_edge_fallback: bool | None = None) -> None:
+def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fps: int = 30, voice: str = "auto", allow_edge_fallback: bool | None = None, fmt: str = "auto") -> None:
     if slot == "tt_in":
         slot = "yt_in"
     router = RelayRouter(db)
@@ -241,6 +247,17 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
     genre, lane = pick_genre_and_lane(slot, tdate)
     hook_arch = pick_hook_archetype(db, slot, genre)
     style_id = _pick_rotated_style(db, style, slot, tdate)
+    # Rotate across all 6 completely different structural Video Formats (prime-stride over total renders + slot)!
+    tot_v = 0
+    if db.enabled:
+        try:
+            rr = db.execute("SELECT COUNT(*) AS c FROM vf_videos")
+            tot_v = int(rr[0]["c"] or 0) if rr else 0
+        except Exception:
+            pass
+    slot_f_off = {"tt_lk": 0, "tt_lk_pm": 2, "yt_in": 1, "yt_in_pm": 4, "yt_gl": 3, "tt_gl": 5, "ig_in": 2}.get(slot, 0)
+    format_id = fmt if fmt in FORMAT_ARCHETYPES else FORMAT_ARCHETYPES[(tot_v + slot_f_off) % len(FORMAT_ARCHETYPES)]
+    log.info("V17 Creative Direction: format=%s | base_style=%s | slot=%s", format_id, style_id, slot)
 
     # 1. Story & Region-Safe Real Jobs
     facts = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6", [genre, region]) if db.enabled else []
@@ -264,8 +281,8 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
     if not chosen_script or not chosen_fact:
         raise RuntimeError(f"No valid script produced for {slot}")
 
-    # 2. Plan 14-16 Fast Tactile Cuts (Zero raw-TSX compiler crashes!)
-    shots = plan_studio_shots(router, chosen_script, style_id, jobs, lang=lang, region=region)
+    # 2. AI Creative Director plans unique Format + Story-Matched Palette + 15-17 diverse cuts!
+    shots, creative_meta = plan_studio_shots(router, chosen_script, style_id, jobs, lang=lang, region=region, format_id=format_id)
 
     work = OUT / f"v15_{tdate}_{slot}"
     out_name = f"gignilo_{slot}_{tdate}.mp4"
@@ -283,6 +300,9 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
         source_url=str(chosen_fact.get("url") or ""),
         story_topic=str(chosen_fact.get("title") or ""),
         allow_edge_fallback=allow_edge_fallback,
+        format_id=creative_meta["format_id"],
+        anim_style=creative_meta["anim_style"],
+        custom_palette=creative_meta.get("custom_palette"),
     )
 
     tag = f"v-{tdate.replace('-', '')}"
@@ -321,6 +341,7 @@ def main() -> None:
     p.add_argument("--slot", default="tt_lk")
     p.add_argument("--lang", choices=["si", "hi", "en"], default="si")
     p.add_argument("--style", default="auto")
+    p.add_argument("--format", default="auto")
     p.add_argument("--voice", default="auto")
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--allow-edge-fallback", action="store_true")
@@ -331,7 +352,7 @@ def main() -> None:
     if args.mode == "smoke_agent":
         run_smoke_agent(db, lang=args.lang, style=args.style, fps=args.fps, voice=args.voice, allow_edge_fallback=allow_edge)
     else:
-        run_autonomous_agent_episode(db, slot=args.slot, style=args.style, fps=args.fps, voice=args.voice, allow_edge_fallback=allow_edge)
+        run_autonomous_agent_episode(db, slot=args.slot, style=args.style, fps=args.fps, voice=args.voice, allow_edge_fallback=allow_edge, fmt=args.format)
 
 
 if __name__ == "__main__":

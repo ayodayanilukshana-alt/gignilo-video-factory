@@ -21,8 +21,21 @@ on:
           - yt_in
           - yt_gl
           - tt_gl
+      format:
+        description: "Video Structure & Visual Format (auto rotates 6 completely different formats!)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - cinema_vox
+          - editorial_zine
+          - swiss_poster
+          - tech_terminal
+          - archival_casefile
+          - vibrant_creator
       style:
-        description: "Visual Style World (auto rotates 7 distinct styles!)"
+        description: "Color World Seed (auto rotates 120 styles + AI custom story palette!)"
         required: false
         default: "auto"
         type: choice
@@ -72,6 +85,7 @@ jobs:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
       ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
       ALLOW_EDGE_FALLBACK: "false"
+      DAILY_WT_CAP: "2000000"
       MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
       MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
@@ -102,7 +116,7 @@ jobs:
           LANG_CODE="si"
           if [ "${{ inputs.slot }}" = "yt_in" ]; then LANG_CODE="hi"; fi
           if [ "${{ inputs.slot }}" = "yt_gl" ] || [ "${{ inputs.slot }}" = "tt_gl" ]; then LANG_CODE="en"; fi
-          python -m factory.agent.runner --mode "${{ inputs.mode }}" --slot "${{ inputs.slot }}" --lang "$LANG_CODE" --style "${{ inputs.style }}" --voice "${{ inputs.voice }}" --fps "${{ inputs.fps }}"
+          python -m factory.agent.runner --mode "${{ inputs.mode }}" --slot "${{ inputs.slot }}" --lang "$LANG_CODE" --style "${{ inputs.style }}" --format "${{ inputs.format }}" --voice "${{ inputs.voice }}" --fps "${{ inputs.fps }}"
       - name: Upload backup artifact
         if: always()
         uses: actions/upload-artifact@v4

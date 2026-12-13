@@ -30,7 +30,21 @@ import {
   type CutTransitionType,
   type KitWord,
 } from "../kit/MotionKit";
-import { getTheme, type StyleTheme } from "../kit/styles";
+import {
+  DualVideoSplitShot,
+  FormatBrandOutro,
+  KineticMarqueeShot,
+  PhoneNotificationShot,
+  PolaroidStackShot,
+  QuoteSpotlightShot,
+} from "../kit/FormatShots";
+import {
+  resolveDynamicTheme,
+  type AnimStyleId,
+  type CustomStoryPalette,
+  type FormatArchetypeId,
+  type StyleTheme,
+} from "../kit/styles";
 import { ensureVividAccent, inkOnColor } from "../utils/colorGuard";
 
 export type StudioShotType =
@@ -50,6 +64,11 @@ export type StudioShotType =
   | "split_impact"
   | "browser_compare"
   | "timeline_steps"
+  | "dual_video_split"
+  | "polaroid_stack"
+  | "phone_notification"
+  | "quote_spotlight"
+  | "kinetic_marquee"
   | "bot_card"
   | "brand_outro";
 
@@ -123,10 +142,21 @@ export interface StudioShot {
   outro_pill?: string;
   outro_handle?: string;
   outro_sub?: string;
+  // V17 FormatShot fields
+  top_label?: string;
+  bottom_label?: string;
+  center_badge?: string;
+  caption_1?: string;
+  caption_2?: string;
+  app_name?: string;
+  bubble_text?: string;
 }
 
 export interface MotionStudioProps {
   styleId: string;
+  formatId?: FormatArchetypeId;
+  animStyle?: AnimStyleId;
+  customPalette?: CustomStoryPalette | null;
   lang: "si" | "hi" | "en";
   fps: number;
   totalDurationSec: number;
@@ -138,9 +168,10 @@ export interface MotionStudioProps {
 const StudioShotRenderer: React.FC<{
   shot: StudioShot;
   theme: StyleTheme;
+  formatId?: FormatArchetypeId;
   lang: "si" | "hi" | "en";
   idx: number;
-}> = ({ shot, theme, lang, idx }) => {
+}> = ({ shot, theme, formatId, lang, idx }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const isSi = lang === "si";
@@ -178,6 +209,42 @@ const StudioShotRenderer: React.FC<{
             )}
           </div>
         </AbsoluteFill>
+      </AbsoluteFill>
+    );
+  }
+
+  // 1B. DUAL 50/50 TOP-BOTTOM SPLIT VIDEO / PHOTO SCREEN (Full edge-to-edge!)
+  if (shot.type === "dual_video_split") {
+    return (
+      <DualVideoSplitShot
+        topFile={shot.media_file}
+        topKind={shot.media_type || "video"}
+        topLabel={shot.top_label || shot.left_label || shot.headline}
+        bottomFile={shot.media_file_2 || shot.media_file}
+        bottomKind={shot.media_type_2 || shot.media_type || "image"}
+        bottomLabel={shot.bottom_label || shot.right_label || shot.subtext}
+        centerBadge={shot.center_badge || shot.badge || "VS"}
+        theme={theme}
+        lang={lang}
+      />
+    );
+  }
+
+  // 1C. HIGH-ENERGY SWISS KINETIC MARQUEE SLAM
+  if (shot.type === "kinetic_marquee") {
+    return (
+      <AbsoluteFill>
+        <StageSurface theme={theme} mode={mode} bgWord="" />
+        <KineticMarqueeShot
+          bgWord={shot.bg_word || "STORY"}
+          badge={shot.badge}
+          headline={shot.headline || ""}
+          highlight={shot.highlight}
+          subtext={shot.subtext}
+          theme={theme}
+          isDark={isDark}
+          lang={lang}
+        />
       </AbsoluteFill>
     );
   }
@@ -424,22 +491,60 @@ const StudioShotRenderer: React.FC<{
           />
         )}
 
-        {/* 18. CRISP BRAND OUTRO */}
+        {/* 17B. POLAROID EVIDENCE STACK */}
+        {shot.type === "polaroid_stack" && (
+          <PolaroidStackShot
+            headline={shot.headline}
+            highlight={shot.highlight}
+            file1={shot.media_file}
+            kind1={shot.media_type || "image"}
+            caption1={shot.caption_1 || shot.badge}
+            file2={shot.media_file_2}
+            kind2={shot.media_type_2 || "image"}
+            caption2={shot.caption_2 || shot.subtext}
+            theme={theme}
+            isDark={isDark}
+            lang={lang}
+          />
+        )}
+
+        {/* 17C. SLEEK SMARTPHONE NOTIFICATION ALERT */}
+        {shot.type === "phone_notification" && (
+          <PhoneNotificationShot
+            appName={shot.app_name || "GIGNILO"}
+            badge={shot.badge || "ALERT"}
+            title={shot.headline}
+            body={shot.subtext}
+            bubbleText={shot.bubble_text}
+            theme={theme}
+            lang={lang}
+          />
+        )}
+
+        {/* 17D. EDITORIAL MAGAZINE PULL-QUOTE SPOTLIGHT */}
+        {shot.type === "quote_spotlight" && (
+          <QuoteSpotlightShot
+            badge={shot.badge}
+            headline={shot.headline || ""}
+            highlight={shot.highlight}
+            subtext={shot.subtext}
+            theme={theme}
+            isDark={isDark}
+            lang={lang}
+          />
+        )}
+
+        {/* 18. FORMAT-AWARE MULTI-STYLE BRAND OUTRO */}
         {shot.type === "brand_outro" && (
-          <div style={{ width: "100%", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <div style={{ width: 132, height: 132, borderRadius: 32, backgroundColor: "#FFFFFF", color: "#111317", fontFamily: KIT_FONT_UI, fontSize: 78, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 28, boxShadow: `0 0 48px ${acc}55` }}>
-              G
-            </div>
-            <div style={{ backgroundColor: theme.danger, color: "#FFFFFF", fontFamily: KIT_FONT_UI, fontSize: 32, fontWeight: 900, padding: "12px 34px", borderRadius: 999, marginBottom: 22 }}>
-              {shot.outro_pill || "NEVER PAY TO APPLY"}
-            </div>
-            <div style={{ fontFamily: KIT_FONT_UI, fontSize: 42, fontWeight: 900, color: isDark ? acc : "#111317", marginBottom: 14 }}>
-              {shot.outro_handle || "@GigniloBot • Link in Bio"}
-            </div>
-            <div style={{ fontFamily: kitFont(lang), fontSize: 30, fontWeight: 700, color: isDark ? "#CBD5E1" : "#334155", lineHeight: 1.35 }}>
-              {shot.outro_sub || "Free Telegram & WhatsApp Channels • @GigniloBot Scam Check"}
-            </div>
-          </div>
+          <FormatBrandOutro
+            formatId={formatId}
+            outroPill={shot.outro_pill}
+            outroHandle={shot.outro_handle}
+            outroSub={shot.outro_sub}
+            theme={theme}
+            isDark={isDark}
+            lang={lang}
+          />
         )}
       </AbsoluteFill>
     </AbsoluteFill>
@@ -449,7 +554,7 @@ const StudioShotRenderer: React.FC<{
 export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const theme = getTheme(props.styleId);
+  const theme = resolveDynamicTheme(props.styleId, props.formatId, props.customPalette);
   const acc = ensureVividAccent(theme.accent);
 
   let cursor = 0;
@@ -481,7 +586,7 @@ export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
         return (
           <Sequence key={shot.id || idx} from={start} durationInFrames={holdUnder}>
             <CutTransition type={idx === 0 ? "hard" : shot.transition || "whip-left"}>
-              <StudioShotRenderer shot={shot} theme={theme} lang={props.lang} idx={idx} />
+              <StudioShotRenderer shot={shot} theme={theme} formatId={props.formatId} lang={props.lang} idx={idx} />
             </CutTransition>
           </Sequence>
         );
