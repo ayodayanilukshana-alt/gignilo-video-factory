@@ -201,3 +201,51 @@ def align_acts_zero_drift(
 
     total_dur = round(timed_scenes[-1]["end_s"], 3) if timed_scenes else round(beat_bounds[-1] + 0.65, 3)
     return aligned_words, timed_scenes, total_dur
+
+
+def compute_beat_bounds(
+    acts: list[dict],
+    total_dur: float | None = None,
+    wav_path: Path | str | None = None,
+    *,
+    act_durations: list[float] | None = None,
+    single_wav: Path | str | None = None,
+    total_audio_dur: float | None = None,
+) -> list[float]:
+    """
+    Backwards-compatible public helper returning exact monotonic beat boundaries [0.0, b1, ..., end].
+    Supports BOTH single continuous WAV and legacy per-beat `act_durations`.
+    """
+    if act_durations:
+        bounds = [0.0]
+        for d in act_durations:
+            bounds.append(round(bounds[-1] + float(d), 3))
+        if total_audio_dur or total_dur:
+            bounds[-1] = round(max(bounds[-1], float(total_audio_dur or total_dur)), 3)
+        return bounds
+
+    wp = Path(single_wav or wav_path) if (single_wav or wav_path) else None
+    tot = float(total_audio_dur or total_dur or (get_audio_duration(wp) if (wp and wp.exists()) else 54.0))
+    bounds, _ = _compute_continuous_beat_boundaries(acts, tot, wp)
+    return bounds
+
+
+def verify_sync_integrity(
+    act_durations: list[float],
+    master_dur: float,
+    words: list[dict],
+    scenes: list[dict],
+) -> dict:
+    """Automatic sync integrity check (backwards-compatible export)."""
+    issues: list[str] = []
+    if act_durations:
+        diff_ms = abs(sum(act_durations) - master_dur) * 1000.0
+        if diff_ms > 60.0:
+            issues.append(f"beat_sum_drift:{diff_ms:.1f}ms")
+    zero_words = sum(1 for w in words if float(w["end"]) <= float(w["start"]))
+    if zero_words:
+        issues.append(f"zero_dur_words:{zero_words}")
+    for i in range(1, len(scenes)):
+        if float(scenes[i].get("start_s", 0)) < float(scenes[i - 1].get("start_s", 0)):
+            issues.append(f"non_monotonic_scene:{i}")
+    return {"ok": len(issues) == 0, "issues": issues, "word_count": len(words), "scene_count": len(scenes)}

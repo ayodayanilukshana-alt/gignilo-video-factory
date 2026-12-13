@@ -21,7 +21,19 @@ import subprocess
 import sys
 from dotenv import load_dotenv
 
-from factory.agent.tools import STYLE_ARCHETYPES, ist_today
+STYLE_ARCHETYPES = [
+    "tactile_editorial",
+    "cinema_documentary",
+    "swiss_kinetic",
+    "archival_dossier",
+    "dark_tech_3d",
+    "cursor_blueprint",
+    "royal_collage",
+]
+
+
+def ist_today() -> str:
+    return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
 from factory.audio.align import align_acts_zero_drift
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_acts_voice
