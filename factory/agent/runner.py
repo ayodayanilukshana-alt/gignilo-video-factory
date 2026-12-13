@@ -128,6 +128,12 @@ def _render_motion_studio_bundle(
         source_url=source_url,
         story_topic=story_topic,
     )
+    # Anti-Empty-Box Guard: NEVER render a blank dark rectangle if Pixabay Vision Gate rejected all clips!
+    for i_m, sh in enumerate(shots_ready):
+        st = sh.get("type")
+        if st in ("media_card", "full_broll", "media_mosaic", "dual_video_split", "polaroid_stack") and not sh.get("media_file"):
+            sh["type"] = "quote_spotlight" if i_m % 2 == 0 else "kinetic_marquee"
+            log.info("Anti-Empty-Box Guard [%s]: no verified media -> cleanly converted %s to %s", sh.get("id"), st, sh["type"])
 
     # 3. Continuous-WAV Acoustic-Pause Alignment (zero cumulative drift!)
     aligned_words, timed_shots, total_dur = align_acts_zero_drift(

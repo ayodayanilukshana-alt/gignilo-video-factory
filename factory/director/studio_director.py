@@ -56,6 +56,7 @@ FORMAT_GUIDES = {
 
 TRANSITION_CYCLE = ["whip-left", "flash", "whip-up", "zoom-punch", "whip-right", "hard"]
 CHECK_SYM_RE = re.compile(r"[✓✔✕✖✗✅❌]")
+BEAT_LEAK_RE = re.compile(r"(?:බීට්|beat|act|scene)\s*\d+\s*[-–—:•|]*\s*", re.I)
 BANNED_TXT_RE = re.compile(r"\b(100%\s*verified|verified|guaranteed|direct\s+employer|skill\s+questions?)\b|(තහවුරු\s*කළ|සහතික\s*කළ|skill\s*ප්‍රශ්න|ප්‍රශ්න\s*වලට\s*උත්තර)", re.I)
 
 DIRECTOR_SYSTEM = """You are an elite Senior After Effects / Documentary Editor planning a high-retention 9:16 vertical short (14 to 16 fast tactile cuts across 6 beats = 2 to 3 rapid cuts per beat, ~2.3s–3.4s each — ZERO slow static holds!).
@@ -98,7 +99,7 @@ CRITICAL RULES:
 - Include 5–7 real media cuts (`full_broll`, `media_card`, `media_mosaic`, `doc_highlight` with `use_source_image: true` once) + 2–3 custom structured graphics (`route_map`, `stat_slam`, `timeline_steps`) + tactile transitions (`split_impact`, `sticker_hook`)!
 - NEVER repeat the same `type` back-to-back. Alternate `"mode": "light"` and `"mode": "dark"` rhythmically.
 - Beats 0–3 = 100% pure story visuals (ZERO `bot_card` or `brand_outro`!). Beat 4 = bridge (`browser_compare` or `split_impact` + `media_card`). Beat 5 = `bot_card` + `brand_outro`!
-- TARGET LANGUAGE LOCK: If `lang == "si"`, ALL visible `headline`, `subtext`, `stat_label`, `bad_body`, `good_body`, `f1_body`, `f2_body` MUST be natural spoken Colombo Sinhala! Keep `media_query` and `bg_word` in clean simple English.
+- TARGET LANGUAGE LOCK: If `lang == "si"`, ALL visible text MUST be natural spoken Colombo Sinhala. If `lang == "hi"`, write ALL visible headlines, cards & badges in crisp Roman-script **Hinglish** (matching Indian Reels/Shorts style — e.g. `"Ek Galat Letter"`, `"Scam-Screened WFH Jobs"`). NEVER write `"BEAT 00"`, `"BEAT 2"`, `"BEAT 5"`, or `"බීට් 0"` inside ANY badge or header! Keep `media_query` and `bg_word` in clean English.
 - SEMANTIC & COMPLIANCE LOCK: NEVER put `✓`/`✕` symbols in headlines/nodes; NEVER write `"verified"`, `"guaranteed"`, `"100%"`, `"Direct Employer"`, or `"තහවුරු කළ"`.
 
 RETURN ONLY VALID JSON (include your story-matched `custom_palette` AND `anim_style`: "snappy_whip"|"cinema_drift"|"editorial_slide"|"kinetic_punch"):
@@ -117,7 +118,7 @@ def _si_ratio(text: str) -> float:
 
 
 def _clean_text(val: str, lang: str) -> str:
-    txt = CHECK_SYM_RE.sub("", str(val or "")).strip()
+    txt = BEAT_LEAK_RE.sub("", CHECK_SYM_RE.sub("", str(val or ""))).strip()
     txt = BANNED_TXT_RE.sub("scam-screen කරපු" if lang == "si" else "scam-screened", txt)
     return txt
 

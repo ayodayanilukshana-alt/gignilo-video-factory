@@ -1,6 +1,7 @@
 import React from "react";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import { loadFont as loadSinhala } from "@remotion/google-fonts/NotoSansSinhala";
+import { loadFont as loadDevanagari } from "@remotion/google-fonts/NotoSansDevanagari";
 import {
   AbsoluteFill,
   Easing,
@@ -18,12 +19,16 @@ import { getTheme, type StyleArchetypeId, type StyleTheme } from "./styles";
 
 const { fontFamily: interFont } = loadInter("normal", { weights: ["600", "700", "800", "900"], subsets: ["latin"] });
 const { fontFamily: notoSi } = loadSinhala("normal", { weights: ["500", "600", "700", "800"], subsets: ["sinhala"] });
+const { fontFamily: notoHi } = loadDevanagari("normal", { weights: ["500", "600", "700", "800"], subsets: ["devanagari"] });
 
-export const KIT_FONT_UI = `${interFont}, ${notoSi}, sans-serif`;
+export const KIT_FONT_UI = `${interFont}, ${notoSi}, ${notoHi}, sans-serif`;
 export const KIT_FONT_SI = `${notoSi}, ${interFont}, sans-serif`;
+export const KIT_FONT_HI = `${notoHi}, ${interFont}, sans-serif`;
 
 export function kitFont(lang: string): string {
-  return lang === "si" ? KIT_FONT_SI : KIT_FONT_UI;
+  if (lang === "si") return KIT_FONT_SI;
+  if (lang === "hi") return KIT_FONT_HI;
+  return KIT_FONT_UI;
 }
 
 export interface KitWord {

@@ -143,7 +143,7 @@ def _polish_continuous_wav(in_path: Path, out_wav: Path, lang: str) -> None:
         f"highpass=f=80,"
         f"agate=threshold=0.009:ratio=2.2:attack=10:release=150,"
         f"silenceremove=start_periods=1:start_silence=0.02:start_threshold=-40dB:"
-        f"stop_periods=-1:stop_duration=0.38:stop_threshold=-39dB,"
+        f"stop_periods=-1:stop_duration=0.65:stop_threshold=-40dB,"
         f"areverse,silenceremove=start_periods=1:start_silence=0.03:start_threshold=-40dB,areverse,"
         f"atempo={tempo:.2f},apad=pad_dur=0.50"
     )

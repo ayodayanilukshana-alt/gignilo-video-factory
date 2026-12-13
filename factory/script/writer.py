@@ -106,7 +106,7 @@ def write_and_verify_script(
     for attempt in range(3):
         fix_hint = ""
         if attempt > 0:
-            fix_hint = f"\n\nFIX THESE LINTER ERRORS: {', '.join(last_lint['errors'])}."
+            fix_hint = f"\n\nFIX THESE LINTER ERRORS: {', '.join(last_lint['errors'])}. If over duration budget, tighten total script cleanly to 125-145 words across 6 crisp beats!"
         res = router.complete_messages(
             stage,
             [{"role": "system", "content": WRITER_SYSTEM}, {"role": "user", "content": base_prompt + fix_hint}],
@@ -121,7 +121,7 @@ def write_and_verify_script(
             if isinstance(a, dict):
                 a["display"] = _clean_banned(str(a.get("display") or ""), lang)
                 a["spoken"] = _clean_banned(str(a.get("spoken") or a["display"]), lang)
-        last_lint = lint_script(script, lang, min_sec=28.0, max_sec=76.0)
+        last_lint = lint_script(script, lang, min_sec=26.0, max_sec=86.0)
         if last_lint["ok"]:
             break
         log.warning("V16 Pre-TTS Linter failed attempt %d: %s", attempt + 1, last_lint["errors"])

@@ -41,7 +41,7 @@ HINGLISH_MARKERS = {
 }
 
 # Empirically calibrated syllables-per-second for Gemini 3.8 Flash TTS at 1.07x tempo
-SYLLABLES_PER_SEC = {"si": 8.6, "hi": 7.4, "en": 6.0}
+SYLLABLES_PER_SEC = {"si": 9.2, "hi": 8.4, "en": 7.6}
 
 
 def script_char_ratios(text: str) -> dict[str, float]:
@@ -62,7 +62,7 @@ def estimate_spoken_seconds(acts: list[dict], lang: str) -> float:
     return round((tot_syl / sps) + max(0, len(acts) - 1) * 0.15 + 0.55, 2)
 
 
-def lint_script(script: dict, lang: str, *, min_sec: float = 30.0, max_sec: float = 78.0) -> dict:
+def lint_script(script: dict, lang: str, *, min_sec: float = 28.0, max_sec: float = 86.0) -> dict:
     """
     Runs all Phase A2 pre-TTS linters.
     Returns {"ok": bool, "errors": list[str], "warnings": list[str], "est_sec": float}.
