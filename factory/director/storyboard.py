@@ -1,62 +1,45 @@
 """
-V8 Visual-Rich Senior Documentary Storyboard Director.
-Ensures ANY real story (`produce_live` — History, Science, Tech, Psychology, Mystery, or Scam) gets:
-  - 6 to 8 real, topic-matched visual scenes (`dc-full-broll-cut`, `dc-cinema-window`, `dc-doc-cutout`, `dc-media-collage`, `dc-split-clash`)
-    using the exact Wikipedia archival lead image + Vision-Verified Pixabay HD videos & photos!
-  - 2 to 3 custom-labeled 2D animated vector graphics (`dc-2d-diagram` with `dynamic_network_nodes`, `dynamic_growth_curve`, `dynamic_flow_3step`, `dynamic_vs_split`)!
-  - 16 to 19 rapid scenes locked across the 8 beats (beats 0..7) with ZERO forced mid-video ad graphics!
+Phase A4/A5 Clean Editorial Director — Zero AI Slop!
+Maps the 6 script beats strictly to 12–15 human-editorial shots across Layouts L1–L4:
+  - Cuts happen ONLY on meaning boundaries (1-2s in hook, 3-5s in body, holds on proof cards).
+  - Hard cuts ~80% of the time; clean slide transition ~20%.
+  - NO inline SVG diagrams, NO radar rings, NO cut booster, NO focus ovals!
+  - Enforces Phase A5 semantic validator & Phase A4 layout collision validator automatically!
 """
 import json
 import logging
+from pathlib import Path
+from factory.director.validator import validate_and_enforce_layouts
 from factory.llm import RelayRouter
+from factory.qc.semantic import sanitize_scene_semantics
 
 log = logging.getLogger("vf.director")
 
-VALID_SCENE_TYPES = {
-    "dc-full-broll-cut",
-    "dc-doc-cutout",
-    "dc-kinetic-slam",
-    "dc-media-collage",
-    "dc-giant-type",
-    "dc-cinema-window",
-    "dc-split-clash",
-    "dc-red-circle",
-    "dc-caution-slam",
-    "dc-stat-slam",
-    "dc-timeline-glow",
-    "dc-2d-diagram",
-    "dc-domain-scan",
-    "dc-phone-3d",
-    "dc-channels-hub",
-    "dc-search-cta",
-}
+DIRECTOR_SYSTEM = """You are a Senior Documentary Editor designing a clean, human-made 9:16 vertical short (12 to 14 deliberate shots across 6 beats — NO chaotic AI slop!).
 
-DIRECTOR_SYSTEM = """You are an elite Vox / Johnny Harris / After Effects Senior Video Editor directing a visually stunning, fast-cut 9:16 documentary reel (16 to 18 rapid scenes across 8 beats — avg 2.2s to 3.0s per cut!).
+STRICT VISUAL GRAMMAR — CHOOSE ONLY FROM THESE 4 LAYOUTS:
+- "L1": Full-bleed high-res archival photo or screened video clip (`media_query`, `media_kind`: "video"|"photo", optional `use_source_image: true` ONCE). ZERO headline (captions carry the line). Optional short `badge` (<=18 chars).
+- "L2": Editorial rounded media panel + concise 1–2 line `headline` underneath (<=6 words in target language!). Needs `media_query` + `media_kind`.
+- "L3": Clean matte typographic scene (1 huge punchy headline <=5 words + optional short `subtext`). Great for dramatic hooks & pivots!
+- "L4": Structured proof/UI card (`card` object) + optional 1-line `headline`. Allowed `card.kind`:
+  * `document_highlight`: {"kind":"document_highlight","doc_header":"FEB 2016","doc_excerpt":"short real quote/fact","doc_highlight":"key 2-3 words"} (may also include `use_source_image: true` ONCE!)
+  * `myth_reality`: {"kind":"myth_reality","myth":"actual misconception sentence (>=4 words)","reality":"actual truth sentence (>=4 words)"} -> NEVER put country names or stolen money amounts in myth_reality!
+  * `number_reveal`: {"kind":"number_reveal","hero_number":"$20M","hero_label":"concise meaning"}
+  * `checklist`: {"kind":"checklist","items":["short check 1","short check 2","short check 3"]}
+  * `phone_ui`: {"kind":"phone_ui","app_name":"@GigniloBot","msg_title":"...","msg_body":"...","action_pill":"Scam Check • Free"} (Beat 4 or 5 ONLY!)
+  * `end_card`: {"kind":"end_card","bot_handle":"@GigniloBot","channels_line":"Telegram + WhatsApp","cta_benefit":"Free Scam Check • Link in Bio"} (MUST be final shot in Beat 5!)
 
-CRITICAL VISUAL RICHNESS MANDATE (DO NOT MAKE EMPTY TEXT SLIDES!):
-1. REAL FOOTAGE & ARCHIVAL PHOTOS EVERYWHERE IT FITS (6–8 visual media scenes per video!):
-   - Use `"dc-full-broll-cut"` (2–3 times!) for dramatic full-bleed moving HD video B-roll cuts with lower-third kinetic headlines (`media_query`, `media_kind: "video"`).
-   - Use `"dc-doc-cutout"` (1–2 times in Beats 1–3!) with `"use_source_image": true` to showcase the EXACT authentic archival photo from the Wikipedia source article alongside a concrete backup `media_query`!
-   - Use `"dc-cinema-window"` (2 times!) for oversized kinetic typography + large framed moving HD video + curved 2D arrow.
-   - Use `"dc-media-collage"` (1–2 times!) for a rich 3-panel visual collage (`media_query`, `media_query_2`, `media_query_3`).
-   - Use `"dc-split-clash"` (1 time!) for Myth vs Reality or Before vs Now dual framed media!
-2. CUSTOM DATA-DRIVEN 2D MOTION GRAPHICS (2–3 times per video!):
-   - Use `"dc-2d-diagram"` with UNIVERSAL dynamic 2D art that adapts to THIS SPECIFIC STORY via `"art_data"`:
-     * `art_id: "dynamic_network_nodes"` -> `art_data: {"nodes": ["LABEL1","LABEL2","LABEL3","LABEL4","LABEL5"]}` (short 1-2 word English labels from this story!)
-     * `art_id: "dynamic_growth_curve"` -> `art_data: {"points": [{"label":"1956","value":15},{"label":"1980","value":55},{"label":"2026","value":95}]}`
-     * `art_id: "dynamic_flow_3step"` -> `art_data: {"nodes": ["STEP1","STEP2","STEP3"]}`
-     * `art_id: "dynamic_vs_split"` -> `art_data: {"top_label":"OLD MYTH / WAY","bottom_label":"REAL BREAKTHROUGH"}`
-     * Also available when relevant: `"scam_radar_phone"`, `"scam_shield_art"`, `"global_fiber_map"`, `"subsea_cable"`, `"repair_ship_ocean"`.
-3. KINETIC TYPOGRAPHY & ORGANIC GIGNILO CLOSING:
-   - Use `"dc-kinetic-slam"`, `"dc-red-circle"`, `"dc-caution-slam"`, `"dc-stat-slam"` (bar values strictly 5..100!), `"dc-timeline-glow"`, `"dc-domain-scan"`.
-   - NEVER show GIGNILO branding/graphics during Beats 0–4! Keep Beats 0–4 100% pure story visuals.
-   - Beat 5 (Insight/Pain Pivot): Show relatable modern work/scam contrast (`dc-domain-scan`, `dc-split-clash`, or `dc-2d-diagram` with `scam_radar_phone`).
-   - Beats 6–7 (Earned Solution + CTA): Showcase the real job on `"dc-phone-3d"`, then `"dc-channels-hub"`, and end on `"dc-search-cta"`.
-4. CONCRETE ENGLISH VISUAL QUERIES: Every `media_query` MUST be a clear, concrete 2–4 word English phrase easy to film on Pixabay (e.g., `"cargo container ship"`, `"space probe stars"`, `"person working laptop"`, `"stock chart screen"`, `"old typewriter keys"`, `"ocean waves storm"`). NEVER put abstract words or Sinhala in `media_query`!
-5. NEVER repeat the same scene `type` back-to-back. Alternate `"mode": "light"` and `"mode": "dark"` cleanly. Set `"bg_word"` (1 short uppercase English word) and `"text_scale"` (`"massive"|"large"|"medium"`) on every scene. ZERO raw flag emojis!
+PACING & TRANSITION RULES:
+- Beat 0 (Hook): 2 rapid shots (1.5–2.2s each).
+- Beats 1–3 (Body): 2 shots per beat (3–5s each, cutting on meaning boundaries!).
+- Beat 4 (Bridge): 2 shots (`L4` checklist or `phone_ui`).
+- Beat 5 (CTA): 2 shots (`phone_ui` + final `end_card`).
+- Transitions: use `"hard-cut"` ~80% of the time, `"slide-left"` or `"slide-up"` ~20% (never twice in a row).
+- Target Language Lock: If `lang == "si"`, ALL headlines, subtext, card texts MUST be in natural spoken Colombo Sinhala! Keep `media_query` in simple concrete English (e.g., `"bank vault hallway"`, `"newspaper print press"`, `"person checking phone"`). NEVER use "ACCESS GRANTED", "hacker hood", or "Matrix code".
+- NEVER put checkmarks/crosses (✓/✗) in headlines or badges!
 
 RETURN ONLY VALID JSON:
-{"scenes": [ { "id": "s01", "act": 0, "type": "...", "mode": "light|dark", "text_scale": "massive|large|medium", "bg_word": "WORD", "font_mood": "impact|editorial|poster|modern", "transition": "whip-left|whip-up|zoom-punch|diagonal-wipe|flash-cut", "sfx": "boom|whoosh|pop|click", "weight": 1.0, ... } ]}
+{"scenes": [ {"id":"s01","act":0,"layout":"L3","mode":"dark","transition":"hard-cut","sfx":"boom","weight":1.0,"badge":"...","headline":"..."} ]}
 """
 
 
@@ -68,49 +51,68 @@ def build_ae_storyboard(
     *,
     lang: str,
     region: str,
+    cache_dir: Path | None = None,
 ) -> list[dict]:
     acts = script.get("acts") or []
     acts_txt = "\n".join(f"BEAT {i} ({a.get('mood','story')}): {a.get('display','')}" for i, a in enumerate(acts))
-    has_wiki_img = "wikipedia.org/wiki/" in str(script.get("source_url") or "")
+    has_wiki = "wikipedia.org/wiki/" in str(script.get("source_url") or "")
+
     user_prompt = (
-        f"LANGUAGE: {lang} | REGION: {region.upper()} | ACTIVE STYLE DNA: {dna.get('name')} ({dna.get('archetype', 'mixed')})\n"
-        f"SOURCE: {script.get('source_title', '')} ({script.get('source_host', '')}) | HAS_OFFICIAL_WIKI_PHOTO: {has_wiki_img}\n"
-        f"ORGANIC MARKETING BRIDGE: {script.get('marketing_bridge', '')}\n\n"
+        f"LANGUAGE: {lang} | REGION: {region.upper()} | STYLE: {dna.get('name')} | HAS_WIKI_PHOTO: {has_wiki}\n"
+        f"SOURCE: {script.get('source_title', '')}\n\n"
         f"{acts_txt}\n\n"
-        f"REAL REGION-SAFE JOBS: {json.dumps(jobs, ensure_ascii=False)}\n\n"
-        f"Direct 16–18 visually packed, fast-cut documentary scenes across ALL {len(acts)} beats (act 0 to {len(acts)-1}). "
-        "Include 6–8 real video/photo scenes matching the exact events of THIS story (including `dc-doc-cutout` with `use_source_image: true` if HAS_OFFICIAL_WIKI_PHOTO is True, plus `dc-full-broll-cut`, `dc-cinema-window`, `dc-media-collage`), "
-        "2–3 custom-labeled 2D diagrams (`dc-2d-diagram` with `art_data`), and keep Beats 0–4 100% pure story with ZERO GIGNILO branding until Beat 6!"
+        f"REAL JOBS (use ONLY if theme-matched!): {json.dumps(jobs, ensure_ascii=False)}\n\n"
+        f"Design 12–14 clean, human-editorial shots across ALL {len(acts)} beats using ONLY L1–L4. "
+        "Include real photos/videos (L1/L2), 1 archival document_highlight (L4), clean type (L3), and end on phone_ui + end_card (Beat 5)."
     )
 
+    stage = "script_si" if lang == "si" else "storyboard"
     res = router.complete_messages(
-        "storyboard",
+        stage,
         [{"role": "system", "content": DIRECTOR_SYSTEM}, {"role": "user", "content": user_prompt}],
         expect_json=True,
-        temperature=0.45,
+        temperature=0.35,
         use_cache=True,
     )
     raw = (res.get("json") or {}).get("scenes") or []
-    cleaned: list[dict] = []
-    prev_t = ""
+    if len(raw) < 6:
+        raise RuntimeError(f"Director returned too few shots ({len(raw)})")
+
     max_act = max(0, len(acts) - 1)
-    for i, sc in enumerate(raw[:22]):
-        st = str(sc.get("type") or "dc-full-broll-cut")
-        if st not in VALID_SCENE_TYPES:
-            st = "dc-full-broll-cut"
-        if st == prev_t and st not in ("dc-channels-hub", "dc-search-cta"):
-            st = "dc-kinetic-slam" if st != "dc-kinetic-slam" else "dc-cinema-window"
-        prev_t = st
-        sc["id"] = f"s{i+1:02d}"
-        sc["type"] = st
+    wiki_used = False
+    cleaned: list[dict] = []
+    for i, item in enumerate(raw[:16]):
+        sc = dict(item) if isinstance(item, dict) else {}
         sc["act"] = max(0, min(max_act, int(sc.get("act", min(i // 2, max_act)))))
         sc["weight"] = max(0.7, min(2.0, float(sc.get("weight", 1.0))))
-        if isinstance(sc.get("bars"), list):
-            for b in sc["bars"]:
-                if isinstance(b, dict):
-                    b["value"] = max(5, min(100, int(float(b.get("value") or 50))))
+        if sc.get("use_source_image"):
+            if wiki_used:
+                sc["use_source_image"] = False
+            else:
+                wiki_used = True
         cleaned.append(sc)
 
-    if len(cleaned) < 8:
-        raise RuntimeError(f"Director generated too few scenes ({len(cleaned)})")
+    # Guarantee final shot is clean GIGNILO End Card (Telegram + WhatsApp + @GigniloBot)
+    if not cleaned or (cleaned[-1].get("card") or {}).get("kind") != "end_card":
+        cleaned.append({
+            "id": "s_end",
+            "act": max_act,
+            "layout": "L4",
+            "mode": "dark",
+            "transition": "slide-up",
+            "sfx": "pop",
+            "weight": 1.1,
+            "card": {
+                "kind": "end_card",
+                "bot_handle": "@GigniloBot",
+                "channels_line": "Telegram + WhatsApp Channels",
+                "cta_benefit": "නොමිලේ Scam Check • Bio Link එකෙන්" if lang == "si" else "Free Scam Check • Link in Bio",
+            },
+        })
+
+    # Phase A5 Semantic Safety Sanitizer -> Phase A4 Layout & Collision Validator
+    cleaned = sanitize_scene_semantics(cleaned)
+    cleaned, v_notes = validate_and_enforce_layouts(cleaned, lang, cache_dir=cache_dir)
+    if v_notes:
+        log.info("Phase A4 Validator adjustments: %s", v_notes[:8])
     return cleaned

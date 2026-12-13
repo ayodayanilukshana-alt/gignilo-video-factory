@@ -1,0 +1,101 @@
+name: agent-studio
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "smoke_agent (built-in video_2-grade showcase) | produce_agent (full AI bespoke TSX coder + Visual Self-Heal!)"
+        required: true
+        default: "smoke_agent"
+        type: choice
+        options:
+          - smoke_agent
+          - produce_agent
+      slot:
+        description: "Slot (tt_lk=Sinhala SL | yt_in=India Hinglish | yt_gl=Global EN | tt_gl=Global TikTok EN)"
+        required: true
+        default: "tt_lk"
+        type: choice
+        options:
+          - tt_lk
+          - yt_in
+          - yt_gl
+          - tt_gl
+      style:
+        description: "Visual Style Archetype (auto rotates 7 distinct styles!)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - tactile_editorial
+          - cinema_documentary
+          - swiss_kinetic
+          - archival_dossier
+          - dark_tech_3d
+          - cursor_blueprint
+          - royal_collage
+      voice:
+        description: "Narrator Voice"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - Orus
+          - Puck
+          - Charon
+      fps:
+        description: "Frame rate"
+        required: true
+        default: "30"
+        type: choice
+        options:
+          - "30"
+          - "60"
+
+permissions:
+  contents: read
+
+jobs:
+  studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TURSO_URL: ${{ secrets.TURSO_URL }}
+      TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+      RELAY_BASE_URL: ${{ secrets.RELAY_BASE_URL }}
+      RELAY_API_KEY: ${{ secrets.RELAY_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
+      MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install FFmpeg, Python deps & Remotion
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          pip install -r requirements.txt
+          cd engine && npm install
+      - name: Run Antigravity Autonomous Studio Agent
+        run: |
+          LANG_CODE="si"
+          if [ "${{ inputs.slot }}" = "yt_in" ]; then LANG_CODE="hi"; fi
+          if [ "${{ inputs.slot }}" = "yt_gl" ] || [ "${{ inputs.slot }}" = "tt_gl" ]; then LANG_CODE="en"; fi
+          python -m factory.agent.runner --mode "${{ inputs.mode }}" --slot "${{ inputs.slot }}" --lang "$LANG_CODE" --style "${{ inputs.style }}" --voice "${{ inputs.voice }}" --fps "${{ inputs.fps }}"
+      - name: Upload backup artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-studio-${{ inputs.mode }}-${{ inputs.slot }}-${{ github.run_id }}
+          path: out/
+          retention-days: 3
+          if-no-files-found: ignore

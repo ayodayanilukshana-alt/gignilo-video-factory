@@ -1,74 +1,68 @@
 """
-V8 Organic Marketing Storyteller Writer (8 Micro-Beats).
-Applies high-retention documentary + organic marketing psychology (ZERO forced mid-video ads!):
-  - Beats 0-4 (0:00-0:38): 100% pure, gripping, crystal-clear real story from <SOURCE_EXTRACT>.
-    Zero brand interruption! Earn 100% viewer attention & trust first.
-  - Beat 5 (0:38-0:46): Earned "Insight -> Relatable Pain" Pivot. Connect the real-world principle
-    of the story naturally to modern remote work, skills, or online scams (still NO pushy pitch!).
-  - Beat 6 (0:46-0:56): Earned Solution + Proof. Reveal GIGNILO cleanly as the free tool built to
-    solve that exact problem, citing 1 region-safe live job from <REAL_JOBS> as concrete proof.
-  - Beat 7 (0:56-1:04): Calm, Frictionless CTA to Free Telegram Channels + @GigniloBot via bio link.
+Phase A Writer — 6 Focused Editorial Beats (48–64s default) with Pre-TTS Automated Linters!
+Reflects Boss's REAL GIGNILO Funnel:
+  - Sends users to BOTH Telegram Channels + WhatsApp Channel AND `@GigniloBot`
+    (where users answer quick skill questions to set up alerts OR tap the free Scam Check button!).
+  - Runs Phase A2 `lint_script()` automatically BEFORE returning (retrying cleanly on any violation!).
 """
 import json
 import logging
+import re
 from factory.llm import RelayRouter
+from factory.script.linters import lint_script
 
 log = logging.getLogger("vf.script.writer")
 
-WRITER_SYSTEM = """You are an elite Netflix/Vox Documentary Scriptwriter & Organic Growth Strategist for GIGNILO (a free scam-screened Telegram job network with regional channels + @GigniloBot).
+WRITER_SYSTEM = """You are a senior Vox-style Documentary Writer for GIGNILO (a free scam-screened job network across Telegram Channels, a WhatsApp Channel, and @GigniloBot).
 
-CRITICAL MARKETING & STORYTELLING LAW — NEVER FORCE OR SHOEHORN THE BRAND!
-- NEVER say "Just like GIGNILO..." in the middle of a historical/science story! That breaks immersion and sounds like a cheap forced ad.
-- Instead, follow this exact 8-BEAT EARNED-BRIDGE MARKETING ARCHITECTURE (56–66 seconds total):
-  * Beat 0 ("hook", ~6-8s): Calm, intriguing opening fact/question from <SOURCE_EXTRACT>. Everyday spoken language — ZERO academic jargon. Banned openers: "Here are", "Did you know", "In today's video", "Check out".
-  * Beat 1 ("hook", ~6-8s): Clear human setup — what happened and why people misunderstood it.
-  * Beat 2 ("story", ~7-9s): The core engineering/historical/psychological twist with concrete facts & numbers from <SOURCE_EXTRACT>.
-  * Beat 3 ("story", ~7-9s): Deepening proof or dramatic obstacle from <SOURCE_EXTRACT> — keep viewer riveted! (ZERO mention of GIGNILO here!)
-  * Beat 4 ("story", ~7-9s): Satisfying climax & real-world outcome of the story — how it reshaped the modern world/work/internet.
-  * Beat 5 ("story", ~7-8s): ORGANIC INSIGHT -> PAIN PIVOT. Smoothly connect the story's real takeaway to the viewer's own career/income reality today (e.g., how borderless skills or spotting hidden traps matters today, and how people waste time on fake deposit scams or cluttered boards). Still do NOT shout or push!
-  * Beat 6 ("cta", ~8-10s): EARNED SOLUTION + CONCRETE PROOF. Naturally introduce GIGNILO as the free scam-screened Telegram job network built to solve that exact problem, and mention 1 real matching opening from <REAL_JOBS> (exact company & title ONLY; never invent salary or promise guaranteed income!).
-  * Beat 7 ("cta", ~7-9s): LOW-FRICTION CTA. Tell viewers clearly to join the free Telegram channels + start @GigniloBot via the bio link for daily alerts and free Scam Check. Remind calmly: never pay to apply.
+STRICT 6-BEAT STRUCTURE (Target 48–62 seconds total, max 72 seconds! ~135–160 words total):
+- Beat 0 ("hook", 0-4s): ONE punchy scroll-stopping sentence (<=15 words) with a concrete shocking detail from <SOURCE_EXTRACT>. NEVER start with "Here are", "Did you know", "In today's video", or "ඔබ දන්නවද".
+- Beat 1 ("context", 4-12s): Clear human setup — WHO, WHERE, YEAR, and why it matters to everyday people.
+- Beat 2 ("escalation", 12-26s): Step-by-step rising tension / exact mechanism from <SOURCE_EXTRACT>. Short sentences (<=14 words each).
+- Beat 3 ("twist", 26-38s): The surprising twist & payoff that answers the Beat 0 hook BEFORE 70% of runtime!
+- Beat 4 ("bridge", 38-50s): Natural lesson -> GIGNILO bridge! Turn the story's exact lesson into a practical check for job seekers. Only mention a job from <REAL_JOBS> if its company & role genuinely fit the story's theme (NEVER say "Direct Employer"!).
+- Beat 5 ("cta", 50-60s): Clear, low-friction CTA matching our REAL GIGNILO funnel: invite viewers to tap the bio link to join our free Telegram Channels & WhatsApp Channel, AND open @GigniloBot (answer quick skill questions for matched alerts, or tap the free Scam Check button on any suspicious job offer). Calm reminder: never pay to apply.
 
-DUAL-TRACK LANGUAGE RULES (CALM DOCUMENTARY TONE — AVOID EXCLAMATION MARKS!):
-- Use calm periods (`.`) and occasional natural questions (`?`). AVOID `!` so TTS sounds composed, intelligent, and documentary-grade.
-- If lang == "si" (Sri Lanka TikTok):
-  * `display`: Warm, clear spoken Colombo Sinhala + natural English terms (remote, freelance, scam, Telegram, @GigniloBot). NEVER formal literary Sinhala (කරනු ලැබේ, වන්නේය, ඒකකීකරණය).
-  * `spoken`: Same exact sentences written for Sinhala TTS (numbers in Sinhala words, English terms written phonetically in Sinhala script, EXCEPT keep exact `GIGNILO` and `@GigniloBot`).
-- If lang == "hi" (India TikTok):
-  * `display`: Clean, intelligent Roman-script Hinglish.
-  * `spoken`: Devanagari Hindi twin of the EXACT same sentences (keep `GIGNILO` and `@GigniloBot` intact).
-- If lang == "en" (Global YT Shorts / IG Reels):
-  * `display` & `spoken`: Crisp Vox / Lemmino documentary English (spell numbers out in `spoken`).
-
-COMPLIANCE: Never invent facts/people/quotes outside <SOURCE_EXTRACT>. Never write "verified", "guaranteed", or "earn $X easily".
+LANGUAGE & COMPLIANCE RULES:
+- `si` (Sri Lanka): Natural spoken Colombo Sinhala + everyday English loanwords (job, apply, remote, scam, link, Telegram, WhatsApp, @GigniloBot). EVERY beat MUST be Sinhala (never English sentences!). BANNED stiff Sinhala: "ඔබ දන්නවද", "වැනි සුළු මුදලකටයි", "ඔබට සොයාගත හැකියි", "තහවුරු කළ". Write exact spoken Sinhala numbers/years in `spoken`, exact digits in `display`.
+- `hi` (India): Natural spoken Hinglish in Roman script (`display`) + accurate Devanagari Hindi twin (`spoken`). NEVER leave English sentences in `display` or `spoken`!
+- `en` (Global): Crisp Vox documentary English.
+- STRICTLY BANNED WORDS (all languages): "verified", "100%", "guaranteed", "handpicked", "තහවුරු කළ", "සහතික කළ". Always say "scam-screened" / "scam-screen කරපු".
+- Avoid exclamation marks (`!`) so voice stays calm and documentary-grade.
 
 RETURN ONLY VALID JSON:
 {
   "primary_entity": "short English slug",
-  "era_or_year": "year or era",
+  "era_or_year": "exact year",
   "entity_keys": ["entity1", "entity2", "entity3"],
-  "hook_line": "first display sentence",
-  "marketing_bridge": "1-line description of the organic psychological bridge used between Beat 4 and Beat 5",
+  "promise_ledger": "what viewer learns from hook and in which beat it pays off",
+  "hook_line": "exact Beat 0 display sentence",
   "acts": [
-    {"mood": "hook",  "display": "...", "spoken": "..."},
-    {"mood": "hook",  "display": "...", "spoken": "..."},
-    {"mood": "story", "display": "...", "spoken": "..."},
-    {"mood": "story", "display": "...", "spoken": "..."},
-    {"mood": "story", "display": "...", "spoken": "..."},
-    {"mood": "story", "display": "...", "spoken": "..."},
-    {"mood": "cta",   "display": "...", "spoken": "..."},
-    {"mood": "cta",   "display": "...", "spoken": "..."}
+    {"mood": "hook",       "display": "...", "spoken": "..."},
+    {"mood": "context",    "display": "...", "spoken": "..."},
+    {"mood": "escalation", "display": "...", "spoken": "..."},
+    {"mood": "twist",      "display": "...", "spoken": "..."},
+    {"mood": "bridge",     "display": "...", "spoken": "..."},
+    {"mood": "cta",        "display": "...", "spoken": "..."}
   ],
-  "claims": [
-    {"id": "c1", "text": "verifiable factual claim from extract"}
-  ]
+  "claims": [{"id": "c1", "text": "verifiable claim"}]
 }
 """
 
-FACT_CHECK_SYSTEM = """You are an open-book fact verifier. Compare each claim in <CLAIMS> strictly against <SOURCE_EXTRACT>.
-Return ONLY valid JSON:
-{"results": [{"id": "c1", "verdict": "supported|unsupported|contradicted", "reason": "short"}]}
-"""
+FACT_CHECK_SYSTEM = """You are an open-book fact verifier. Compare <CLAIMS> strictly against <SOURCE_EXTRACT>.
+Return ONLY JSON: {"results": [{"id": "c1", "verdict": "supported|unsupported|contradicted", "reason": "short"}]}"""
+
+
+def _clean_banned(text: str, lang: str) -> str:
+    out = (text or "").strip()
+    out = re.sub(r"\b100%\s*verified\b", "scam-screened", out, flags=re.I)
+    out = re.sub(r"\bverified\b", "screened", out, flags=re.I)
+    out = re.sub(r"\bguaranteed\b", "real", out, flags=re.I)
+    out = re.sub(r"\b100%\b", "fully", out, flags=re.I)
+    out = re.sub(r"\bdirect\s+employer\b", "remote teams", out, flags=re.I)
+    if lang == "si":
+        out = out.replace("තහවුරු කළ", "scam-screen කරපු").replace("සහතික කළ", "scam-screen කරපු")
+    return out
 
 
 def write_and_verify_script(
@@ -82,41 +76,47 @@ def write_and_verify_script(
     hook_archetype: str,
 ) -> dict:
     stage = {"si": "script_si", "hi": "script_hi", "en": "script_en"}.get(lang, "script_en")
-    word_budget = {
-        "si": "140-165 words across 8 short beats (~18-21 words/beat)",
-        "hi": "155-180 words across 8 short beats",
-        "en": "150-175 words across 8 short beats",
-    }.get(lang, "155 words")
-    channel_hint = (
-        "GIGNILO Sri Lanka, Remote Jobs, Gigs & Bounties Telegram channels + @GigniloBot"
-        if region == "lk"
-        else "GIGNILO India WFH, Remote Jobs & Bounties Telegram channels + @GigniloBot"
-        if region == "in"
-        else "GIGNILO Remote Jobs, Gigs, Tasks & Bounties Telegram channels + @GigniloBot"
-    )
-    jobs_text = json.dumps(jobs, ensure_ascii=False) if jobs else "[] (Highlight GIGNILO's free daily screened remote support, design, tech & bounty channels + free Scam Check)"
+    jobs_text = json.dumps(jobs, ensure_ascii=False) if jobs else "[] (No job needed — focus on GIGNILO Telegram/WhatsApp Channels + @GigniloBot Scam Check)"
 
-    user_prompt = (
+    base_prompt = (
         f"LANGUAGE: {lang} | REGION: {region.upper()} | GENRE: {genre} | HOOK ARCHETYPE: {hook_archetype}\n"
-        f"BUDGET: {word_budget}\n"
-        f"CHANNELS: {channel_hint}\n\n"
+        f"DURATION CAP: Strictly 45–68 seconds (~130–160 words across 6 beats).\n\n"
         f"<SOURCE_EXTRACT title=\"{fact['title']}\">\n{fact['extract']}\n</SOURCE_EXTRACT>\n\n"
         f"<REAL_JOBS>\n{jobs_text}\n</REAL_JOBS>\n\n"
-        "Write the calm, gripping 8-beat documentary script with an ORGANIC, non-forced marketing pivot at Beat 5->6."
+        "Write the clean 6-beat JSON script now."
     )
 
-    res = router.complete_messages(
-        stage,
-        [{"role": "system", "content": WRITER_SYSTEM}, {"role": "user", "content": user_prompt}],
-        expect_json=True,
-        temperature=0.45,
-        use_cache=True,
-    )
-    script = res.get("json") or {}
-    acts = script.get("acts") or []
-    if len(acts) < 6:
-        raise RuntimeError(f"Script writer returned too few beats ({len(acts)})")
+    script: dict = {}
+    used_model = ""
+    last_lint = {"ok": False, "errors": ["init"], "warnings": [], "est_sec": 0.0}
 
+    for attempt in range(3):
+        fix_hint = ""
+        if attempt > 0:
+            fix_hint = f"\n\nFIX THESE LINTER ERRORS FROM YOUR LAST DRAFT: {', '.join(last_lint['errors'])}. Shorten if over budget, fix language purity, and remove any banned terms."
+        res = router.complete_messages(
+            stage,
+            [{"role": "system", "content": WRITER_SYSTEM}, {"role": "user", "content": base_prompt + fix_hint}],
+            expect_json=True,
+            temperature=0.40 if attempt == 0 else 0.25,
+            use_cache=(attempt == 0),
+        )
+        used_model = res["model"]
+        script = res.get("json") or {}
+        acts = script.get("acts") or []
+        for a in acts:
+            if isinstance(a, dict):
+                a["display"] = _clean_banned(str(a.get("display") or ""), lang)
+                a["spoken"] = _clean_banned(str(a.get("spoken") or a["display"]), lang)
+        last_lint = lint_script(script, lang, min_sec=28.0, max_sec=76.0)
+        if last_lint["ok"]:
+            break
+        log.warning("Phase A2 Pre-TTS Linter failed attempt %d: %s", attempt + 1, last_lint["errors"])
+
+    if not last_lint["ok"]:
+        raise RuntimeError(f"Script failed Phase A2 Pre-TTS Linter after 3 attempts: {last_lint['errors']}")
+
+    # Open-book fact-check
     claims = script.get("claims") or []
     unsupported = 0
     fc_report = []
@@ -132,12 +132,13 @@ def write_and_verify_script(
             fc_report = (fc_res.get("json") or {}).get("results") or []
             unsupported = sum(1 for r in fc_report if str(r.get("verdict")).lower() in ("unsupported", "contradicted"))
         except Exception as e:
-            log.warning("Fact-check pass skipped (%s)", str(e)[:120])
+            log.warning("Fact-check skipped (%s)", str(e)[:120])
 
+    script["linter"] = last_lint
     script["fact_check"] = {"unsupported": unsupported, "details": fc_report}
     script["source_title"] = fact["title"]
     script["source_url"] = fact["url"]
     script["source_host"] = fact.get("host") or ""
     script["source_license"] = fact.get("license_note") or ""
-    script["model"] = res["model"]
+    script["model"] = used_model
     return script

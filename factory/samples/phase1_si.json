@@ -1,357 +1,177 @@
 {
-  "hook": "2006 නත්තල් රෑ මුළු ආසියාවම Offline ගියේ ඇයි?",
+  "hook": "එක වැරදි අකුරකින් ඩොලර් මිලියන 20ක් බේරුණු හැටි.",
+  "promise_ledger": "Viewer learns how a single typo ('Fandation') stopped $20M headed to Sri Lanka in the 2016 heist, paying off in Beat 3.",
   "acts": [
     {
       "mood": "hook",
-      "display": "2006 නත්තල් පහුවදා රෑ, හදිසියේම ආසියාවේ බැංකු, මාකට් සහ ඉන්ටර්නෙට් ඔක්කොම එකපාර නැවතුණා.",
-      "spoken": "දෙදහස් හයේ නත්තල් පහුවදා රෑ, හදිසියේම ආසියාවේ බැංකු, මාකට් සහ ඉන්ටර්නෙට් ඔක්කොම එකපාර නැවතුණා."
+      "display": "එක වැරදි ඉංග්‍රීසි අකුරකින් ඩොලර් මිලියන 20ක් බේරුණු කතාව ඔයා අහලා තියෙනවද?",
+      "spoken": "එක වැරදි ඉංග්‍රීසි අකුරකින් ඩොලර් මිලියන විස්සක් බේරුණු කතාව ඔයා අහලා තියෙනවද?"
     },
     {
-      "mood": "hook",
-      "display": "හැමෝම අහස දිහා බලලා හිතුවේ සැටලයිට් එකක් කැඩුණා කියලා. ඒත් ඇත්ත හේතුව තිබුණේ අහසේ නෙවෙයි.",
-      "spoken": "හැමෝම අහස දිහා බලලා හිතුවේ සැටලයිට් එකක් කැඩුණා කියලා. ඒත් ඇත්ත හේතුව තිබුණේ අහසේ නෙවෙයි."
+      "mood": "context",
+      "display": "2016 පෙබරවාරි මාසේ, හැකර්ස්ලා කණ්ඩායමක් බංග්ලාදේශ මහ බැංකුවේ SWIFT පද්ධතියට රිංගලා ඩොලර් මිලියන 81ක් ඇද්දා.",
+      "spoken": "දෙදහස් දහසයේ පෙබරවාරි මාසේ, හැකර්ස්ලා කණ්ඩායමක් බංග්ලාදේශ මහ බැංකුවේ ස්විෆ්ට් පද්ධතියට රිංගලා ඩොලර් මිලියන අසූ එකක් ඇද්දා."
     },
     {
-      "mood": "story",
-      "display": "තායිවානය අසල මුහුදු පතුලේ මීටර් 4,000ක් යට, මැග්නිටියුඩ් 7ක භූමිකම්පාවකින් ප්‍රධාන fiber cables 8ක් එකපාර කැපිලා ගියා.",
-      "spoken": "තායිවානය අසල මුහුදු පතුලේ මීටර් හාරදාහක් යට, මැග්නිටියුඩ් හතක භූමිකම්පාවකින් ප්‍රධාන ෆයිබර් කේබල්ස් අටක් එකපාර කැපිලා ගියා."
+      "mood": "escalation",
+      "display": "එයාලා ඊළඟට තවත් ඩොලර් මිලියන 20ක් ලංකාවේ NGO එකක නමට transfer කරන්න හැදුවා. ඒත් එක පොඩි දෙයක් වැරදුණා.",
+      "spoken": "එයාලා ඊළඟට තවත් ඩොලර් මිලියන විස්සක් ලංකාවේ එන්ජීඕ එකක නමට ට්‍රාන්ස්ෆර් කරන්න හැදුවා. ඒත් එක පොඩි දෙයක් වැරදුණා."
     },
     {
-      "mood": "story",
-      "display": "ලෝක ඉන්ටර්නෙට් දත්ත වලින් 98%ක්ම යන්නේ සැටලයිට් වලින් නෙවෙයි, මුහුදු පතුලේ ඇදපු මේ සිහින් වීදුරු කේබල් වලින්.",
-      "spoken": "ලෝක ඉන්ටර්නෙට් දත්ත වලින් සියයට අනූ අටක්ම යන්නේ සැටලයිට් වලින් නෙවෙයි, මුහුදු පතුලේ ඇදපු මේ සිහින් වීදුරු කේබල් වලින්."
+      "mood": "twist",
+      "display": "Foundation කියන වචනේ එයාලා Fandation කියලා වැරදියට type කළා. බැංකු නිලධාරියෙක් ඒ අකුර දැකලා තත්පරයකින් මුළු transfer එකම නැවැත්තුවා.",
+      "spoken": "ෆවුන්ඩේෂන් කියන වචනේ එයාලා ෆැන්ඩේෂන් කියලා වැරදියට ටයිප් කළා. බැංකු නිලධාරියෙක් ඒ අකුර දැකලා තත්පරයකින් මුළු ට්‍රාන්ස්ෆර් එකම නැවැත්තුවා."
     },
     {
-      "mood": "story",
-      "display": "කැඩුණු cables ටික හදන්න විශේෂ නැව් 11කට, දරුණු කුණාටු මැද්දේ සති 7ක් මුහුදේ වැඩ කරන්න වුණා.",
-      "spoken": "කැඩුණු කේබල්ස් ටික හදන්න විශේෂ නැව් එකොළහකට, දරුණු කුණාටු මැද්දේ සති හතක් මුහුදේ වැඩ කරන්න වුණා."
-    },
-    {
-      "mood": "story",
-      "display": "හරියට අද fake jobs අයින් කරලා ඇත්ත remote openings විතරක් දෙන GIGNILO system එක වගේම, එදා engineers ලත් ආසියාවට අලුත් backup fiber ජාලයක් හැදුවා.",
-      "spoken": "හරියට අද ෆේක් ජොබ්ස් අයින් කරලා ඇත්ත රිමෝට් ඕපනින්ග්ස් විතරක් දෙන GIGNILO සිස්ටම් එක වගේම, එදා ඉන්ජිනියර්ස්ලත් ආසියාවට අලුත් බැකප් ෆයිබර් ජාලයක් හැදුවා."
+      "mood": "bridge",
+      "display": "ඒ ඩොලර් මිලියන 20 බේරුණේ කවුරුහරි තත්පරයක් නතර වෙලා check කරපු නිසා. ඔයාටත් අද fake job message එකක් ආවොත් reply කරන්න කලින් ඒක check කරන්න.",
+      "spoken": "ඒ ඩොලර් මිලියන විස්ස බේරුණේ කවුරුහරි තත්පරයක් නතර වෙලා චෙක් කරපු නිසා. ඔයාටත් අද ෆේක් ජොබ් මැසේජ් එකක් ආවොත් රිප්ලයි කරන්න කලින් ඒක චෙක් කරන්න."
     },
     {
       "mood": "cta",
-      "display": "ඒ අධිවේගී ජාලය නිසයි අද ලංකාවේ ඉඳන් ඩොලර් වලින් remote වැඩ කරන්න පුළුවන්. හැබැයි deposit ඉල්ලන fake WhatsApp scams වලට අහුවෙන්න එපා.",
-      "spoken": "ඒ අධිවේගී ජාලය නිසයි අද ලංකාවේ ඉඳන් ඩොලර් වලින් රිමෝට් වැඩ කරන්න පුළුවන්. හැබැයි ඩිපොසිට් ඉල්ලන ෆේක් වට්ස්ඇප් ස්කෑම්ස් වලට අහුවෙන්න එපා."
-    },
-    {
-      "mood": "cta",
-      "display": "නොමිලේ scam-screen කරපු remote jobs, gigs සහ bounties ගන්න bio link එකෙන් අපේ GIGNILO Telegram channels join වෙලා, free Scam Check ගන්න @GigniloBot start කරන්න.",
-      "spoken": "නොමිලේ ස්කෑම් ස්ක්‍රීන් කරපු රිමෝට් ජොබ්ස්, ගිග්ස් සහ බවුන්ටීස් ගන්න බයෝ ලින්ක් එකෙන් අපේ GIGNILO ටෙලිග්‍රෑම් චැනල්ස් ජොයින් වෙලා, ෆ්‍රී ස්කෑම් චෙක් ගන්න @GigniloBot ස්ටාට් කරන්න."
+      "display": "Bio link එකෙන් අපේ GIGNILO Telegram සහ WhatsApp channels වලට join වෙන්න. @GigniloBot open කරලා ඔයාගේ skills දීලා scam-screen කරපු jobs ගන්න, නැත්නම් නොමිලේ Scam Check button එකෙන් ඕනෑම offer එකක් බලාගන්න. apply කරන්න සල්ලි ගෙවන්න එපා.",
+      "spoken": "බයෝ ලින්ක් එකෙන් අපේ GIGNILO ටෙලිග්‍රෑම් සහ වට්ස්ඇප් චැනල්ස් වලට ජොයින් වෙන්න. @GigniloBot ඕපන් කරලා ඔයාගේ ස්කිල්ස් දීලා ස්කෑම් ස්ක්‍රීන් කරපු ජොබ්ස් ගන්න, නැත්නම් නොමිලේ ස්කෑම් චෙක් බටන් එකෙන් ඕනෑම ඔෆර් එකක් බලාගන්න. ඇප්ලයි කරන්න සල්ලි ගෙවන්න එපා."
     }
   ],
   "scenes": [
     {
       "id": "s01",
       "act": 0,
-      "weight": 0.9,
-      "type": "dc-kinetic-slam",
-      "mode": "light",
-      "text_scale": "massive",
-      "bg_word": "OFFLINE",
-      "font_mood": "impact",
+      "layout": "L3",
+      "mode": "dark",
       "transition": "hard-cut",
       "sfx": "boom",
-      "kicker": "DEC 26 • 2006",
-      "headline": "ආසියාවම Offline ගිය රෑ",
-      "highlight": "Offline"
+      "weight": 0.9,
+      "badge": "FEB 2016",
+      "headline": "එක වැරදි අකුරක්",
+      "highlight": "අකුරක්"
     },
     {
       "id": "s02",
       "act": 0,
-      "weight": 1.1,
-      "type": "dc-2d-diagram",
+      "layout": "L4",
       "mode": "dark",
-      "bg_word": "BLACKOUT",
-      "font_mood": "impact",
-      "transition": "whip-left",
+      "transition": "hard-cut",
       "sfx": "pop",
-      "art_id": "world_clock_blackout",
-      "kicker": "ASIA BLACKOUT",
-      "headline": "බැංකු සහ මාකට් නැවතුණා",
-      "highlight": "නැවතුණා",
-      "stat_value": "0%",
-      "subtext": "මිලියන ගාණක් එකපාර Offline"
+      "weight": 1.1,
+      "card": {
+        "kind": "number_reveal",
+        "hero_number": "$20M",
+        "hero_label": "එක typo එකකින් බේරුණු මුදල"
+      }
     },
     {
       "id": "s03",
       "act": 1,
-      "weight": 1.1,
-      "type": "dc-2d-diagram",
+      "layout": "L2",
       "mode": "light",
-      "bg_word": "MYTH",
-      "font_mood": "impact",
-      "transition": "whip-up",
+      "transition": "slide-left",
       "sfx": "whoosh",
-      "art_id": "satellite_vs_ocean",
-      "kicker": "WRONG GUESS",
-      "headline": "සැටලයිට් නෙවෙයි!",
-      "highlight": "නෙවෙයි!",
-      "stat_value": "98%",
-      "subtext": "ඇත්ත හේතුව අහසේ නෙවෙයි"
+      "weight": 1.1,
+      "badge": "BANK HEIST",
+      "media_query": "central bank building architecture",
+      "media_kind": "photo",
+      "headline": "බංග්ලාදේශ බැංකු SWIFT හැක් එක"
     },
     {
       "id": "s04",
       "act": 1,
-      "weight": 0.9,
-      "type": "dc-caution-slam",
+      "layout": "L4",
       "mode": "dark",
-      "text_scale": "massive",
-      "bg_word": "DEEP",
-      "font_mood": "impact",
-      "transition": "zoom-punch",
-      "sfx": "boom",
-      "kicker": "LOOK UNDERWATER",
-      "headline": "මුහුදු පතුලේ!",
-      "subtext": "මීටර් 4,000ක් ගැඹුරේ"
+      "transition": "hard-cut",
+      "sfx": "pop",
+      "weight": 0.9,
+      "card": {
+        "kind": "number_reveal",
+        "hero_number": "$81M",
+        "hero_label": "පිලිපීනයට ගිය මුදල"
+      }
     },
     {
       "id": "s05",
       "act": 2,
-      "weight": 1.1,
-      "type": "dc-2d-diagram",
+      "layout": "L2",
       "mode": "dark",
-      "bg_word": "QUAKE",
-      "font_mood": "impact",
-      "transition": "diagonal-wipe",
-      "sfx": "boom",
-      "art_id": "subsea_cable",
-      "kicker": "HENGCHUN • 7.0M",
-      "headline": "භූමිකම්පාවකින් Cables 8ක් කැපුණා",
-      "highlight": "Cables 8ක්",
-      "stat_value": "4,000m",
-      "subtext": "තායිවානය අසල මුහුදු නායයෑමක්"
+      "transition": "hard-cut",
+      "sfx": "whoosh",
+      "weight": 1.0,
+      "badge": "NEXT TRANSFER",
+      "media_query": "colombo city skyline dusk",
+      "media_kind": "photo",
+      "headline": "ලංකාවට එවන්න හැදූ $20M"
     },
     {
       "id": "s06",
-      "act": 2,
-      "weight": 0.9,
-      "type": "dc-red-circle",
+      "act": 3,
+      "layout": "L4",
       "mode": "light",
-      "bg_word": "SEVERED",
-      "font_mood": "editorial",
-      "transition": "whip-left",
+      "transition": "slide-up",
       "sfx": "click",
-      "kicker": "INSTANT IMPACT",
-      "headline": "ප්‍රධාන Fiber Lines එකපාර කැපුණා",
-      "highlight": "Cables 8ක්",
-      "source_credit": "Hengchun Earthquakes • Archive"
+      "weight": 1.2,
+      "badge": "THE TYPO",
+      "card": {
+        "kind": "document_highlight",
+        "doc_header": "SWIFT WIRE INSTRUCTION",
+        "doc_excerpt": "Beneficiary: Shalika Fandation — Transfer flagged & halted immediately.",
+        "doc_highlight": "Fandation"
+      }
     },
     {
       "id": "s07",
       "act": 3,
-      "weight": 1.0,
-      "type": "dc-cinema-window",
+      "layout": "L3",
       "mode": "dark",
-      "text_scale": "large",
-      "bg_word": "FIBER",
-      "font_mood": "impact",
-      "transition": "whip-up",
-      "sfx": "pop",
-      "kicker": "GLASS CORE",
-      "headline": "සිහින් වීදුරු කේබල් වලින්",
-      "highlight": "වීදුරු කේබල්",
-      "media_query": "fiber optic glowing cables",
-      "media_kind": "video",
-      "frame_badge": "98% DATA"
+      "transition": "hard-cut",
+      "sfx": "boom",
+      "weight": 0.8,
+      "headline": "තත්පරයක Check එකක්",
+      "highlight": "Check එකක්"
     },
     {
       "id": "s08",
-      "act": 3,
-      "weight": 1.0,
-      "type": "dc-stat-slam",
+      "act": 4,
+      "layout": "L4",
       "mode": "light",
-      "bg_word": "DATA",
-      "font_mood": "impact",
-      "transition": "whip-left",
+      "transition": "slide-left",
       "sfx": "pop",
-      "kicker": "GLOBAL TRAFFIC",
-      "stat_value": "98%+",
-      "stat_label": "මුහුදු පතුලේ කේබල් වලින්",
-      "bars": [
-        {
-          "label": "Undersea Fiber",
-          "value": 98,
-          "display": "98%+",
-          "highlight": true
-        },
-        {
-          "label": "Satellites",
-          "value": 2,
-          "display": "<2%"
-        }
-      ]
+      "weight": 1.1,
+      "badge": "SCAM CHECK",
+      "card": {
+        "kind": "myth_reality",
+        "myth": "හොඳ salary එකක් කිව්වොත් ඒ job එක ඇත්ත එකක්.",
+        "reality": "ඇත්ත company එකක් කවදාවත් apply කරන්න සල්ලි ඉල්ලන්නේ නෑ."
+      }
     },
     {
       "id": "s09",
-      "act": 4,
-      "weight": 1.1,
-      "type": "dc-2d-diagram",
+      "act": 5,
+      "layout": "L4",
       "mode": "dark",
-      "bg_word": "RESCUE",
-      "font_mood": "impact",
-      "transition": "flash-cut",
-      "sfx": "boom",
-      "art_id": "repair_ship_ocean",
-      "kicker": "RESCUE MISSION",
-      "headline": "විශේෂ නැව් 11ක් කුණාටු මැද්දේ",
-      "highlight": "නැව් 11ක්",
-      "stat_value": "7 WKS",
-      "subtext": "සති 7ක් මුහුදේ cable splicing"
+      "transition": "hard-cut",
+      "sfx": "pop",
+      "weight": 1.0,
+      "card": {
+        "kind": "phone_ui",
+        "app_name": "@GigniloBot",
+        "msg_title": "Skills දීලා Jobs + Scam Check",
+        "msg_body": "ඔයාගේ background එකට ගැළපෙන alerts සහ නොමිලේ Scam Check.",
+        "action_pill": "Scam Check • නොමිලේ"
+      }
     },
     {
       "id": "s10",
-      "act": 4,
-      "weight": 0.9,
-      "type": "dc-kinetic-slam",
-      "mode": "light",
-      "text_scale": "massive",
-      "bg_word": "WEEKS",
-      "font_mood": "poster",
-      "transition": "zoom-punch",
-      "sfx": "pop",
-      "kicker": "NON-STOP WORK",
-      "headline": "සති 7ක මෙහෙයුමක්",
-      "highlight": "සති 7ක",
-      "subtext": "ආසියාව නැවත Online ගෙනාවා"
-    },
-    {
-      "id": "s11",
       "act": 5,
-      "weight": 1.0,
-      "type": "dc-2d-diagram",
+      "layout": "L4",
       "mode": "dark",
-      "bg_word": "GIGNILO",
-      "font_mood": "impact",
-      "transition": "whip-left",
-      "sfx": "pop",
-      "art_id": "scam_radar_phone",
-      "kicker": "SMART SCREENING",
-      "headline": "GIGNILO System එක වගේම",
-      "highlight": "GIGNILO",
-      "stat_value": "$0",
-      "subtext": "Fake jobs අයින් කරන Smart Filter"
-    },
-    {
-      "id": "s12",
-      "act": 5,
-      "weight": 1.0,
-      "type": "dc-2d-diagram",
-      "mode": "light",
-      "bg_word": "GLOBAL",
-      "font_mood": "impact",
-      "transition": "whip-up",
-      "sfx": "whoosh",
-      "art_id": "global_fiber_map",
-      "kicker": "BACKUP MESH",
-      "headline": "කොළඹ කෙළින්ම ලෝකෙට",
-      "highlight": "ලෝකෙට",
-      "stat_value": "USD",
-      "subtext": "අධිවේගී මුහුද යට ජාලය"
-    },
-    {
-      "id": "s13",
-      "act": 6,
-      "weight": 1.0,
-      "type": "dc-media-collage",
-      "mode": "dark",
-      "text_scale": "large",
-      "bg_word": "REMOTE",
-      "font_mood": "impact",
-      "transition": "whip-left",
-      "sfx": "pop",
-      "kicker": "USD OPPORTUNITIES",
-      "headline": "ලංකාවේ ඉඳන් ඩොලර් වැඩ",
-      "highlight": "ඩොලර් වැඩ",
-      "media_query": "laptop remote work desk",
-      "media_kind": "video",
-      "media_query_2": "programming code screen",
-      "media_query_3": "graphic designer workspace",
-      "frame_badge": "WORLDWIDE"
-    },
-    {
-      "id": "s14",
-      "act": 6,
-      "weight": 1.0,
-      "type": "dc-domain-scan",
-      "mode": "light",
-      "bg_word": "SCAM",
-      "font_mood": "modern",
-      "transition": "whip-up",
+      "transition": "slide-up",
       "sfx": "click",
-      "kicker": "NEVER PAY TO APPLY",
-      "headline": "Fake Scams අඳුරගන්න",
-      "bad_url": "wa-task-bonus.xyz/deposit",
-      "bad_note": "Deposit ඉල්ලනවා නම් 100% SCAM",
-      "good_url": "company.com/careers",
-      "good_note": "ඇත්ත ආයතන කවදාවත් සල්ලි ගන්නේ නෑ"
-    },
-    {
-      "id": "s15",
-      "act": 7,
-      "weight": 0.9,
-      "type": "dc-phone-3d",
-      "mode": "light",
-      "bg_word": "JOBS",
-      "font_mood": "modern",
-      "transition": "zoom-punch",
-      "sfx": "pop",
-      "notif_app": "GIGNILO Sri Lanka",
-      "notif_badge": "SCREENED",
-      "notif_title": "Remote Support, Design & Bounties",
-      "notif_body": "ලංකාවට apply කරන්න පුළුවන් openings විතරක් දිනපතා එවනවා.",
-      "bubble_text": "100% Free Telegram Network"
-    },
-    {
-      "id": "s16",
-      "act": 7,
       "weight": 1.1,
-      "type": "dc-channels-hub",
-      "mode": "dark",
-      "bg_word": "CHANNELS",
-      "font_mood": "modern",
-      "transition": "whip-up",
-      "sfx": "click",
-      "kicker": "ALL LINKS IN BIO",
-      "headline": "Channels + Bot දෙකටම Join වෙන්න",
-      "channels": [
-        {
-          "icon": "lk",
-          "name": "GIGNILO Sri Lanka",
-          "desc": "Daily Sinhala screened jobs & internships",
-          "tag": "CHANNEL"
-        },
-        {
-          "icon": "globe",
-          "name": "Remote • Gigs • Bounties",
-          "desc": "Global USD openings & student tasks",
-          "tag": "CHANNELS"
-        },
-        {
-          "icon": "bot",
-          "name": "@GigniloBot",
-          "desc": "Personal skill alerts + Free Scam Check",
-          "tag": "BOT"
-        }
-      ]
-    },
-    {
-      "id": "s17",
-      "act": 7,
-      "weight": 1.0,
-      "type": "dc-search-cta",
-      "mode": "dark",
-      "text_scale": "large",
-      "bg_word": "JOIN",
-      "font_mood": "impact",
-      "transition": "zoom-punch",
-      "sfx": "boom",
-      "kicker": "NEVER PAY TO APPLY",
-      "headline": "Bio Link එකෙන් Join වෙන්න",
-      "search_query": "@GigniloBot • Bio Link",
-      "cta_sub": "Free Telegram Channels + Bot Alerts"
+      "card": {
+        "kind": "end_card",
+        "bot_handle": "@GigniloBot",
+        "channels_line": "Telegram + WhatsApp",
+        "cta_benefit": "Bio Link එකෙන් Join වෙන්න"
+      }
     }
   ]
 }

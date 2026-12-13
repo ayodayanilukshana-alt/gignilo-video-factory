@@ -1,7 +1,4 @@
-import type { Art2DId, DynamicArtData } from "./components/EditorialArt2D";
-
-export type FontMood = "impact" | "editorial" | "poster" | "modern";
-export type TextScale = "massive" | "large" | "medium";
+export type LayoutId = "L1" | "L2" | "L3" | "L4";
 
 export interface StyleDNA {
   schema: string;
@@ -14,99 +11,58 @@ export interface StyleDNA {
     accent: [string, string];
     roles: { highlight: string; danger: string };
   };
-  surface: { type: string; grid: { kind: string; step_px: number; opacity: number } };
+  surface?: { type?: string };
 }
 
-export type SceneType =
-  | "dc-full-broll-cut"
-  | "dc-doc-cutout"
-  | "dc-kinetic-slam"     // NEW! Multi-scale fast kinetic typography slam (small setup -> GIANT bouncing hero word!)
-  | "dc-media-collage"    // NEW! 2-3 Floating overlapping framed real video/photo cards + kinetic badge!
-  | "dc-giant-type"
-  | "dc-cinema-window"
-  | "dc-split-clash"
-  | "dc-red-circle"
-  | "dc-caution-slam"
-  | "dc-stat-slam"
-  | "dc-timeline-glow"
-  | "dc-2d-diagram"
-  | "dc-domain-scan"
-  | "dc-phone-3d"
-  | "dc-channels-hub"
-  | "dc-search-cta";
-
-export type TransitionType = "whip-left" | "whip-up" | "zoom-punch" | "flash-cut" | "diagonal-wipe" | "hard-cut";
-
-export interface BarItem {
-  label: string;
-  value: number;
-  display?: string;
-  highlight?: boolean;
-}
-
-export interface TimelineStep {
-  title: string;
-  sub?: string;
-}
-
-export interface ChannelItem {
-  icon: "lk" | "in" | "globe" | "bot" | "shield";
-  tag: string;
-  name: string;
-  desc: string;
+export interface ProofCardData {
+  kind: "document_highlight" | "myth_reality" | "phone_ui" | "number_reveal" | "checklist" | "end_card";
+  // document_highlight
+  doc_header?: string;
+  doc_excerpt?: string;
+  doc_highlight?: string;
+  // myth_reality (ONLY place X / check is ever allowed!)
+  myth?: string;
+  reality?: string;
+  // phone_ui (Real GIGNILO UX: Onboarding + Free Scam Check Button + Channels!)
+  app_name?: string;
+  msg_title?: string;
+  msg_body?: string;
+  action_pill?: string;
+  // number_reveal
+  hero_number?: string;
+  hero_label?: string;
+  // checklist
+  items?: string[];
+  // end_card
+  bot_handle?: string;
+  channels_line?: string;
+  cta_benefit?: string;
 }
 
 export interface FactoryScene {
   id: string;
   act?: number;
   weight?: number;
-  type: SceneType;
+  layout: LayoutId;
   mode?: "light" | "dark";
-  text_scale?: TextScale;
-  bg_word?: string;
-  font_mood?: FontMood;
-  transition?: TransitionType;
+  transition?: "hard-cut" | "slide-left" | "slide-up";
   sfx?: "boom" | "whoosh" | "pop" | "click" | "none";
+  start_s?: number;
+  end_s?: number;
   duration_s: number;
+  // Media (real archival photos or screened video clips ONLY!)
   media_query?: string;
   media_kind?: "video" | "photo";
+  use_source_image?: boolean;
   media_file?: string;
   media_type?: "video" | "image";
-  media_query_2?: string;
-  media_file_2?: string;
-  media_type_2?: "video" | "image";
-  media_query_3?: string;
-  media_file_3?: string;
-  media_type_3?: "video" | "image";
-  frame_badge?: string;
-  art_id?: Art2DId;
-  art_data?: DynamicArtData;
-  use_source_image?: boolean;
-  kicker?: string;
+  // Editorial typography (Strictly 48..168px scale!)
+  badge?: string;
   headline?: string;
   highlight?: string;
   subtext?: string;
-  source_credit?: string;
-  top_label?: string;
-  top_text?: string;
-  bottom_label?: string;
-  bottom_text?: string;
-  stat_value?: string;
-  stat_label?: string;
-  bars?: BarItem[];
-  steps?: TimelineStep[];
-  bad_url?: string;
-  bad_note?: string;
-  good_url?: string;
-  good_note?: string;
-  notif_app?: string;
-  notif_badge?: string;
-  notif_title?: string;
-  notif_body?: string;
-  bubble_text?: string;
-  channels?: ChannelItem[];
-  search_query?: string;
-  cta_sub?: string;
+  // Structured L4 card
+  card?: ProofCardData | null;
 }
 
 export interface AlignedWord {

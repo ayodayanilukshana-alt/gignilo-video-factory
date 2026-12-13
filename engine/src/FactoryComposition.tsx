@@ -1,50 +1,34 @@
 import React from "react";
-import { AbsoluteFill, Easing, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { DirectorsCutSceneView } from "./components/DirectorsCutScenes";
-import { ensureCustomFontsLoaded, resolveFontFamily, UNIVERSAL_UI_FONT } from "./fonts/fontRegistry";
-import type { AlignedWord, FactoryProps, TransitionType } from "./types";
+import { AbsoluteFill, Easing, Sequence, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { FONT_LATIN, fontForLang, TYPE_SCALE } from "./fonts/fontRegistry";
+import { EditorialLayoutView } from "./layouts/EditorialLayouts";
+import type { AlignedWord, FactoryProps } from "./types";
+import { ensureVividAccent } from "./utils/colorGuard";
 
-const SmoothTransition: React.FC<{ type?: TransitionType; children: React.ReactNode }> = ({
-  type = "whip-left",
-  children,
-}) => {
+/**
+ * Blueprint Section 5.5: Hard cuts ~80% of the time; clean slide transition ~20% (never chaotic spins!).
+ */
+const SceneTransition: React.FC<{ type?: string; children: React.ReactNode }> = ({ type = "hard-cut", children }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-
-  if (type === "whip-left") {
-    const sp = spring({ frame, fps, config: { damping: 17, stiffness: 350, mass: 0.42 } });
-    return <AbsoluteFill style={{ transform: `translateX(${interpolate(sp, [0, 1], [1080, 0])}px)` }}>{children}</AbsoluteFill>;
+  if (type === "slide-left") {
+    const x = interpolate(frame, [0, 8], [1080, 0], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+    return <AbsoluteFill style={{ transform: `translateX(${x}px)` }}>{children}</AbsoluteFill>;
   }
-  if (type === "whip-up") {
-    const sp = spring({ frame, fps, config: { damping: 17, stiffness: 340, mass: 0.42 } });
-    return <AbsoluteFill style={{ transform: `translateY(${interpolate(sp, [0, 1], [1100, 0])}px)` }}>{children}</AbsoluteFill>;
-  }
-  if (type === "zoom-punch") {
-    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 310, mass: 0.45 } });
-    return <AbsoluteFill style={{ transform: `scale(${interpolate(sp, [0, 1], [1.16, 1])})` }}>{children}</AbsoluteFill>;
-  }
-  if (type === "diagonal-wipe") {
-    const p = interpolate(frame, [0, Math.round(fps * 0.22)], [0, 140], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-    return <AbsoluteFill style={{ clipPath: `polygon(0 0, ${p}% 0, ${Math.max(0, p - 35)}% 100%, 0 100%)` }}>{children}</AbsoluteFill>;
-  }
-  if (type === "flash-cut") {
-    const fl = interpolate(frame, [0, 2, 6], [0.72, 0.3, 0], { extrapolateRight: "clamp" });
-    return (
-      <AbsoluteFill>
-        {children}
-        {fl > 0.01 && <AbsoluteFill style={{ backgroundColor: "#FFFFFF", opacity: fl, pointerEvents: "none" }} />}
-      </AbsoluteFill>
-    );
+  if (type === "slide-up") {
+    const y = interpolate(frame, [0, 8], [1200, 0], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+    return <AbsoluteFill style={{ transform: `translateY(${y}px)` }}>{children}</AbsoluteFill>;
   }
   return <AbsoluteFill>{children}</AbsoluteFill>;
 };
 
 /**
- * 100% READABLE HIGH-CONTRAST ADAPTIVE KINETIC CAPTIONS!
- * Uses a sleek dark frosted cinema pill behind active 3-word phrases so yellow/white captions
- * are NEVER invisible on light paper scenes and NEVER collide with the bottom footer!
+ * Blueprint Section 5.4 Broadcast Caption Bar (Region C: y 1280..1480):
+ * - Solid black bar at 84% opacity, 20px radius, 22/36 padding, max 2 lines
+ * - Sinhala: Noto Sans Sinhala 600, 62px, line-height 1.42
+ * - Latin:   Inter 600, 56px, line-height 1.30
+ * - ZERO stroke, ZERO shadow, ZERO blur, ZERO scale/weight jitter! Active word changes colour ONLY (#FFD60A).
  */
-const HighContrastCaptions: React.FC<{ words: AlignedWord[]; lang: string; accent: string }> = ({
+const BroadcastCaptionBar: React.FC<{ words: AlignedWord[]; lang: string; accent: string }> = ({
   words,
   lang,
   accent,
@@ -52,52 +36,70 @@ const HighContrastCaptions: React.FC<{ words: AlignedWord[]; lang: string; accen
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const now = frame / fps;
-  const capFont = resolveFontFamily(lang, "impact", 0);
   if (!words || words.length === 0) return null;
 
-  const chunkSize = lang === "si" ? 3 : 4;
-  let cIdx = -1;
-  for (let i = 0; i < words.length; i++) {
-    if (now >= words[i].start && now <= words[i].end + 0.16) {
-      cIdx = Math.floor(i / chunkSize);
-      break;
+  const isSi = lang === "si";
+  const maxChars = isSi ? 48 : 56; // Guarantees <= 2 clean lines per phrase!
+  const chunks: AlignedWord[][] = [];
+  let cur: AlignedWord[] = [];
+  let curLen = 0;
+
+  for (const w of words) {
+    const wLen = w.disp.length + 1;
+    if (cur.length >= 6 || (cur.length >= 2 && curLen + wLen > maxChars) || (cur.length > 0 && cur[cur.length - 1].act !== w.act)) {
+      chunks.push(cur);
+      cur = [w];
+      curLen = wLen;
+    } else {
+      cur.push(w);
+      curLen += wLen;
     }
   }
-  if (cIdx < 0) return null;
-  const chunk = words.slice(cIdx * chunkSize, (cIdx + 1) * chunkSize);
-  const localF = Math.max(0, Math.round((now - (chunk[0]?.start ?? now)) * fps));
-  const pop = spring({ frame: localF, fps, config: { damping: 14, stiffness: 320, mass: 0.45 } });
+  if (cur.length > 0) chunks.push(cur);
+
+  const activeChunk = chunks.find((ch) => now >= ch[0].start && now <= ch[ch.length - 1].end + 0.08);
+  if (!activeChunk) return null;
+
+  const highlightColor = ensureVividAccent(accent, "#FFD60A");
 
   return (
-    <div style={{ position: "absolute", bottom: 112, left: 40, right: 40, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 55, transform: `scale(${interpolate(pop, [0, 1], [0.88, 1])})` }}>
+    <div
+      style={{
+        position: "absolute",
+        top: 1280,
+        left: 72,
+        width: 900,
+        minHeight: 140,
+        maxHeight: 220,
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        pointerEvents: "none",
+        zIndex: 50,
+      }}
+    >
       <div
         style={{
-          background: "rgba(9, 13, 22, 0.90)",
-          border: `2px solid rgba(255,255,255,0.16)`,
-          boxShadow: "0 16px 42px rgba(0,0,0,0.55)",
-          borderRadius: 22,
-          padding: "14px 28px",
+          backgroundColor: "rgba(10, 12, 16, 0.84)",
+          borderRadius: 20,
+          padding: "22px 34px",
+          fontFamily: fontForLang(lang),
+          fontSize: isSi ? TYPE_SCALE.captionSinhala : TYPE_SCALE.captionLatin,
+          fontWeight: 600,
+          lineHeight: isSi ? 1.42 : 1.3,
+          letterSpacing: 0,
           textAlign: "center",
-          fontFamily: capFont,
-          letterSpacing: lang === "si" ? 0 : "-0.01em",
-          lineHeight: 1.32,
-          maxWidth: 960,
+          maxWidth: 900,
         }}
       >
-        {chunk.map((w, i) => {
-          const lit = now >= w.start && now <= w.end + 0.14;
+        {activeChunk.map((w, idx) => {
+          const isLit = now >= w.start && now <= w.end + 0.08;
           return (
             <span
-              key={i}
+              key={idx}
               style={{
-                display: "inline-block",
-                margin: "0 7px",
-                padding: lit ? "2px 12px" : "2px 4px",
-                borderRadius: 10,
-                background: lit ? accent : "transparent",
-                color: lit ? "#090D16" : "#FFFFFF",
-                fontSize: lit ? (lang === "si" ? 44 : 48) : (lang === "si" ? 40 : 44),
-                fontWeight: 900,
+                color: isLit ? highlightColor : "#FFFFFF",
+                marginRight: idx < activeChunk.length - 1 ? 14 : 0,
               }}
             >
               {w.disp}
@@ -110,52 +112,50 @@ const HighContrastCaptions: React.FC<{ words: AlignedWord[]; lang: string; accen
 };
 
 export const FactoryComposition: React.FC<FactoryProps> = (props) => {
-  ensureCustomFontsLoaded();
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const accent = props.dna?.palette?.accent?.[0] || "#D4FF00";
+  const accent = ensureVividAccent(props.dna?.palette?.accent?.[0], "#FFD60A");
 
   let cursor = 0;
   const timeline = (props.scenes || []).map((sc, i) => {
-    const start = cursor;
     const isLast = i === props.scenes.length - 1;
-    const dur = isLast ? Math.max(24, durationInFrames - start) : Math.max(20, Math.round(sc.duration_s * fps));
-    cursor += dur;
+    const start = typeof sc.start_s === "number" ? Math.round(sc.start_s * fps) : cursor;
+    const nextSc = props.scenes[i + 1];
+    const end = isLast
+      ? durationInFrames
+      : typeof nextSc?.start_s === "number"
+      ? Math.round(nextSc.start_s * fps)
+      : typeof sc.end_s === "number"
+      ? Math.round(sc.end_s * fps)
+      : start + Math.max(24, Math.round(sc.duration_s * fps));
+    const dur = Math.max(20, end - start);
+    cursor = start + dur;
     return { sc, start, dur, idx: i };
   });
 
   const progress = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 100], { extrapolateRight: "clamp" });
-  const showFooter = frame >= Math.max(0, durationInFrames - Math.round(fps * 11.0));
 
   return (
-    <AbsoluteFill style={{ backgroundColor: props.dna?.palette?.bg?.[1] || "#0E1117" }}>
-      {/* OVERLAPPING SEQUENCES (+10 frames underneath incoming wipe) -> ZERO BLACK FLASHES! */}
+    <AbsoluteFill style={{ backgroundColor: props.dna?.palette?.bg?.[1] || "#0D1017" }}>
       {timeline.map(({ sc, start, dur, idx }) => {
         const isLast = idx === timeline.length - 1;
-        const holdUnder = isLast ? dur : dur + 10;
+        const holdUnder = isLast ? dur : dur + 9;
         return (
           <Sequence key={sc.id || idx} from={start} durationInFrames={holdUnder}>
-            <SmoothTransition type={idx === 0 ? "hard-cut" : sc.transition || "whip-left"}>
-              <DirectorsCutSceneView scene={sc} dna={props.dna} lang={props.lang} regionCode={props.regionCode} idx={idx} seed={props.seed || 7} />
-            </SmoothTransition>
+            <SceneTransition type={idx === 0 ? "hard-cut" : sc.transition || "hard-cut"}>
+              <EditorialLayoutView scene={sc} dna={props.dna} lang={props.lang} idx={idx} />
+            </SceneTransition>
           </Sequence>
         );
       })}
 
-      <HighContrastCaptions words={props.words} lang={props.lang} accent={accent} />
+      {/* Broadcast Safe-Zone Caption Bar (Region C: y 1280..1480) */}
+      <BroadcastCaptionBar words={props.words} lang={props.lang} accent={accent} />
 
-      <AbsoluteFill style={{ pointerEvents: "none", zIndex: 60 }}>
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: "rgba(0,0,0,0.2)" }}>
-          <div style={{ height: "100%", width: `${progress}%`, background: accent }} />
-        </div>
-        {showFooter && props.footer && (
-          <div style={{ position: "absolute", bottom: 30, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
-            <div style={{ background: "rgba(9,13,22,0.92)", border: "1.5px solid rgba(255,255,255,0.18)", color: "#E2E8F0", padding: "8px 24px", borderRadius: 999, fontFamily: UNIVERSAL_UI_FONT, fontSize: 19, fontWeight: 700 }}>
-              {props.footer}
-            </div>
-          </div>
-        )}
-      </AbsoluteFill>
+      {/* Minimal razor progress line at top only (zero bottom UI clutter!) */}
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: "rgba(0,0,0,0.22)", zIndex: 60 }}>
+        <div style={{ height: "100%", width: `${progress}%`, background: accent }} />
+      </div>
     </AbsoluteFill>
   );
 };

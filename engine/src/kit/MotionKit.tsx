@@ -1,0 +1,592 @@
+import React from "react";
+import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
+import { loadFont as loadSinhala } from "@remotion/google-fonts/NotoSansSinhala";
+import {
+  AbsoluteFill,
+  Easing,
+  Img,
+  OffthreadVideo,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
+import { VectorIcon } from "../components/VectorIcons";
+import { ensureVividAccent, inkOnColor } from "../utils/colorGuard";
+import { getTheme, type StyleArchetypeId, type StyleTheme } from "./styles";
+
+const { fontFamily: interFont } = loadInter("normal", { weights: ["600", "700", "800", "900"], subsets: ["latin"] });
+const { fontFamily: notoSi } = loadSinhala("normal", { weights: ["500", "600", "700", "800"], subsets: ["sinhala"] });
+
+export const KIT_FONT_UI = `${interFont}, ${notoSi}, sans-serif`;
+export const KIT_FONT_SI = `${notoSi}, ${interFont}, sans-serif`;
+
+export function kitFont(lang: string): string {
+  return lang === "si" ? KIT_FONT_SI : KIT_FONT_UI;
+}
+
+export interface KitWord {
+  disp: string;
+  act?: number;
+  start: number;
+  end: number;
+}
+
+// ==============================================================================
+// 1. STAGE SURFACE & VIEWFINDER CHROME (Exact video_2.mp4 Editorial Polish!)
+// ==============================================================================
+export const StageSurface: React.FC<{
+  theme: StyleTheme;
+  mode?: "light" | "dark" | "alert";
+  bgWord?: string;
+}> = ({ theme, mode = "light", bgWord }) => {
+  const frame = useCurrentFrame();
+  const bg = mode === "dark" ? theme.darkBg : mode === "alert" ? theme.alertBg : theme.lightBg;
+  const isDark = mode === "dark";
+  const lineCol = isDark ? "rgba(255,255,255,0.06)" : "rgba(17,19,23,0.065)";
+  const step = theme.gridStep || 52;
+  const drift = (frame * 0.45) % step;
+  const wmShift = interpolate(frame, [0, 120], [50, -90]);
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: bg, overflow: "hidden" }}>
+      {theme.gridKind !== "none" && (
+        <AbsoluteFill
+          style={{
+            backgroundImage:
+              theme.gridKind === "dot"
+                ? `radial-gradient(${lineCol} 2.2px, transparent 2.2px)`
+                : `linear-gradient(to right, ${lineCol} 1.5px, transparent 1.5px), linear-gradient(to bottom, ${lineCol} 1.5px, transparent 1.5px)`,
+            backgroundSize: `${step}px ${step}px`,
+            backgroundPosition: `${drift}px ${drift * 0.5}px`,
+          }}
+        />
+      )}
+      {bgWord && (
+        <div
+          style={{
+            position: "absolute",
+            top: 155,
+            left: -80,
+            fontFamily: KIT_FONT_UI,
+            fontSize: 210,
+            fontWeight: 900,
+            color: isDark ? "rgba(255,255,255,0.045)" : "rgba(17,19,23,0.055)",
+            whiteSpace: "nowrap",
+            transform: `translateX(${wmShift}px)`,
+            letterSpacing: -4,
+            pointerEvents: "none",
+          }}
+        >
+          {bgWord.toUpperCase()}
+        </div>
+      )}
+      {theme.id === "royal_collage" && (
+        <svg viewBox="0 0 300 300" style={{ position: "absolute", top: -20, right: -20, width: 260, height: 260, opacity: 0.85, pointerEvents: "none" }}>
+          <polygon points="300,0 130,30 230,90 150,150 260,170 220,280 300,220" fill={isDark ? theme.accent : "#7E22CE"} />
+        </svg>
+      )}
+    </AbsoluteFill>
+  );
+};
+
+export const ViewfinderOverlay: React.FC<{
+  theme: StyleTheme;
+  isDark?: boolean;
+  topRight?: string;
+  bottomLeft?: string;
+  footer?: string;
+  showFooter?: boolean;
+}> = ({ theme, isDark = false, topRight = "GIGNILO", bottomLeft = "SCREENED NETWORK", footer, showFooter = false }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const progress = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 100], { extrapolateRight: "clamp" });
+  const brk = isDark ? "rgba(255,255,255,0.28)" : "rgba(17,19,23,0.24)";
+  const lbl = isDark ? "rgba(255,255,255,0.46)" : "rgba(17,19,23,0.44)";
+
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none", zIndex: 60 }}>
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: "rgba(0,0,0,0.18)" }}>
+        <div style={{ height: "100%", width: `${progress}%`, background: ensureVividAccent(theme.accent) }} />
+      </div>
+      {theme.showViewfinder && (
+        <>
+          <div style={{ position: "absolute", top: 68, left: 46, width: 32, height: 32, borderTop: `3px solid ${brk}`, borderLeft: `3px solid ${brk}` }} />
+          <div style={{ position: "absolute", top: 68, right: 46, width: 32, height: 32, borderTop: `3px solid ${brk}`, borderRight: `3px solid ${brk}` }} />
+          <div style={{ position: "absolute", bottom: 112, left: 46, width: 32, height: 32, borderBottom: `3px solid ${brk}`, borderLeft: `3px solid ${brk}` }} />
+          <div style={{ position: "absolute", bottom: 112, right: 46, width: 32, height: 32, borderBottom: `3px solid ${brk}`, borderRight: `3px solid ${brk}` }} />
+          <div style={{ position: "absolute", top: 76, right: 90, fontFamily: KIT_FONT_UI, fontSize: 18, fontWeight: 800, letterSpacing: 1.6, color: lbl }}>{topRight}</div>
+          <div style={{ position: "absolute", bottom: 120, left: 90, fontFamily: KIT_FONT_UI, fontSize: 17, fontWeight: 700, letterSpacing: 1.4, color: lbl }}>{bottomLeft}</div>
+        </>
+      )}
+      {showFooter && footer && (
+        <div style={{ position: "absolute", bottom: 38, left: 48, right: 48, display: "flex", justifyContent: "center" }}>
+          <div style={{ backgroundColor: "#111622", border: "1.5px solid rgba(255,255,255,0.18)", color: "#E2E8F0", padding: "10px 26px", borderRadius: 999, fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 700 }}>
+            {footer}
+          </div>
+        </div>
+      )}
+    </AbsoluteFill>
+  );
+};
+
+// ==============================================================================
+// 2. FAST SNAPPY TRANSITIONS (ZERO BLACK FLASHES!)
+// ==============================================================================
+export type CutTransitionType = "hard" | "whip-left" | "whip-right" | "whip-up" | "zoom-punch" | "flash";
+
+export const CutTransition: React.FC<{ type?: CutTransitionType; children: React.ReactNode }> = ({
+  type = "whip-left",
+  children,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const blur = interpolate(frame, [0, 4], [7, 0], { extrapolateRight: "clamp" });
+  const bf = blur > 0.4 ? `blur(${blur}px)` : "none";
+
+  if (type === "whip-left") {
+    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 380, mass: 0.4 } });
+    return <AbsoluteFill style={{ transform: `translateX(${interpolate(sp, [0, 1], [1080, 0])}px)`, filter: bf }}>{children}</AbsoluteFill>;
+  }
+  if (type === "whip-right") {
+    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 380, mass: 0.4 } });
+    return <AbsoluteFill style={{ transform: `translateX(${interpolate(sp, [0, 1], [-1080, 0])}px)`, filter: bf }}>{children}</AbsoluteFill>;
+  }
+  if (type === "whip-up") {
+    const sp = spring({ frame, fps, config: { damping: 15, stiffness: 370, mass: 0.4 } });
+    return <AbsoluteFill style={{ transform: `translateY(${interpolate(sp, [0, 1], [1150, 0])}px)`, filter: bf }}>{children}</AbsoluteFill>;
+  }
+  if (type === "zoom-punch") {
+    const sp = spring({ frame, fps, config: { damping: 13, stiffness: 340, mass: 0.42 } });
+    return <AbsoluteFill style={{ transform: `scale(${interpolate(sp, [0, 1], [1.2, 1])})`, filter: bf }}>{children}</AbsoluteFill>;
+  }
+  if (type === "flash") {
+    const fl = interpolate(frame, [0, 2, 6], [0.85, 0.38, 0], { extrapolateRight: "clamp" });
+    return (
+      <AbsoluteFill>
+        {children}
+        {fl > 0.01 && <AbsoluteFill style={{ backgroundColor: "#FFFFFF", opacity: fl, pointerEvents: "none" }} />}
+      </AbsoluteFill>
+    );
+  }
+  return <AbsoluteFill>{children}</AbsoluteFill>;
+};
+
+// ==============================================================================
+// 3. TACTILE PRO BUILDING BLOCKS (Exact video_2.mp4 Craft + Real B-Roll + 2D Art!)
+// ==============================================================================
+export const TactileCard: React.FC<{
+  tilt?: number;
+  bg?: string;
+  borderColor?: string;
+  shadowColor?: string;
+  shadowOffset?: number;
+  radius?: number;
+  padding?: string | number;
+  children: React.ReactNode;
+}> = ({
+  tilt = -1.2,
+  bg = "#FFFFFF",
+  borderColor = "#111317",
+  shadowColor = "#D4FF00",
+  shadowOffset = 10,
+  radius = 24,
+  padding = "32px 34px",
+  children,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const sp = spring({ frame, fps, config: { damping: 13, stiffness: 260, mass: 0.5 } });
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        boxSizing: "border-box",
+        backgroundColor: bg,
+        border: `3.5px solid ${borderColor}`,
+        borderRadius: radius,
+        padding,
+        boxShadow: shadowOffset > 0 ? `${shadowOffset}px ${shadowOffset}px 0px ${shadowColor}, 0 24px 55px rgba(0,0,0,0.16)` : "0 28px 65px rgba(0,0,0,0.28)",
+        transform: `rotate(${tilt}deg) scale(${interpolate(sp, [0, 1], [0.86, 1])}) translateY(${interpolate(sp, [0, 1], [36, 0])}px)`,
+        opacity: interpolate(sp, [0, 0.3], [0, 1], { extrapolateRight: "clamp" }),
+      }}
+    >
+      {children}
+    </div>
+  );
+};
+
+export const SplitImpactBg: React.FC<{
+  leftColor: string;
+  rightColor?: string;
+}> = ({ leftColor, rightColor = "#F1EFEA" }) => {
+  const frame = useCurrentFrame();
+  const w = interpolate(frame, [0, 9], [0, 50], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  return (
+    <AbsoluteFill style={{ flexDirection: "row", display: "flex" }}>
+      <div style={{ width: `${w}%`, height: "100%", backgroundColor: leftColor }} />
+      <div
+        style={{
+          flex: 1,
+          height: "100%",
+          backgroundColor: rightColor,
+          backgroundImage: "linear-gradient(to right, rgba(17,19,23,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,19,23,0.06) 1px, transparent 1px)",
+          backgroundSize: "52px 52px",
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
+export const FullBleedBroll: React.FC<{
+  file?: string;
+  kind?: "video" | "image";
+  darkness?: number;
+  seed?: number;
+}> = ({ file, kind = "video", darkness = 0.46, seed = 1 }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const p = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 1], { extrapolateRight: "clamp" });
+  const sc = seed % 2 === 0 ? interpolate(p, [0, 1], [1.02, 1.12]) : interpolate(p, [0, 1], [1.12, 1.02]);
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#090D14", overflow: "hidden" }}>
+      {file && kind === "video" ? (
+        <OffthreadVideo src={staticFile(`cache/${file}`)} startFrom={12} muted style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${sc})` }} />
+      ) : file && kind === "image" ? (
+        <Img src={staticFile(`cache/${file}`)} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${sc})` }} />
+      ) : null}
+      <AbsoluteFill style={{ background: `linear-gradient(180deg, rgba(9,13,20,${darkness * 0.7}) 0%, rgba(9,13,20,${darkness * 0.35}) 42%, rgba(9,13,20,${Math.min(0.92, darkness + 0.36)}) 100%)` }} />
+    </AbsoluteFill>
+  );
+};
+
+export const FramedMedia: React.FC<{
+  file?: string;
+  kind?: "video" | "image";
+  height?: number;
+  badge?: string;
+  accent?: string;
+}> = ({ file, kind = "image", height = 500, badge, accent = "#D4FF00" }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const zoom = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.02, 1.09], { extrapolateRight: "clamp" });
+
+  return (
+    <div style={{ width: "100%", height, borderRadius: 20, overflow: "hidden", position: "relative", backgroundColor: "#111622" }}>
+      {file && kind === "video" ? (
+        <OffthreadVideo src={staticFile(`cache/${file}`)} startFrom={12} muted style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />
+      ) : file && kind === "image" ? (
+        <Img src={staticFile(`cache/${file}`)} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />
+      ) : (
+        <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, #131B2E, #0B101B)" }} />
+      )}
+      {badge && (
+        <div style={{ position: "absolute", top: 18, left: 18, backgroundColor: "rgba(11,15,23,0.9)", border: `2px solid ${accent}`, color: "#FFFFFF", padding: "8px 18px", borderRadius: 10, fontFamily: KIT_FONT_UI, fontSize: 22, fontWeight: 800 }}>
+          {badge}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const KineticWords: React.FC<{
+  text: string;
+  highlight?: string;
+  size?: number;
+  color?: string;
+  hlBg?: string;
+  hlFg?: string;
+  lang?: string;
+  align?: "left" | "center";
+}> = ({ text, highlight, size = 68, color = "#111317", hlBg = "#D4FF00", hlFg = "#111317", lang = "si", align = "left" }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const isSi = lang === "si";
+  const words = (text || "").trim().split(/\s+/).filter(Boolean);
+  const hlLower = (highlight || "").trim().toLowerCase();
+  const hlTokens = hlLower.split(/\s+/).filter((t) => t.length >= 2);
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        boxSizing: "border-box",
+        display: "flex",
+        flexWrap: "wrap",
+        justifyContent: align === "center" ? "center" : "flex-start",
+        alignItems: "baseline",
+        columnGap: 14,
+        rowGap: isSi ? 12 : 8,
+        fontFamily: kitFont(lang),
+        letterSpacing: isSi ? 0 : "-0.02em",
+        lineHeight: isSi ? 1.32 : 1.08,
+      }}
+    >
+      {words.map((w, i) => {
+        const delay = Math.min(12, i * 2);
+        const fL = Math.max(0, frame - delay);
+        const sp = spring({ frame: fL, fps, config: { damping: 12, stiffness: 320, mass: 0.42 } });
+        const wClean = w.toLowerCase().replace(/[.,!?;:"'()]/g, "");
+        const isHl = Boolean(wClean.length >= 2 && hlLower && (wClean === hlLower || (hlLower.length >= 3 && wClean.includes(hlLower)) || hlTokens.includes(wClean)));
+        const sweep = interpolate(fL - 1, [0, 8], [0, 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+        return (
+          <span
+            key={i}
+            style={{
+              display: "inline-block",
+              position: "relative",
+              fontSize: isHl ? Math.round(size * 1.1) : size,
+              fontWeight: isSi ? 700 : 900,
+              color: isHl ? hlFg : color,
+              padding: isHl ? "2px 14px" : "0 2px",
+              borderRadius: 10,
+              transform: `translateY(${interpolate(sp, [0, 1], [28, 0])}px) scale(${interpolate(sp, [0, 1], [0.8, 1])})`,
+              opacity: interpolate(sp, [0, 0.35], [0, 1], { extrapolateRight: "clamp" }),
+              overflow: "hidden",
+              maxWidth: "100%",
+            }}
+          >
+            {isHl && <span style={{ position: "absolute", inset: 0, width: `${sweep}%`, backgroundColor: hlBg, borderRadius: 10, zIndex: -1 }} />}
+            {w}
+          </span>
+        );
+      })}
+    </div>
+  );
+};
+
+export const StickerSlam: React.FC<{
+  text: string;
+  subtext?: string;
+  bg?: string;
+  fg?: string;
+  subBg?: string;
+  subFg?: string;
+  lang?: string;
+}> = ({ text, subtext, bg = "#E11D48", fg = "#FFFFFF", subBg = "#D4FF00", subFg = "#111317", lang = "si" }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const sp = spring({ frame, fps, config: { damping: 11, stiffness: 290, mass: 0.45 } });
+  const isSi = lang === "si";
+
+  return (
+    <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 20, fontFamily: kitFont(lang) }}>
+      <div
+        style={{
+          backgroundColor: bg,
+          color: fg,
+          border: "4px solid #111317",
+          boxShadow: "10px 10px 0px #111317",
+          borderRadius: 20,
+          padding: "26px 44px",
+          fontSize: isSi ? 64 : 78,
+          fontWeight: isSi ? 800 : 900,
+          lineHeight: isSi ? 1.28 : 1.04,
+          textAlign: "center",
+          maxWidth: "100%",
+          boxSizing: "border-box",
+          transform: `rotate(-3deg) scale(${interpolate(sp, [0, 1], [1.35, 1])})`,
+        }}
+      >
+        {text}
+      </div>
+      {subtext && (
+        <div
+          style={{
+            backgroundColor: subBg,
+            color: subFg,
+            border: "3.5px solid #111317",
+            boxShadow: "7px 7px 0px #111317",
+            borderRadius: 14,
+            padding: "14px 30px",
+            fontSize: isSi ? 38 : 42,
+            fontWeight: isSi ? 700 : 900,
+            textAlign: "center",
+            maxWidth: "100%",
+            boxSizing: "border-box",
+            transform: `rotate(1.5deg) translateY(${interpolate(sp, [0, 1], [34, 0])}px)`,
+          }}
+        >
+          {subtext}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const BrowserCard: React.FC<{
+  url: string;
+  status: "scam" | "official";
+  title: string;
+  body: string;
+  lang?: string;
+}> = ({ url, status, title, body, lang = "si" }) => {
+  const isOfficial = status === "official";
+  const accent = isOfficial ? "#16A34A" : "#E11D48";
+  const isSi = lang === "si";
+
+  return (
+    <TactileCard tilt={isOfficial ? 0.8 : -1.2} bg="#FFFFFF" shadowColor={isOfficial ? "#D4FF00" : "#E11D48"} padding={0}>
+      <div style={{ backgroundColor: "#141923", padding: "16px 24px", borderTopLeftRadius: 20, borderTopRightRadius: 20, display: "flex", alignItems: "center", gap: 14 }}>
+        <div style={{ display: "flex", gap: 8 }}>
+          <span style={{ width: 14, height: 14, borderRadius: "50%", backgroundColor: "#EF4444" }} />
+          <span style={{ width: 14, height: 14, borderRadius: "50%", backgroundColor: "#FACC15" }} />
+          <span style={{ width: 14, height: 14, borderRadius: "50%", backgroundColor: "#22C55E" }} />
+        </div>
+        <div style={{ fontFamily: KIT_FONT_UI, fontSize: 24, fontWeight: 700, color: isOfficial ? "#D4FF00" : "#FDA4AF", overflowWrap: "anywhere" }}>
+          {url}
+        </div>
+      </div>
+      <div style={{ padding: "30px 32px", fontFamily: kitFont(lang) }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 14 }}>
+          <div style={{ fontSize: isSi ? 38 : 40, fontWeight: 800, color: "#111317", lineHeight: 1.28 }}>{title}</div>
+          <div style={{ width: 48, height: 48, borderRadius: "50%", backgroundColor: accent, color: "#FFFFFF", fontFamily: KIT_FONT_UI, fontSize: 28, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            {isOfficial ? "✓" : "✕"}
+          </div>
+        </div>
+        <div style={{ fontSize: isSi ? 32 : 34, fontWeight: 600, color: "#334155", lineHeight: 1.4 }}>{body}</div>
+      </div>
+    </TactileCard>
+  );
+};
+
+export const TelegramCard: React.FC<{
+  handle?: string;
+  subtitle?: string;
+  feature1Title: string;
+  feature1Body: string;
+  feature2Title?: string;
+  feature2Body?: string;
+  accent?: string;
+  lang?: string;
+}> = ({
+  handle = "@GigniloBot",
+  subtitle = "Telegram Channels + WhatsApp + Bot",
+  feature1Title,
+  feature1Body,
+  feature2Title,
+  feature2Body,
+  accent = "#D4FF00",
+  lang = "si",
+}) => {
+  const isSi = lang === "si";
+  const accInk = inkOnColor(accent);
+  return (
+    <TactileCard tilt={0} bg="#FFFFFF" shadowColor={accent} padding="34px 32px">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, paddingBottom: 18, borderBottom: "2px solid #E2E8F0" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <div style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: "#111317", color: accent, fontFamily: KIT_FONT_UI, fontSize: 34, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center" }}>G</div>
+          <div>
+            <div style={{ fontFamily: KIT_FONT_UI, fontSize: 32, fontWeight: 900, color: "#111317" }}>{handle}</div>
+            <div style={{ fontFamily: KIT_FONT_UI, fontSize: 22, fontWeight: 700, color: "#64748B" }}>{subtitle}</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 10 }}>
+          <VectorIcon kind="bot" size={34} color="#0284C7" />
+          <VectorIcon kind="whatsapp" size={34} color="#16A34A" />
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 18, fontFamily: kitFont(lang) }}>
+        <div style={{ backgroundColor: accent, color: accInk, border: "2.5px solid #111317", borderRadius: 18, padding: "22px 24px" }}>
+          <div style={{ fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 800, opacity: 0.78, marginBottom: 6 }}>{feature1Title}</div>
+          <div style={{ fontSize: isSi ? 34 : 36, fontWeight: 800, lineHeight: 1.32 }}>{feature1Body}</div>
+        </div>
+        {feature2Title && feature2Body && (
+          <div style={{ backgroundColor: "#F8FAFC", color: "#111317", border: "2.5px solid #CBD5E1", borderRadius: 18, padding: "22px 24px" }}>
+            <div style={{ fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 800, color: "#64748B", marginBottom: 6 }}>{feature2Title}</div>
+            <div style={{ fontSize: isSi ? 34 : 36, fontWeight: 800, lineHeight: 1.32 }}>{feature2Body}</div>
+          </div>
+        )}
+      </div>
+    </TactileCard>
+  );
+};
+
+// ==============================================================================
+// 4. ZERO-OVERFLOW CENTERED CAPTION PILL (Fixes video_1.mp4 right-edge clipping 100%!)
+// ==============================================================================
+export const SafeCaptionBar: React.FC<{
+  words: KitWord[];
+  lang: string;
+  accent?: string;
+}> = ({ words, lang, accent = "#D4FF00" }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const now = frame / fps;
+  if (!words || words.length === 0) return null;
+
+  const isSi = lang === "si";
+  const maxChars = isSi ? 34 : 42;
+  const chunks: KitWord[][] = [];
+  let cur: KitWord[] = [];
+  let curLen = 0;
+
+  for (const w of words) {
+    const wLen = w.disp.length + 1;
+    if (cur.length >= 4 || (cur.length >= 2 && curLen + wLen > maxChars) || (cur.length > 0 && cur[cur.length - 1].act !== w.act)) {
+      chunks.push(cur);
+      cur = [w];
+      curLen = wLen;
+    } else {
+      cur.push(w);
+      curLen += wLen;
+    }
+  }
+  if (cur.length > 0) chunks.push(cur);
+
+  const active = chunks.find((ch) => now >= ch[0].start && now <= ch[ch.length - 1].end + 0.12);
+  if (!active) return null;
+
+  const litCol = ensureVividAccent(accent, "#D4FF00");
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        bottom: 148,
+        left: 52,
+        right: 52,
+        display: "flex",
+        justifyContent: "center",
+        pointerEvents: "none",
+        zIndex: 58,
+        boxSizing: "border-box",
+      }}
+    >
+      <div
+        style={{
+          backgroundColor: "rgba(10, 13, 20, 0.90)",
+          border: "1.5px solid rgba(255,255,255,0.16)",
+          borderRadius: 20,
+          padding: "16px 26px",
+          maxWidth: "100%",
+          boxSizing: "border-box",
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          alignItems: "center",
+          columnGap: 12,
+          rowGap: 6,
+          fontFamily: kitFont(lang),
+          fontSize: isSi ? 42 : 44,
+          fontWeight: isSi ? 700 : 800,
+          lineHeight: isSi ? 1.36 : 1.24,
+          letterSpacing: 0,
+        }}
+      >
+        {active.map((w, idx) => {
+          const lit = now >= w.start && now <= w.end + 0.1;
+          return (
+            <span key={idx} style={{ color: lit ? litCol : "#FFFFFF", overflowWrap: "break-word" }}>
+              {w.disp}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

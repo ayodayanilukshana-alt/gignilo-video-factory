@@ -1,5 +1,4 @@
 import base64
-import json
 import logging
 import os
 from pathlib import Path
@@ -11,13 +10,15 @@ from factory.llm import RelayRouter, extract_json_object
 log = logging.getLogger("vf.qc.vision")
 
 QC_SYSTEM = (
-    "You are a strict broadcast motion-graphics QC inspector for 1080x1920 vertical videos. "
-    "Inspect the provided 4x2 numbered contact sheet of 8 frames and return ONLY valid JSON: "
-    '{"overall": 0-100, "checks": {"text_clipped": bool, "text_overlap": bool, '
-    '"sinhala_glyph_broken": bool, "low_contrast": bool, "missing_logo": bool, '
-    '"empty_frame": bool, "safe_zone_violation": bool}, "defects": [{"frame": int, '
-    '"type": str, "severity": "minor|critical", "note": str}]}. '
-    "Be strict: flag clipped text, overlapping boxes, unreadable contrast, or broken glyphs."
+    "You are a strict broadcast motion-graphics & semantic QC inspector for 1080x1920 vertical videos. "
+    "Inspect the 4x2 contact sheet of 8 frames AND compare what the frames visually communicate against the narration. "
+    "Flag: (1) text clipped/overlapping/tiny (<48px), (2) broken Sinhala glyphs/boxes, (3) semantic contradiction "
+    "(e.g., green checkmark or celebration over a crime/loss/country), (4) cheesy AI-slop clichés. "
+    "Return ONLY valid JSON: "
+    '{"overall": 0-100, "checks": {"text_clipped": bool, "text_overlap": bool, "sinhala_glyph_broken": bool, '
+    '"semantic_contradiction": bool, "safe_zone_violation": bool}, '
+    '"frame_meanings": ["frame 1 meaning", "..."], '
+    '"defects": [{"frame": int, "type": str, "severity": "minor|critical", "note": str}]}'
 )
 
 
@@ -42,20 +43,17 @@ def extract_qc_contact_sheet(mp4_path: Path, out_dir: Path, count: int = 8) -> P
         if fp.exists():
             im = Image.open(fp).convert("RGB")
             draw = ImageDraw.Draw(im)
-            draw.rectangle([8, 8, 56, 38], fill=(13, 20, 32))
-            draw.text((16, 15), f"#{i+1}", fill=(182, 242, 58))
+            draw.rectangle([8, 8, 56, 38], fill=(10, 12, 16))
+            draw.text((16, 15), f"#{i+1}", fill=(255, 214, 10))
             frames.append(im)
 
     if not frames:
-        raise RuntimeError("No QC frames extracted from MP4")
-
+        raise RuntimeError("No QC frames extracted")
     tw, th = frames[0].size
-    cols, rows = 4, 2
-    sheet = Image.new("RGB", (tw * cols, th * rows), (13, 20, 32))
-    for idx, im in enumerate(frames[: cols * rows]):
-        r, c = divmod(idx, cols)
+    sheet = Image.new("RGB", (tw * 4, th * 2), (10, 12, 16))
+    for idx, im in enumerate(frames[:8]):
+        r, c = divmod(idx, 4)
         sheet.paste(im, (c * tw, r * th))
-
     sheet_path = out_dir / "contact_sheet.jpg"
     sheet.save(sheet_path, format="JPEG", quality=82)
     return sheet_path
@@ -69,50 +67,36 @@ def _try_direct_gemini_vision(sheet_path: Path, prompt: str) -> dict | None:
     for model in ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
         payload = {
-            "contents": [
-                {
-                    "parts": [
-                        {"text": f"{QC_SYSTEM}\n\n{prompt}"},
-                        {"inlineData": {"mimeType": "image/jpeg", "data": b64}},
-                    ]
-                }
-            ],
+            "contents": [{"parts": [{"text": f"{QC_SYSTEM}\n\n{prompt}"}, {"inlineData": {"mimeType": "image/jpeg", "data": b64}}]}],
             "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
         }
         try:
             with httpx.Client(timeout=45) as client:
                 r = client.post(url, json=payload)
             if r.status_code != 200:
-                log.warning("Direct Gemini Vision (%s) HTTP %d", model, r.status_code)
                 continue
-            data = r.json()
-            txt = data["candidates"][0]["content"]["parts"][0]["text"]
+            txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
             report = extract_json_object(txt)
             return {"model": f"direct:{model}", "score": int(report.get("overall") or 0), "report": report}
-        except Exception as e:
-            log.warning("Direct Gemini Vision (%s) error: %s", model, str(e)[:140])
+        except Exception:
+            continue
     return None
 
 
-def run_vision_qc(router: RelayRouter, mp4_path: Path, lang: str, work_dir: Path) -> dict:
+def run_vision_qc(router: RelayRouter, mp4_path: Path, lang: str, work_dir: Path, narration: str = "") -> dict:
     sheet_path = extract_qc_contact_sheet(mp4_path, work_dir / "qc_frames", count=8)
     b64 = base64.b64encode(sheet_path.read_bytes()).decode("ascii")
     prompt = (
-        f"Inspect this 4x2 contact sheet of 8 frames from a 9:16 {lang.upper()} video. "
-        "Check for clipped/overlapping text, broken Sinhala vowel signs or boxes, low contrast, "
-        "empty frames, or safe-zone issues. Return ONLY JSON."
+        f"Inspect this 4x2 contact sheet of a 9:16 {lang.upper()} video.\n"
+        f"NARRATION SUMMARY: {(narration or 'Documentary short')[:700]}\n"
+        "Check for clipped/overlapping/tiny text, broken Sinhala glyphs, safe-zone issues, AND whether any graphic communicates the OPPOSITE of the narration. Return ONLY JSON."
     )
 
-    # 1) Try RelayModels chain first (nemotron-3.5-super-vl x0.001 -> gemini fallbacks)
     if router.api_key:
         try:
-            content = [
-                {"type": "text", "text": prompt},
-                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
-            ]
             res = router.complete_messages(
                 "visual_qc",
-                [{"role": "system", "content": QC_SYSTEM}, {"role": "user", "content": content}],
+                [{"role": "system", "content": QC_SYSTEM}, {"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}]}],
                 expect_json=True,
                 temperature=0.0,
                 use_cache=False,
@@ -120,19 +104,11 @@ def run_vision_qc(router: RelayRouter, mp4_path: Path, lang: str, work_dir: Path
             report = res.get("json") or {"overall": 0, "defects": []}
             return {"model": res["model"], "score": int(report.get("overall") or 0), "report": report, "status": "ok"}
         except Exception as e:
-            log.warning("RelayModels Vision QC failed (%s) -> trying direct Gemini Vision fallback", str(e)[:160])
+            log.warning("RelayModels Vision QC failed (%s) -> trying direct Gemini Vision", str(e)[:140])
 
-    # 2) Free direct Google AI Studio Gemini Vision fallback
     direct = _try_direct_gemini_vision(sheet_path, prompt)
     if direct:
         direct["status"] = "ok"
         return direct
 
-    # 3) Never lose an already-rendered, FFprobe-verified MP4 on temporary gateway 503!
-    log.warning("All Vision QC endpoints temporarily unavailable — degrading gracefully to needs_review")
-    return {
-        "model": "unavailable",
-        "score": -1,
-        "status": "needs_review",
-        "report": {"overall": -1, "defects": [{"frame": 0, "type": "vision_gateway_503", "severity": "minor", "note": "Gateway 503; FFprobe checks passed"}]},
-    }
+    return {"model": "unavailable", "score": -1, "status": "needs_review", "report": {"overall": -1, "defects": []}}

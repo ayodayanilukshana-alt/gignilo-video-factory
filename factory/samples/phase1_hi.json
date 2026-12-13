@@ -1,357 +1,177 @@
 {
-  "hook": "The Night Aadha Asia Offline Gaya",
+  "hook": "Ek galat spelling ne 20 million dollar bacha liye.",
+  "promise_ledger": "Viewer learns how one typo ('Fandation') stopped a $20M bank heist transfer in Beat 3.",
   "acts": [
     {
       "mood": "hook",
-      "display": "On the night after Christmas in 2006, banks froze, stock markets stalled, and millions across Asia suddenly went offline.",
-      "spoken": "On the night after Christmas in two thousand six, banks froze, stock markets stalled, and millions across Asia suddenly went offline."
+      "display": "Sirf ek galat spelling ki wajah se 20 million dollar chori hone se bach gaye.",
+      "spoken": "सिर्फ़ एक ग़लत स्पेलिंग की वजह से बीस मिलियन डॉलर चोरी होने से बच गए।"
     },
     {
-      "mood": "hook",
-      "display": "Everyone looked up at the sky and blamed a satellite. The real cause was nowhere near space.",
-      "spoken": "Everyone looked up at the sky and blamed a satellite. The real cause was nowhere near space."
+      "mood": "context",
+      "display": "February 2016 mein hackers ne Bangladesh Bank ke SWIFT system mein ghus kar 81 million dollar nikaal liye.",
+      "spoken": "फरवरी दो हज़ार सोलह में हैकर्स ने बांग्लादेश बैंक के स्विफ़्ट सिस्टम में घुस कर इक्यासी मिलियन डॉलर निकाल लिए।"
     },
     {
-      "mood": "story",
-      "display": "Four thousand meters beneath the ocean off Taiwan, a magnitude 7 earthquake snapped 8 major submarine fiber cables at once.",
-      "spoken": "Four thousand meters beneath the ocean off Taiwan, a magnitude seven earthquake snapped eight major submarine fiber cables at once."
+      "mood": "escalation",
+      "display": "Agle step mein unhone 20 million dollar ek NGO ke naam transfer karne ki koshish ki. Lekin ek chhoti si galti ho gayi.",
+      "spoken": "अगले स्टेप में उन्होंने बीस मिलियन डॉलर एक एनजीओ के नाम ट्रांसफ़र करने की कोशिश की। लेकिन एक छोटी सी ग़लती हो गई।"
     },
     {
-      "mood": "story",
-      "display": "Over 98% of global internet traffic does not travel through satellites. It races through hair-thin glass cables on the ocean floor.",
-      "spoken": "Over ninety-eight percent of global internet traffic does not travel through satellites. It races through hair-thin glass cables on the ocean floor."
+      "mood": "twist",
+      "display": "Foundation likhne ke bajaye unhone Fandation type kar diya. Bank officer ne us ek letter ko dekha aur poora transfer rok diya.",
+      "spoken": "फाउंडेशन लिखने के बजाय उन्होंने फैंडेशन टाइप कर दिया। बैंक ऑफ़िसर ने उस एक लेटर को देखा और पूरा ट्रांसफ़र रोक दिया।"
     },
     {
-      "mood": "story",
-      "display": "Eleven specialized repair ships had to battle brutal winter storms for 7 straight weeks just to splice Asia back online.",
-      "spoken": "Eleven specialized repair ships had to battle brutal winter storms for seven straight weeks just to splice Asia back online."
-    },
-    {
-      "mood": "story",
-      "display": "Just like GIGNILO filters out fake job noise so you only see real openings, engineers built a massive redundant fiber mesh across Asia.",
-      "spoken": "Just like GIGNILO filters out fake job noise so you only see real openings, engineers built a massive redundant fiber mesh across Asia."
+      "mood": "bridge",
+      "display": "Woh 20 million isliye bache kyunki kisi ne ek second ruk kar check kiya. Agar aapko bhi koi WFH job message aaye toh reply karne se pehle check zaroor karo.",
+      "spoken": "वो बीस मिलियन इसलिए बचे क्योंकि किसी ने एक सेकंड रुक कर चेक किया। अगर आपको भी कोई वर्क फ्रॉम होम जॉब मैसेज आए तो रिप्लाई करने से पहले चेक ज़रूर करो।"
     },
     {
       "mood": "cta",
-      "display": "That high-speed network quietly unlocked borderless remote USD work from anywhere. Just never fall for fake deposit scams.",
-      "spoken": "That high-speed network quietly unlocked borderless remote USD work from anywhere. Just never fall for fake deposit scams."
-    },
-    {
-      "mood": "cta",
-      "display": "Join our free GIGNILO Telegram channels via the bio link for daily screened remote jobs, gigs, and bounties, and start @GigniloBot for free Scam Check.",
-      "spoken": "Join our free GIGNILO Telegram channels via the bio link for daily screened remote jobs, gigs, and bounties, and start @GigniloBot for free Scam Check."
+      "display": "Bio link se hamare GIGNILO Telegram channels join karo aur @GigniloBot open karo. Apni skills batakar scam-screened jobs pao, ya free Scam Check button use karo. Apply karne ka paisa kabhi mat do.",
+      "spoken": "बायो लिंक से हमारे GIGNILO टेलीग्राम चैनल्स जॉइन करो और @GigniloBot ओपन करो। अपनी स्किल्स बताकर स्कैम स्क्रीन्ड जॉब्स पाओ, या फ्री स्कैम चेक बटन यूज़ करो। अप्लाई करने का पैसा कभी मत दो।"
     }
   ],
   "scenes": [
     {
-      "id": "e01",
+      "id": "h01",
       "act": 0,
-      "weight": 0.9,
-      "type": "dc-kinetic-slam",
-      "mode": "light",
-      "text_scale": "massive",
-      "bg_word": "OFFLINE",
-      "font_mood": "impact",
+      "layout": "L3",
+      "mode": "dark",
       "transition": "hard-cut",
       "sfx": "boom",
-      "kicker": "DEC 26 • 2006",
-      "headline": "Aadha Asia Offline Gaya",
-      "highlight": "Offline"
+      "weight": 0.9,
+      "badge": "FEB 2016",
+      "headline": "Ek Galat Letter",
+      "highlight": "Letter"
     },
     {
-      "id": "e02",
+      "id": "h02",
       "act": 0,
-      "weight": 1.1,
-      "type": "dc-2d-diagram",
+      "layout": "L4",
       "mode": "dark",
-      "bg_word": "BLACKOUT",
-      "font_mood": "impact",
-      "transition": "whip-left",
+      "transition": "hard-cut",
       "sfx": "pop",
-      "art_id": "world_clock_blackout",
-      "kicker": "ASIA BLACKOUT",
-      "headline": "Banks & Markets Froze",
-      "highlight": "Froze",
-      "stat_value": "0%",
-      "subtext": "Millions disconnected in minutes"
+      "weight": 1.1,
+      "card": {
+        "kind": "number_reveal",
+        "hero_number": "$20M",
+        "hero_label": "Ek typo se bache paise"
+      }
     },
     {
-      "id": "e03",
+      "id": "h03",
       "act": 1,
-      "weight": 1.1,
-      "type": "dc-2d-diagram",
+      "layout": "L2",
       "mode": "light",
-      "bg_word": "MYTH",
-      "font_mood": "impact",
-      "transition": "whip-up",
+      "transition": "slide-left",
       "sfx": "whoosh",
-      "art_id": "satellite_vs_ocean",
-      "kicker": "WRONG GUESS",
-      "headline": "Not a Satellite",
-      "highlight": "Satellite",
-      "stat_value": "98%",
-      "subtext": "Global internet lives on the ocean floor"
+      "weight": 1.1,
+      "badge": "BANK HEIST",
+      "media_query": "central bank building architecture",
+      "media_kind": "photo",
+      "headline": "Bangladesh Bank SWIFT Hack"
     },
     {
-      "id": "e04",
+      "id": "h04",
       "act": 1,
-      "weight": 0.9,
-      "type": "dc-caution-slam",
+      "layout": "L4",
       "mode": "dark",
-      "text_scale": "massive",
-      "bg_word": "DEEP",
-      "font_mood": "impact",
-      "transition": "zoom-punch",
-      "sfx": "boom",
-      "kicker": "LOOK UNDERWATER",
-      "headline": "OCEAN FLOOR",
-      "subtext": "4,000 meters beneath the sea"
+      "transition": "hard-cut",
+      "sfx": "pop",
+      "weight": 0.9,
+      "card": {
+        "kind": "number_reveal",
+        "hero_number": "$81M",
+        "hero_label": "Chori hui rakam"
+      }
     },
     {
-      "id": "e05",
+      "id": "h05",
       "act": 2,
-      "weight": 1.1,
-      "type": "dc-2d-diagram",
+      "layout": "L2",
       "mode": "dark",
-      "bg_word": "QUAKE",
-      "font_mood": "impact",
-      "transition": "diagonal-wipe",
-      "sfx": "boom",
-      "art_id": "subsea_cable",
-      "kicker": "HENGCHUN • 7.0M",
-      "headline": "8 Major Cables Snapped",
-      "highlight": "8 Major",
-      "stat_value": "4,000m",
-      "subtext": "Underwater landslides off Taiwan"
-    },
-    {
-      "id": "e06",
-      "act": 2,
-      "weight": 0.9,
-      "type": "dc-red-circle",
-      "mode": "light",
-      "bg_word": "SEVERED",
-      "font_mood": "editorial",
-      "transition": "whip-left",
-      "sfx": "click",
-      "kicker": "INSTANT IMPACT",
-      "headline": "Subsea Fiber Lines Sliced",
-      "highlight": "8 Cables",
-      "source_credit": "Hengchun Earthquakes • Archive"
-    },
-    {
-      "id": "e07",
-      "act": 3,
-      "weight": 1.0,
-      "type": "dc-cinema-window",
-      "mode": "dark",
-      "text_scale": "large",
-      "bg_word": "FIBER",
-      "font_mood": "impact",
-      "transition": "whip-up",
-      "sfx": "pop",
-      "kicker": "GLASS CORE",
-      "headline": "Hair-Thin Optical Glass",
-      "highlight": "Optical Glass",
-      "media_query": "fiber optic glowing cables",
-      "media_kind": "video",
-      "frame_badge": "98% DATA"
-    },
-    {
-      "id": "e08",
-      "act": 3,
-      "weight": 1.0,
-      "type": "dc-stat-slam",
-      "mode": "light",
-      "bg_word": "DATA",
-      "font_mood": "impact",
-      "transition": "whip-left",
-      "sfx": "pop",
-      "kicker": "GLOBAL TRAFFIC",
-      "stat_value": "98%+",
-      "stat_label": "Undersea Fiber Cables",
-      "bars": [
-        {
-          "label": "Undersea Fiber",
-          "value": 98,
-          "display": "98%+",
-          "highlight": true
-        },
-        {
-          "label": "Satellites",
-          "value": 2,
-          "display": "<2%"
-        }
-      ]
-    },
-    {
-      "id": "e09",
-      "act": 4,
-      "weight": 1.1,
-      "type": "dc-2d-diagram",
-      "mode": "dark",
-      "bg_word": "RESCUE",
-      "font_mood": "impact",
-      "transition": "flash-cut",
-      "sfx": "boom",
-      "art_id": "repair_ship_ocean",
-      "kicker": "RESCUE MISSION",
-      "headline": "11 Ships Battled Storms",
-      "highlight": "11 Ships",
-      "stat_value": "7 WKS",
-      "subtext": "Deep-sea cable splicing mission"
-    },
-    {
-      "id": "e10",
-      "act": 4,
-      "weight": 0.9,
-      "type": "dc-kinetic-slam",
-      "mode": "light",
-      "text_scale": "massive",
-      "bg_word": "WEEKS",
-      "font_mood": "poster",
-      "transition": "zoom-punch",
-      "sfx": "pop",
-      "kicker": "NON-STOP WORK",
-      "headline": "7 Weeks At Sea",
-      "highlight": "7 Weeks",
-      "subtext": "Restoring Asia back online"
-    },
-    {
-      "id": "e11",
-      "act": 5,
-      "weight": 1.0,
-      "type": "dc-2d-diagram",
-      "mode": "dark",
-      "bg_word": "GIGNILO",
-      "font_mood": "impact",
-      "transition": "whip-left",
-      "sfx": "pop",
-      "art_id": "scam_radar_phone",
-      "kicker": "SMART SCREENING",
-      "headline": "Built Like GIGNILO's Filter",
-      "highlight": "GIGNILO's",
-      "stat_value": "$0",
-      "subtext": "Blocking fake job noise daily"
-    },
-    {
-      "id": "e12",
-      "act": 5,
-      "weight": 1.0,
-      "type": "dc-2d-diagram",
-      "mode": "light",
-      "bg_word": "GLOBAL",
-      "font_mood": "impact",
-      "transition": "whip-up",
+      "transition": "hard-cut",
       "sfx": "whoosh",
-      "art_id": "global_fiber_map",
-      "kicker": "BACKUP MESH",
-      "headline": "Asia Wired To Global Hubs",
-      "highlight": "Global Hubs",
-      "stat_value": "USD",
-      "subtext": "Millisecond remote work links"
+      "weight": 1.0,
+      "badge": "NEXT TRANSFER",
+      "media_query": "office desk computer monitor",
+      "media_kind": "photo",
+      "headline": "Ek Chhoti Si Galti"
     },
     {
-      "id": "e13",
-      "act": 6,
-      "weight": 1.0,
-      "type": "dc-media-collage",
-      "mode": "dark",
-      "text_scale": "large",
-      "bg_word": "REMOTE",
-      "font_mood": "impact",
-      "transition": "whip-left",
-      "sfx": "pop",
-      "kicker": "BORDERLESS WORK",
-      "headline": "Remote USD Talent Anywhere",
-      "highlight": "Anywhere",
-      "media_query": "laptop remote work desk",
-      "media_kind": "video",
-      "media_query_2": "programming code screen",
-      "media_query_3": "graphic designer workspace",
-      "frame_badge": "WORLDWIDE"
-    },
-    {
-      "id": "e14",
-      "act": 6,
-      "weight": 1.0,
-      "type": "dc-domain-scan",
+      "id": "h06",
+      "act": 3,
+      "layout": "L4",
       "mode": "light",
-      "bg_word": "SCAM",
-      "font_mood": "modern",
-      "transition": "whip-up",
+      "transition": "slide-up",
       "sfx": "click",
-      "kicker": "NEVER PAY TO APPLY",
-      "headline": "Spot Fake Offers Fast",
-      "bad_url": "easy-wfh-pay.xyz/fee",
-      "bad_note": "Registration / deposit fee = 100% SCAM",
-      "good_url": "company.com/careers",
-      "good_note": "Official portal — always $0 to apply"
+      "weight": 1.2,
+      "badge": "THE TYPO",
+      "card": {
+        "kind": "document_highlight",
+        "doc_header": "SWIFT WIRE INSTRUCTION",
+        "doc_excerpt": "Beneficiary: Shalika Fandation — Transfer flagged & halted immediately.",
+        "doc_highlight": "Fandation"
+      }
     },
     {
-      "id": "e15",
-      "act": 7,
-      "weight": 0.9,
-      "type": "dc-phone-3d",
-      "mode": "light",
-      "bg_word": "JOBS",
-      "font_mood": "modern",
-      "transition": "zoom-punch",
-      "sfx": "pop",
-      "notif_app": "GIGNILO Remote",
-      "notif_badge": "SCREENED",
-      "notif_title": "Remote Support, Design & Bounties",
-      "notif_body": "Direct employer apply links open to Asia & Worldwide.",
-      "bubble_text": "100% Free Telegram Network"
-    },
-    {
-      "id": "e16",
-      "act": 7,
-      "weight": 1.1,
-      "type": "dc-channels-hub",
+      "id": "h07",
+      "act": 3,
+      "layout": "L3",
       "mode": "dark",
-      "bg_word": "CHANNELS",
-      "font_mood": "modern",
-      "transition": "whip-up",
-      "sfx": "click",
-      "kicker": "ALL LINKS IN BIO",
-      "headline": "Join Free Channels + Bot",
-      "channels": [
-        {
-          "icon": "in",
-          "name": "GIGNILO India WFH",
-          "desc": "Daily global USD & starter listings",
-          "tag": "CHANNELS"
-        },
-        {
-          "icon": "shield",
-          "name": "Gigs & Open Bounties",
-          "desc": "Direct freelance leads & cash prizes",
-          "tag": "CHANNELS"
-        },
-        {
-          "icon": "bot",
-          "name": "@GigniloBot",
-          "desc": "Personal skill alerts + Free Scam Check",
-          "tag": "BOT"
-        }
-      ]
-    },
-    {
-      "id": "e17",
-      "act": 7,
-      "weight": 1.0,
-      "type": "dc-search-cta",
-      "mode": "dark",
-      "text_scale": "large",
-      "bg_word": "JOIN",
-      "font_mood": "impact",
-      "transition": "zoom-punch",
+      "transition": "hard-cut",
       "sfx": "boom",
-      "kicker": "NEVER PAY TO APPLY",
-      "headline": "Join Free Via Bio Link",
-      "search_query": "@GigniloBot • Bio Link",
-      "cta_sub": "Free Telegram Channels + Bot Alerts"
+      "weight": 0.8,
+      "headline": "Ek Second Ka Check",
+      "highlight": "Check"
+    },
+    {
+      "id": "h08",
+      "act": 4,
+      "layout": "L4",
+      "mode": "light",
+      "transition": "slide-left",
+      "sfx": "pop",
+      "weight": 1.1,
+      "badge": "SCAM CHECK",
+      "card": {
+        "kind": "myth_reality",
+        "myth": "High daily pay bolne wala har WFH offer asli hota hai.",
+        "reality": "Asli company kabhi apply karne ka paisa nahi maangti."
+      }
+    },
+    {
+      "id": "h09",
+      "act": 5,
+      "layout": "L4",
+      "mode": "dark",
+      "transition": "hard-cut",
+      "sfx": "pop",
+      "weight": 1.0,
+      "card": {
+        "kind": "phone_ui",
+        "app_name": "@GigniloBot",
+        "msg_title": "Skills Setup + Free Scam Check",
+        "msg_body": "Apni skills batakar scam-screened WFH jobs aur free Scam Check pao.",
+        "action_pill": "Scam Check • Free"
+      }
+    },
+    {
+      "id": "h10",
+      "act": 5,
+      "layout": "L4",
+      "mode": "dark",
+      "transition": "slide-up",
+      "sfx": "click",
+      "weight": 1.1,
+      "card": {
+        "kind": "end_card",
+        "bot_handle": "@GigniloBot",
+        "channels_line": "Telegram Channels",
+        "cta_benefit": "Free Access • Link in Bio"
+      }
     }
   ]
 }
