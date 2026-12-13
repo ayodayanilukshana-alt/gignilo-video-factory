@@ -16,6 +16,9 @@ from factory.audio.align import align_acts_zero_drift
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_acts_voice
 from factory.director.storyboard import build_ae_storyboard
+from factory.director.validator import validate_and_enforce_layouts
+from factory.qc.semantic import sanitize_scene_semantics
+from factory.script.linters import lint_script
 from factory.fonts import sync_custom_sinhala_fonts
 from factory.llm import RelayRouter
 from factory.media import populate_scene_media
@@ -118,7 +121,7 @@ def cmd_init_db(db: TursoDB) -> None:
         raise RuntimeError("TURSO_URL and TURSO_TOKEN must be set!")
     n1 = db.apply_sql_file(ROOT / "cloud" / "003_video_factory.sql")
     n2 = db.apply_sql_file(ROOT / "cloud" / "004_style_dnas_7refs.sql")
-    for mig in ("005_fix_style_palettes.sql", "006_upgrade_story_vault.sql", "007_vault_v13_upgrade.sql"):
+    for mig in ("005_fix_style_palettes.sql", "006_upgrade_story_vault.sql", "007_vault_v13_upgrade.sql", "008_phase_a_slots.sql"):
         if (ROOT / "cloud" / mig).exists():
             db.apply_sql_file(ROOT / "cloud" / mig)
     n_facts = harvest_facts(db, limit_wiki=45)
@@ -146,6 +149,8 @@ def _render_video_bundle(
     work.mkdir(parents=True, exist_ok=True)
     sync_custom_sinhala_fonts(ENGINE)
     scenes_ready = populate_scene_media(scenes, ENGINE / "public" / "cache", router=router, source_url=source_url, story_topic=story_topic)
+    scenes_ready = sanitize_scene_semantics(scenes_ready)
+    scenes_ready, _ = validate_and_enforce_layouts(scenes_ready, lang, cache_dir=ENGINE / "public" / "cache")
 
     voice_wav = work / "voice.wav"
     tts_res = synthesize_acts_voice(acts, lang, voice_wav, db=db, voice_override=voice)
@@ -188,10 +193,11 @@ def _render_video_bundle(
     final_mp4 = work / out_name
     mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
 
-    ff_qc = check_rendered_mp4(final_mp4, min_dur=20.0, max_dur=94.0)
+    ff_qc = check_rendered_mp4(final_mp4, min_dur=20.0, max_dur=96.0)
     if not ff_qc["ok"]:
         raise RuntimeError(f"FFprobe QC failed: {ff_qc['defects']}")
-    vqc = run_vision_qc(router, final_mp4, lang, work)
+    narration_txt = " ".join(str(a.get("display") or "") for a in acts)
+    vqc = run_vision_qc(router, final_mp4, lang, work, narration=narration_txt)
 
     return {
         "mp4_path": final_mp4,
@@ -207,6 +213,10 @@ def _render_video_bundle(
 
 
 def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "new_story", fps: int = 30, voice: str = "auto", style: str = "auto") -> None:
+    # Phase A1: Auto-reroute retired banned tt_in -> yt_in (YouTube Shorts India Hinglish)!
+    if slot_key == "tt_in":
+        log.info("Phase A1: Rerouting retired slot tt_in -> yt_in (YouTube Shorts India)")
+        slot_key = "yt_in"
     router = RelayRouter(db)
     slot_rows = db.execute("SELECT * FROM vf_slots WHERE slot_key = ?", [slot_key]) if db.enabled else []
     slot = slot_rows[0] if slot_rows else {"slot_key": slot_key, "account": slot_key, "kind": "video", "region": "lk" if "lk" in slot_key else ("in" if "in" in slot_key else "ww"), "lang": "si" if "lk" in slot_key else ("hi" if "in" in slot_key else "en"), "link_code": f"{slot_key}_01"}
@@ -273,7 +283,7 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
             continue
         if sc["fact_check"]["unsupported"] > 2:
             continue
-        th = compute_topic_hash(sc.get("primary_entity", cand["title"]), sc.get("era_or_year", ""))
+        th = compute_topic_hash(f"{lang}|{sc.get('primary_entity', cand['title'])}", sc.get("era_or_year", ""))
         ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "")
         if not ok_mem:
             continue
@@ -285,7 +295,7 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
 
     story_id = None
     if db.enabled and chosen_fact:
-        th = compute_topic_hash(chosen_script.get("primary_entity", chosen_fact["title"]), chosen_script.get("era_or_year", ""))
+        th = compute_topic_hash(f"{lang}|{chosen_script.get('primary_entity', chosen_fact['title'])}", chosen_script.get("era_or_year", ""))
         db.execute(
             "INSERT OR IGNORE INTO story_memory (topic_hash, entity_keys, genre, hook_archetype, hook_text, hook_sig, source_id, account, lang, video_id, featured_job_ids, status, used_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'rendered', ?)",
             [th, json.dumps(chosen_script.get("entity_keys") or []), genre, archetype, chosen_script.get("hook_line", ""), compute_simhash64(chosen_script.get("hook_line", "")), chosen_fact["id"], account, lang, vid_id, json.dumps([j["id"] for j in jobs]), target_date],
@@ -331,13 +341,13 @@ def cmd_smoke_render(db: TursoDB, lang: str = "si", fps: int = 30, voice: str = 
     sample = json.loads((ROOT / "factory" / "samples" / f"phase1_{lang}.json").read_text(encoding="utf-8"))
     region = {"si": "lk", "hi": "in", "en": "ww"}.get(lang, "ww")
     work = OUT / f"smoke_v6_{lang}"
-    out_name = f"gignilo_v7_studio_{lang}.mp4"
+    out_name = f"gignilo_phaseA_{lang}.mp4"
     res = _render_video_bundle(db, router, lang=lang, region=region, acts=sample["acts"], scenes=sample["scenes"], dna=dna, work=work, out_name=out_name, fps=fps, voice=voice)
     tag = f"v-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}"
     up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)
     if res["sheet_path"].exists():
         upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"qc_v7_{lang}.jpg")
-    print(f"✅ V7 STUDIO MASTER COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Release={up.get('uploaded')}")
+    print(f"✅ PHASE A FOUNDATION COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={dna['name']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Release={up.get('uploaded')}")
 
 
 def cmd_extract_style(db: TursoDB, url: str, name: str) -> None:

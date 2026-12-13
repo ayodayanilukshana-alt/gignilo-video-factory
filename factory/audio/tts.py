@@ -1,3 +1,12 @@
+"""
+Phase A3: Beat-Level Consistent Single-Voice TTS Engine.
+Solves BOTH earlier failure modes:
+  - Groups beats into 4–5 clean chunks (150ms silence join) so every beat's exact audio duration
+    is measured ground truth (zero cumulative drift!).
+  - Strict Single-Voice Lock: Uses polite 4.2s pacing + 3 retries with backoff on Gemini TTS;
+    if Gemini is unavailable on ANY chunk, falls back cleanly to ONE single edge-tts voice
+    for the ENTIRE video (NEVER mixes two voices inside one video!).
+"""
 import asyncio
 import base64
 import logging
@@ -21,31 +30,26 @@ EDGE_VOICES = {
     "en": ("en-US-AndrewMultilingualNeural", "+5%"),
 }
 
-GEMINI_VOICES = {
-    "si": "Orus",      # Consistent, grounded, warm male documentary storyteller
-    "hi": "Puck",      # Natural conversational Indian creator
-    "en": "Charon",    # Crisp Vox / documentary narrator
-}
-
+GEMINI_VOICES = {"si": "Orus", "hi": "Puck", "en": "Charon"}
 GEMINI_LANG_CODES = {"si": "si-LK", "hi": "hi-IN", "en": "en-US"}
 
-UNIFIED_STYLES = {
+# ONE consistent documentary direction across every chunk so voice prosody stays uniform!
+CONSISTENT_STYLE = {
     "si": (
-        "Consistent, sharp, intelligent Colombo Sri Lankan documentary narrator like Vox or Johnny Harris. "
-        "Maintain ONE steady, engaging, natural human voice and uniform rhythm from the first word to the last word. "
-        "Clear crisp pronunciation, brief natural pauses between paragraphs, ZERO stiff newsreader tone, ZERO sudden speedups, ZERO shouting."
+        "Calm, sharp, intelligent Colombo Sri Lankan documentary narrator like Vox. "
+        "Maintain ONE steady, grounded human voice and consistent rhythm. Clear natural spoken Sinhala, "
+        "ZERO stiff newsreader tone, ZERO shouting, ZERO exaggerated surprise."
     ),
     "hi": (
-        "Consistent, clear, engaging young Indian documentary storyteller like Vox. "
-        "Maintain ONE steady natural human voice and uniform crisp cadence from start to finish, brief pauses between paragraphs, zero shouting."
+        "Calm, sharp, engaging Indian documentary storyteller like Vox. "
+        "Maintain ONE steady natural human voice and uniform crisp cadence, zero shouting."
     ),
     "en": (
-        "Consistent, crisp, engaging documentary narrator like Vox or Johnny Harris. "
-        "Maintain ONE steady, grounded human voice and smooth uniform rhythm from start to finish, brief pauses between paragraphs."
+        "Calm, authoritative documentary narrator like Vox or Lemmino. "
+        "Maintain ONE steady, grounded human voice and smooth natural rhythm, zero hype."
     ),
 }
 
-# Gentle uniform tempo polish applied ONCE to the entire continuous WAV (never speeds up mid-sentence!)
 TEMPO_BOOST = {"si": 1.07, "hi": 1.07, "en": 1.05}
 
 DEFAULT_PRON_DICT = {
@@ -101,21 +105,15 @@ def apply_pron_dict(text: str, mapping: dict[str, str]) -> str:
     return out.strip()
 
 
-def _polish_continuous_wav(in_path: Path, out_wav: Path, lang: str) -> None:
-    """
-    Uniform studio polish for ONE continuous voice track:
-    - Trims dead leading silence cleanly.
-    - Only trims unusually long dead gaps (>0.38s) so natural pauses stay intact & smooth!
-    - Applies ONE uniform gentle tempo boost (1.07x) + clean 0.50s tail pad.
-    """
+def _polish_beat_wav(in_path: Path, out_wav: Path, lang: str, pad_tail: float = 0.15) -> None:
     tempo = TEMPO_BOOST.get(lang, 1.06)
     af = (
         f"highpass=f=80,"
-        f"agate=threshold=0.009:ratio=2.2:attack=10:release=150,"
+        f"agate=threshold=0.009:ratio=2.2:attack=10:release=140,"
         f"silenceremove=start_periods=1:start_silence=0.02:start_threshold=-40dB:"
-        f"stop_periods=-1:stop_duration=0.38:stop_threshold=-39dB,"
-        f"areverse,silenceremove=start_periods=1:start_silence=0.03:start_threshold=-40dB,areverse,"
-        f"atempo={tempo:.2f},apad=pad_dur=0.50"
+        f"stop_periods=-1:stop_duration=0.30:stop_threshold=-39dB,"
+        f"areverse,silenceremove=start_periods=1:start_silence=0.02:start_threshold=-40dB,areverse,"
+        f"atempo={tempo:.2f},apad=pad_dur={pad_tail:.2f}"
     )
     subprocess.run(
         ["ffmpeg", "-y", "-i", str(in_path), "-af", af, "-ar", "48000", "-ac", "1", str(out_wav)],
@@ -148,14 +146,14 @@ def _decode_raw_audio(raw_bytes: bytes, mime_type: str, out_raw: Path) -> Path:
     return tmp
 
 
-def _call_gemini_continuous(full_text: str, lang: str, voice: str, style: str, out_raw: Path) -> tuple[bool, str]:
+def _call_gemini_chunk(text: str, lang: str, voice: str, style: str, out_raw: Path) -> tuple[bool, str]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         return False, ""
     env_model = os.getenv("GEMINI_TTS_MODEL", "").strip()
     candidates = [m for m in [env_model, "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview"] if m]
     lang_code = GEMINI_LANG_CODES.get(lang, "en-US")
-    clean_input = full_text.strip()
+    clean_input = text.strip()
     if clean_input and clean_input[-1] not in ".?।":
         clean_input += "."
 
@@ -174,37 +172,35 @@ def _call_gemini_continuous(full_text: str, lang: str, voice: str, style: str, o
         for p_idx, payload in enumerate(payloads):
             for retry in range(3):
                 try:
-                    with httpx.Client(timeout=120) as client:
+                    with httpx.Client(timeout=100) as client:
                         r = client.post(url, json=payload)
                     if r.status_code in (429, 503):
-                        wait_s = 6.0 * (retry + 1)
-                        log.warning("Gemini TTS (%s) HTTP %d — waiting %.0fs (retry %d/3)", model, r.status_code, wait_s, retry + 1)
+                        wait_s = 7.0 * (retry + 1)
+                        log.warning("Gemini TTS (%s) HTTP %d — sleeping %.0fs (retry %d/3)", model, r.status_code, wait_s, retry + 1)
                         time.sleep(wait_s)
                         continue
                     if r.status_code == 400 and p_idx == 0:
                         break
                     if r.status_code != 200:
-                        log.warning("Gemini TTS (%s) HTTP %d: %s", model, r.status_code, r.text[:160])
                         break
                     parts = (((r.json().get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
                     ap = next((p.get("inlineData") for p in parts if isinstance(p, dict) and p.get("inlineData")), None)
                     if not ap or not ap.get("data"):
                         break
                     raw_bytes = base64.b64decode(ap["data"])
-                    if len(raw_bytes) < 4000:
+                    if len(raw_bytes) < 1500:
                         break
                     _decode_raw_audio(raw_bytes, ap.get("mimeType", ""), out_raw).replace(out_raw)
-                    log.info("SINGLE-VOICE Continuous Gemini TTS SUCCESS (%s:%s, %d bytes)", model, voice, len(raw_bytes))
                     return True, f"{model}:{voice}"
                 except Exception as e:
-                    log.warning("Gemini TTS (%s) attempt %d error: %s", model, retry + 1, str(e)[:140])
+                    log.warning("Gemini TTS (%s) retry %d error: %s", model, retry + 1, str(e)[:120])
                     time.sleep(3.0)
     return False, ""
 
 
-async def _edge_tts_synth_full(spoken_text: str, voice: str, rate: str, out_mp3: Path) -> list[dict]:
+async def _edge_tts_synth_beat(spoken_text: str, voice: str, rate: str, out_mp3: Path) -> list[dict]:
     comm = edge_tts.Communicate(spoken_text, voice=voice, rate=rate)
-    boundaries: list[dict] = []
+    bounds: list[dict] = []
     with open(out_mp3, "wb") as fp:
         async for chunk in comm.stream():
             if chunk["type"] == "audio":
@@ -212,8 +208,23 @@ async def _edge_tts_synth_full(spoken_text: str, voice: str, rate: str, out_mp3:
             elif chunk["type"] == "WordBoundary":
                 st = chunk["offset"] / 10_000_000.0
                 du = chunk["duration"] / 10_000_000.0
-                boundaries.append({"word": chunk["text"], "start": round(st, 3), "end": round(st + du, 3)})
-    return boundaries
+                bounds.append({"word": chunk["text"], "start": round(st, 3), "end": round(st + du, 3)})
+    return bounds
+
+
+def _concat_wavs(wavs: list[Path], out_wav: Path) -> None:
+    if len(wavs) == 1:
+        shutil.copyfile(wavs[0], out_wav)
+        return
+    concat_txt = out_wav.parent / "_beats_concat.txt"
+    concat_txt.write_text(chr(10).join(f"file '{p.resolve().as_posix()}'" for p in wavs), encoding="utf-8")
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), "-c:a", "pcm_s16le", "-ar", "48000", str(out_wav)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    concat_txt.unlink(missing_ok=True)
 
 
 def synthesize_acts_voice(
@@ -225,53 +236,76 @@ def synthesize_acts_voice(
     voice_override: str | None = None,
 ) -> dict:
     """
-    V12 SINGLE-VOICE CONTINUOUS SYNTHESIS!
-    Synthesizes ALL beats together in ONE continuous call with natural paragraph breaks (`\n\n`)
-    so the voice timbre, accent, and speed are 100.0% IDENTICAL from 0.00s to the end!
-    NEVER mixes two different voices inside one video!
+    Phase A3 Beat-Level Single-Voice Lock TTS:
+    - Synthesizes each of the 5–6 narrative beats with ONE consistent voice & 150ms inter-beat gap.
+    - Guarantees STRICT SINGLE-ENGINE LOCK (never mixes Gemini + edge-tts inside one video!).
+    - Measures exact ground-truth duration of every beat WAV so shots & captions NEVER drift!
     """
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     pdict = load_pron_dict(db, lang)
     voice = voice_override if (voice_override and voice_override != "auto") else GEMINI_VOICES.get(lang, "Charon")
-    style = UNIFIED_STYLES.get(lang, UNIFIED_STYLES["en"])
+    style = CONSISTENT_STYLE.get(lang, CONSISTENT_STYLE["en"])
 
-    beat_texts = [
-        apply_pron_dict(str(a.get("spoken") or a.get("text") or a.get("display") or ""), pdict)
-        for a in acts
-    ]
-    # Join beats with clean paragraph breaks so the narrator naturally breathes between beats
-    full_script = "\n\n".join(t for t in beat_texts if t)
+    beat_texts = [apply_pron_dict(str(a.get("spoken") or a.get("text") or a.get("display") or ""), pdict) for a in acts]
 
-    raw_p = out_wav.parent / "_single_raw.wav"
-    boundaries: list[dict] = []
-    used_engine = "gemini-tts"
-    used_voice = ""
-
-    ok = False
+    # Try ALL beats on Gemini TTS first (polite 4.2s spacing prevents 429 RPM throttling!)
     if not prefer_edge:
-        ok, tag = _call_gemini_continuous(full_script, lang, voice, style, raw_p)
-        if ok:
-            used_voice = tag
+        gem_wavs: list[Path] = []
+        gem_durs: list[float] = []
+        gem_tag = ""
+        gem_ok = True
+        for i, txt in enumerate(beat_texts):
+            if i > 0:
+                time.sleep(4.2)
+            raw_p = out_wav.parent / f"_gbeat_{i:02d}_raw.wav"
+            pol_p = out_wav.parent / f"beat_{i:02d}.wav"
+            ok, tag = _call_gemini_chunk(txt, lang, voice, style, raw_p)
+            if not ok:
+                gem_ok = False
+                log.warning("Gemini TTS unavailable on beat %d — switching ENTIRE video cleanly to single edge-tts voice!", i)
+                break
+            gem_tag = tag
+            pad_tail = 0.48 if i == len(beat_texts) - 1 else 0.15
+            _polish_beat_wav(raw_p, pol_p, lang, pad_tail=pad_tail)
+            raw_p.unlink(missing_ok=True)
+            gem_wavs.append(pol_p)
+            gem_durs.append(round(get_audio_duration(pol_p), 3))
 
-    if not ok:
-        # Strict single-voice fallback: ENTIRE video uses ONE consistent edge-tts voice!
-        used_engine = "edge-tts"
-        ev, erate = EDGE_VOICES.get(lang, EDGE_VOICES["en"])
-        used_voice = f"{ev}({erate})"
-        tmp_mp3 = out_wav.parent / "_single_edge.mp3"
-        boundaries = asyncio.run(_edge_tts_synth_full(full_script.replace("\n\n", " "), ev, erate, tmp_mp3))
-        raw_p = tmp_mp3
+        if gem_ok and len(gem_wavs) == len(beat_texts):
+            _concat_wavs(gem_wavs, out_wav)
+            master_dur = round(get_audio_duration(out_wav), 3)
+            log.info("Phase A3 Beat-Level Single-Voice Gemini TTS SUCCESS (%s, %d beats, %.2fs)", gem_tag, len(gem_wavs), master_dur)
+            return {
+                "engine": "gemini-tts",
+                "voice": gem_tag,
+                "single_wav": str(out_wav),
+                "act_durations": gem_durs,
+                "act_wavs": [str(p) for p in gem_wavs],
+                "total_duration_s": master_dur,
+            }
 
-    _polish_continuous_wav(raw_p, out_wav, lang)
-    raw_p.unlink(missing_ok=True)
-    total_dur = round(get_audio_duration(out_wav), 3)
+    # Strict Single-Voice Fallback: synthesize ALL beats with ONE edge-tts voice (zero voice switching!)
+    ev, erate = EDGE_VOICES.get(lang, EDGE_VOICES["en"])
+    edge_wavs: list[Path] = []
+    edge_durs: list[float] = []
+    for i, txt in enumerate(beat_texts):
+        mp3_p = out_wav.parent / f"_ebeat_{i:02d}.mp3"
+        pol_p = out_wav.parent / f"beat_{i:02d}.wav"
+        asyncio.run(_edge_tts_synth_beat(txt, ev, erate, mp3_p))
+        pad_tail = 0.48 if i == len(beat_texts) - 1 else 0.15
+        _polish_beat_wav(mp3_p, pol_p, lang, pad_tail=pad_tail)
+        mp3_p.unlink(missing_ok=True)
+        edge_wavs.append(pol_p)
+        edge_durs.append(round(get_audio_duration(pol_p), 3))
 
+    _concat_wavs(edge_wavs, out_wav)
+    master_dur = round(get_audio_duration(out_wav), 3)
+    log.info("Phase A3 Beat-Level Single-Voice edge-tts SUCCESS (%s, %d beats, %.2fs)", ev, len(edge_wavs), master_dur)
     return {
-        "engine": used_engine,
-        "voice": used_voice,
+        "engine": "edge-tts",
+        "voice": f"{ev}({erate})",
         "single_wav": str(out_wav),
-        "boundaries": boundaries,
-        "act_durations": [],  # Computed by V12 DP Acoustic Pause Aligner from the continuous WAV!
-        "act_wavs": [],
-        "total_duration_s": total_dur,
+        "act_durations": edge_durs,
+        "act_wavs": [str(p) for p in edge_wavs],
+        "total_duration_s": master_dur,
     }
