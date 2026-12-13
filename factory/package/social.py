@@ -1,15 +1,92 @@
 """
-Phase 2 — Multi-Platform Social Pack, WhatsApp Broadcast & X Thread Generator (Blueprint Section 4 & 8).
-Writes ready-to-copy rows directly into Turso `vf_posts` for the Cloudflare Admin Panel Video Studio tab!
+V16.1 Resilient Social Upload Pack Generator (`factory/package/social.py`).
+Fixes the post-render `captions_si` HTTP 400 crash permanently:
+  1) Tries the primary LLM stage (`captions_si` / `captions_en_hi`), then automatically falls back
+     to `text_packs` (DeepSeek) if the primary stage returns HTTP 400/429/503.
+  2) If ALL LLM stages fail, builds a clean, compliant deterministic social pack (Title, Caption,
+     Pinned Comment with source attribution & tracked link, Hashtags) so a completed MP4 render
+     NEVER crashes at the finish line!
 """
 import json
 import logging
+import os
 from factory.llm import RelayRouter
 from factory.turso import TursoDB
 
 log = logging.getLogger("vf.package.social")
 
-BASE_GO_URL = "https://gignilo-admin.pages.dev/go"
+VIDEO_PACK_SYSTEM = """You are a viral social-media copywriter for GIGNILO (free scam-screened job network: Telegram Channels, WhatsApp Channel, and @GigniloBot).
+Write platform-native upload copy for the rendered video:
+- `title`: punchy, curiosity-driven (<=70 chars)
+- `caption`: 2-3 crisp lines + soft CTA to bio link (NO "verified", "100%", "guaranteed", or "තහවුරු කළ")
+- `pinned_comment`: helpful first comment with source credit + bio link / @GigniloBot Scam Check note + "Never pay to apply"
+- `hashtags`: 4-6 relevant hashtags space-separated
+Return ONLY valid JSON:
+{"title": "...", "caption": "...", "pinned_comment": "...", "hashtags": "..."}
+"""
+
+TEXT_PACK_SYSTEM = """You write concise, scannable daily job digest posts for GIGNILO's owned channels (WhatsApp Channel, Facebook Group SL, X Thread).
+Never promise guaranteed income or use "verified". Always include "Never pay to apply".
+Return ONLY valid JSON:
+{"wa_lk": "...", "fb_group": "...", "x_gl": "..."}
+"""
+
+
+def _tracked_url(link_code: str) -> str:
+    base = os.getenv("GIGNILO_GO_BASE", "https://gignilo.org/go").rstrip("/")
+    return f"{base}/{link_code}"
+
+
+def _fallback_video_pack(script: dict, *, slot_key: str, lang: str, link_code: str) -> dict:
+    url = _tracked_url(link_code)
+    hook = str(script.get("hook_line") or script.get("source_title") or "GIGNILO Documentary").strip()
+    src = str(script.get("source_title") or "").strip()
+    src_host = str(script.get("source_host") or "Wikipedia").strip()
+
+    if lang == "si":
+        title = hook[:68]
+        caption = (
+            f"{hook}\n\n"
+            "Scam-screen කරපු ඇත්ත remote jobs, local jobs සහ gigs දිනපතාම නොමිලේ ගන්න bio link එකෙන් "
+            "GIGNILO Telegram & WhatsApp channels වලට join වෙන්න. ඕනෑම සැක job offer එකක් @GigniloBot එකෙන් නොමිලේ Scam Check කරගන්න."
+        )
+        pinned = (
+            f"Free Telegram + WhatsApp Channels & @GigniloBot Scam Check: {url}\n"
+            f"Source: {src} ({src_host}) • Pay & eligibility vary • Never pay to apply."
+        )
+        hashtags = "#SriLanka #RemoteJobs #GIGNILO #ScamAlert #OnlineJobsSL"
+    elif lang == "hi":
+        title = hook[:68]
+        caption = (
+            f"{hook}\n\n"
+            "Rozana scam-screened remote jobs, WFH aur freelance gigs free mein paane ke liye bio link se "
+            "GIGNILO Telegram channels join karo aur @GigniloBot par free Scam Check use karo."
+        )
+        pinned = (
+            f"Free GIGNILO Channels & @GigniloBot Scam Check: {url}\n"
+            f"Source: {src} ({src_host}) • Pay & eligibility vary • Never pay to apply."
+        )
+        hashtags = "#WorkFromHomeIndia #RemoteJobs #GIGNILO #JobScamAlert #CareerTips"
+    else:
+        title = hook[:68]
+        caption = (
+            f"{hook}\n\n"
+            "Join GIGNILO's free Telegram & WhatsApp channels via the bio link for daily scam-screened remote jobs, "
+            "gigs, and bounties — and run a free Scam Check anytime on @GigniloBot."
+        )
+        pinned = (
+            f"Free GIGNILO Channels & @GigniloBot Scam Check: {url}\n"
+            f"Source: {src} ({src_host}) • Pay & eligibility vary • Never pay to apply."
+        )
+        hashtags = "#RemoteJobs #CareerTips #ScamAlert #GIGNILO #Documentary"
+
+    return {
+        "title": title,
+        "caption": caption,
+        "pinned_comment": pinned,
+        "hashtags": hashtags,
+        "tracked_url": url,
+    }
 
 
 def generate_video_social_pack(
@@ -20,87 +97,84 @@ def generate_video_social_pack(
     lang: str,
     link_code: str,
 ) -> dict:
-    tracked_url = f"{BASE_GO_URL}/{link_code}"
-    stage = "captions_si" if lang == "si" else "captions_en_hi"
-    src_line = f"Source: {script.get('source_title', 'Public Archive')} ({script.get('source_host', '')})"
+    url = _tracked_url(link_code)
+    hook = str(script.get("hook_line") or script.get("source_title") or "").strip()
+    summary = " ".join(str(a.get("display") or "") for a in (script.get("acts") or [])[:4])[:500]
+    src = f"{script.get('source_title', '')} ({script.get('source_host', '')})".strip()
+
+    user_prompt = (
+        f"SLOT: {slot_key} | LANG: {lang} | TRACKED_URL: {url}\n"
+        f"HOOK: {hook}\n"
+        f"SOURCE: {src}\n"
+        f"SUMMARY: {summary}\n\n"
+        "Write the JSON upload pack now."
+    )
+
+    stages = ["captions_si", "text_packs"] if lang == "si" else ["captions_en_hi", "text_packs"]
+    for st in stages:
+        try:
+            res = router.complete_messages(
+                st,
+                [{"role": "system", "content": VIDEO_PACK_SYSTEM}, {"role": "user", "content": user_prompt}],
+                expect_json=True,
+                temperature=0.4,
+                use_cache=False,
+            )
+            data = res.get("json") or {}
+            if data.get("title") and data.get("caption"):
+                return {
+                    "title": str(data.get("title") or hook)[:90],
+                    "caption": str(data.get("caption") or ""),
+                    "pinned_comment": str(data.get("pinned_comment") or f"Link: {url} • Never pay to apply."),
+                    "hashtags": str(data.get("hashtags") or "#GIGNILO #RemoteJobs"),
+                    "tracked_url": url,
+                }
+        except Exception as e:
+            log.warning("Social pack stage '%s' failed (%s) — trying fallback", st, str(e)[:120])
+
+    log.warning("All LLM stages failed for social pack (%s) — using clean deterministic fallback!", slot_key)
+    return _fallback_video_pack(script, slot_key=slot_key, lang=lang, link_code=link_code)
+
+
+def generate_daily_text_packs(
+    router: RelayRouter,
+    db: TursoDB,
+    target_date: str,
+    lk_jobs: list[dict],
+    gl_jobs: list[dict],
+) -> dict:
     prompt = (
-        f"Create a high-CTR social upload pack for slot `{slot_key}` (language: `{lang}`).\n"
-        f"HOOK: {script.get('hook_line', '')}\n"
-        f"STORY SUMMARY: {' '.join(a.get('display', '') for a in (script.get('acts') or []))[:900]}\n"
-        f"SOURCE ATTRIBUTION: {src_line}\n"
-        f"TRACKED LINK: {tracked_url}\n\n"
-        "RULES: Include 'Pay & eligibility vary — never pay to apply' in caption. "
-        "Include source attribution + tracked link + Telegram channels & @GigniloBot note in pinned_comment. "
-        "Never write 'verified' or 'guaranteed'.\n"
-        'Return ONLY JSON: {"title": "...", "caption": "...", "pinned_comment": "...", "hashtags": "#tag1 #tag2 ... (6-8 tags)"}'
+        f"DATE: {target_date}\n"
+        f"SRI LANKA JOBS: {json.dumps(lk_jobs[:5], ensure_ascii=False)}\n"
+        f"GLOBAL JOBS: {json.dumps(gl_jobs[:5], ensure_ascii=False)}\n"
+        "Write concise daily digest posts for wa_lk (EN+Sinhala), fb_group (Sinhala), and x_gl (EN thread)."
     )
-    res = router.complete_messages(
-        stage,
-        [{"role": "system", "content": "You write crisp, honest social media upload metadata. Return ONLY JSON."}, {"role": "user", "content": prompt}],
-        expect_json=True,
-        temperature=0.45,
-        use_cache=True,
-    )
-    pack = res.get("json") or {}
-    return {
-        "title": str(pack.get("title") or script.get("hook_line") or "GIGNILO Daily Story")[:120],
-        "caption": str(pack.get("caption") or f"{script.get('hook_line', '')}\n\nPay & eligibility vary — never pay to apply."),
-        "pinned_comment": str(pack.get("pinned_comment") or f"{src_line}\nFree Telegram Channels + @GigniloBot: {tracked_url}"),
-        "hashtags": str(pack.get("hashtags") or "#GIGNILO #RemoteJobs #OnlineEarning #Freelance"),
-        "tracked_url": tracked_url,
-    }
-
-
-def generate_daily_text_packs(router: RelayRouter, db: TursoDB, target_date: str, lk_jobs: list[dict], gl_jobs: list[dict]) -> dict:
-    """Generates daily WhatsApp Channel Broadcast (`wa_lk`), Native Sinhala FB Group Post (`fb_group`), and 5-Tweet X Thread (`x_gl`)."""
-    out = {}
-
-    # 1) WhatsApp Channel Broadcast (EN + Sinhala mix)
-    wa_url = f"{BASE_GO_URL}/wa_lk_01"
-    wa_prompt = (
-        f"Write a crisp, scannable WhatsApp Channel broadcast for Sri Lanka & Asia using ONLY these real jobs:\n"
-        f"{json.dumps(lk_jobs[:5], ensure_ascii=False)}\n"
-        f"Mix clean English job titles with friendly Colombo Sinhala intro/outro. "
-        f"End with 'Never pay to apply' and link: {wa_url}\n"
-        'Return ONLY JSON: {"body": "..."}'
-    )
-    wa_res = router.complete_messages("text_packs", [{"role": "user", "content": wa_prompt}], expect_json=True, temperature=0.4)
-    wa_body = (wa_res.get("json") or {}).get("body") or f"Today's Top Screened Openings:\n{wa_url}"
-    out["wa_lk"] = wa_body
-
-    # 2) X Daily Thread (4-5 Crisp Global English Tweets)
-    x_url = "https://t.me/GigniloBot?start=x_gl_01"
-    x_prompt = (
-        f"Write a sharp 4-5 tweet Global English thread for @gignilo sharing today's real screened remote roles & bounties:\n"
-        f"{json.dumps(gl_jobs[:5], ensure_ascii=False)}\n"
-        f"No hype, no 'verified/guaranteed'. Final tweet links to {x_url}.\n"
-        'Return ONLY JSON: {"tweets": ["1/ ...", "2/ ...", "3/ ...", "4/ ..."]}'
-    )
-    x_res = router.complete_messages("text_packs", [{"role": "user", "content": x_prompt}], expect_json=True, temperature=0.4)
-    tweets = (x_res.get("json") or {}).get("tweets") or [f"Today's screened remote roles open to Asia & Worldwide: {x_url}"]
-    out["x_gl"] = tweets
-
-    # 3) Native Sinhala Facebook Group Card Post (`fb_group`)
-    fb_url = f"{BASE_GO_URL}/fb_lk_02"
-    fb_prompt = (
-        f"Write a friendly, helpful native Sinhala Facebook Group post for 'GIGNILO Earners Sri Lanka' summarizing these real screened jobs:\n"
-        f"{json.dumps(lk_jobs[:4], ensure_ascii=False)}\n"
-        f"Natural spoken Colombo Sinhala, remind never to pay any deposit, link: {fb_url}\n"
-        'Return ONLY JSON: {"title": "...", "body": "..."}'
-    )
-    fb_res = router.complete_messages("captions_si", [{"role": "user", "content": fb_prompt}], expect_json=True, temperature=0.45)
-    fb_j = fb_res.get("json") or {}
-    out["fb_group"] = fb_j
+    packs = {}
+    try:
+        res = router.complete_messages(
+            "text_packs",
+            [{"role": "system", "content": TEXT_PACK_SYSTEM}, {"role": "user", "content": prompt}],
+            expect_json=True,
+            temperature=0.4,
+            use_cache=False,
+        )
+        packs = res.get("json") or {}
+    except Exception as e:
+        log.warning("Daily text packs LLM failed (%s) — using fallback", str(e)[:120])
+        packs = {
+            "wa_lk": f"GIGNILO Daily Screened Jobs ({target_date})\nCheck @GigniloBot for today's remote & SL openings. Never pay to apply.",
+            "fb_group": f"GIGNILO Sri Lanka ({target_date}) — අද දවසේ scam-screen කරපු remote jobs සහ gigs @GigniloBot හරහා බලාගන්න.",
+            "x_gl": f"Today's scam-screened remote openings ({target_date}) are live on @GigniloBot. Never pay to apply.",
+        }
 
     if db.enabled:
-        for slot_k, kind, title, body, url in [
-            ("wa_lk", "wa_block", f"WhatsApp Broadcast ({target_date})", wa_body, wa_url),
-            ("x_gl", "x_thread", f"X Daily Thread ({target_date})", json.dumps(tweets, ensure_ascii=False), x_url),
-            ("fb_group", "fb_group_card", str(fb_j.get("title") or f"FB Group Post ({target_date})"), str(fb_j.get("body") or wa_body), fb_url),
-        ]:
-            db.execute("UPDATE vf_posts SET status = 'void' WHERE slot_key = ? AND target_date = ?", [slot_k, target_date])
+        for sk, lc in [("wa_lk", "wa_lk_01"), ("fb_group", "fb_lk_02"), ("x_gl", "x_gl_01")]:
+            body = str(packs.get(sk) or "").strip()
+            if not body:
+                continue
+            db.execute("UPDATE vf_posts SET status='void' WHERE slot_key=? AND target_date=?", [sk, target_date])
             db.execute(
-                "INSERT INTO vf_posts (slot_key, target_date, kind, title, body, tracked_url, status) VALUES (?, ?, ?, ?, ?, ?, 'ready')",
-                [slot_k, target_date, kind, title, body, url],
+                "INSERT INTO vf_posts (slot_key, target_date, kind, title, caption, pinned_comment, hashtags, tracked_url, status) VALUES (?, ?, 'text_post', ?, ?, '', '#GIGNILO', ?, 'ready')",
+                [sk, target_date, f"Daily Digest {target_date}", body, _tracked_url(lc)],
             )
-    return out
+    return packs
