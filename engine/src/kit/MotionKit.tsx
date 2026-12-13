@@ -87,6 +87,15 @@ export const StageSurface: React.FC<{
           <polygon points="300,0 130,30 230,90 150,150 260,170 220,280 300,220" fill={isDark ? theme.accent : "#7E22CE"} />
         </svg>
       )}
+      {theme.id === "cursor_blueprint" && (
+        <>
+          <div style={{ position: "absolute", top: -110, left: -90, width: 260, height: 260, borderRadius: "42% 58% 60% 40%", background: "radial-gradient(circle at 35% 35%, #3F3F46, #111113 72%)", opacity: isDark ? 0.32 : 0.85, pointerEvents: "none" }} />
+          <div style={{ position: "absolute", bottom: -110, right: -80, width: 280, height: 280, borderRadius: "55% 45% 40% 60%", background: "radial-gradient(circle at 30% 30%, #3F3F46, #111113 72%)", opacity: isDark ? 0.32 : 0.85, pointerEvents: "none" }} />
+        </>
+      )}
+      {theme.id === "cinema_documentary" && (
+        <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at 50% 36%, ${theme.accent}18 0%, transparent 65%)`, pointerEvents: "none" }} />
+      )}
     </AbsoluteFill>
   );
 };
@@ -384,8 +393,9 @@ export const StickerSlam: React.FC<{
           borderRadius: 20,
           padding: "26px 44px",
           fontSize: isSi ? 64 : 78,
-          fontWeight: isSi ? 800 : 900,
-          lineHeight: isSi ? 1.28 : 1.04,
+          fontWeight: isSi ? 700 : 900,
+          lineHeight: isSi ? 1.34 : 1.06,
+          letterSpacing: isSi ? 0 : "-0.02em",
           textAlign: "center",
           maxWidth: "100%",
           boxSizing: "border-box",
@@ -405,6 +415,8 @@ export const StickerSlam: React.FC<{
             padding: "14px 30px",
             fontSize: isSi ? 38 : 42,
             fontWeight: isSi ? 700 : 900,
+            lineHeight: isSi ? 1.34 : 1.18,
+            letterSpacing: isSi ? 0 : undefined,
             textAlign: "center",
             maxWidth: "100%",
             boxSizing: "border-box",
@@ -443,12 +455,12 @@ export const BrowserCard: React.FC<{
       </div>
       <div style={{ padding: "30px 32px", fontFamily: kitFont(lang) }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 14 }}>
-          <div style={{ fontSize: isSi ? 38 : 40, fontWeight: 800, color: "#111317", lineHeight: 1.28 }}>{title}</div>
+          <div style={{ fontSize: isSi ? 38 : 40, fontWeight: isSi ? 700 : 800, color: "#111317", lineHeight: isSi ? 1.34 : 1.24, letterSpacing: isSi ? 0 : undefined }}>{title}</div>
           <div style={{ width: 48, height: 48, borderRadius: "50%", backgroundColor: accent, color: "#FFFFFF", fontFamily: KIT_FONT_UI, fontSize: 28, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             {isOfficial ? "✓" : "✕"}
           </div>
         </div>
-        <div style={{ fontSize: isSi ? 32 : 34, fontWeight: 600, color: "#334155", lineHeight: 1.4 }}>{body}</div>
+        <div style={{ fontSize: isSi ? 32 : 34, fontWeight: 600, color: "#334155", lineHeight: isSi ? 1.42 : 1.34, letterSpacing: isSi ? 0 : undefined }}>{body}</div>
       </div>
     </TactileCard>
   );
@@ -493,12 +505,12 @@ export const TelegramCard: React.FC<{
       <div style={{ display: "flex", flexDirection: "column", gap: 18, fontFamily: kitFont(lang) }}>
         <div style={{ backgroundColor: accent, color: accInk, border: "2.5px solid #111317", borderRadius: 18, padding: "22px 24px" }}>
           <div style={{ fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 800, opacity: 0.78, marginBottom: 6 }}>{feature1Title}</div>
-          <div style={{ fontSize: isSi ? 34 : 36, fontWeight: 800, lineHeight: 1.32 }}>{feature1Body}</div>
+          <div style={{ fontSize: isSi ? 34 : 36, fontWeight: isSi ? 700 : 800, lineHeight: isSi ? 1.38 : 1.28, letterSpacing: isSi ? 0 : undefined }}>{feature1Body}</div>
         </div>
         {feature2Title && feature2Body && (
           <div style={{ backgroundColor: "#F8FAFC", color: "#111317", border: "2.5px solid #CBD5E1", borderRadius: 18, padding: "22px 24px" }}>
             <div style={{ fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 800, color: "#64748B", marginBottom: 6 }}>{feature2Title}</div>
-            <div style={{ fontSize: isSi ? 34 : 36, fontWeight: 800, lineHeight: 1.32 }}>{feature2Body}</div>
+            <div style={{ fontSize: isSi ? 34 : 36, fontWeight: isSi ? 700 : 800, lineHeight: isSi ? 1.38 : 1.28, letterSpacing: isSi ? 0 : undefined }}>{feature2Body}</div>
           </div>
         )}
       </div>
@@ -507,7 +519,169 @@ export const TelegramCard: React.FC<{
 };
 
 // ==============================================================================
-// 4. ZERO-OVERFLOW CENTERED CAPTION PILL (Fixes video_1.mp4 right-edge clipping 100%!)
+// 4. STYLE-SPECIFIC ARCHETYPE CARDS (7 Distinct Broadcast Visual Worlds!)
+// ==============================================================================
+export const GlassDossier: React.FC<{
+  kicker?: string;
+  accent?: string;
+  children: React.ReactNode;
+}> = ({ kicker, accent = "#FACC15", children }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const sp = spring({ frame, fps, config: { damping: 14, stiffness: 250, mass: 0.5 } });
+  const vivid = ensureVividAccent(accent, "#FACC15");
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        boxSizing: "border-box",
+        backgroundColor: "rgba(11, 16, 26, 0.82)",
+        border: `2px solid ${vivid}88`,
+        borderRadius: 24,
+        padding: "32px 34px",
+        backdropFilter: "blur(14px)",
+        boxShadow: `0 24px 64px rgba(0,0,0,0.46), inset 0 1px 0 rgba(255,255,255,0.12)`,
+        transform: `translateY(${interpolate(sp, [0, 1], [28, 0])}px) scale(${interpolate(sp, [0, 1], [0.94, 1])})`,
+        opacity: interpolate(sp, [0, 0.35], [0, 1], { extrapolateRight: "clamp" }),
+      }}
+    >
+      {kicker && (
+        <div style={{ fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 900, color: vivid, letterSpacing: 1.6, marginBottom: 14 }}>
+          {kicker}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+};
+
+export const ArchivalCutout: React.FC<{
+  file?: string;
+  kind?: "video" | "image";
+  caption?: string;
+  accent?: string;
+  lang?: string;
+}> = ({ file, kind = "image", caption, accent = "#FDE047", lang = "si" }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const sp = spring({ frame, fps, config: { damping: 13, stiffness: 240 } });
+  const isSi = lang === "si";
+  const sweep = interpolate(frame, [6, 22], [0, 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        boxSizing: "border-box",
+        backgroundColor: "#FAF6EE",
+        border: "3px solid #1A1614",
+        boxShadow: "12px 12px 0px #1A1614",
+        borderRadius: 16,
+        padding: "24px 24px 30px",
+        position: "relative",
+        transform: `rotate(-1.4deg) scale(${interpolate(sp, [0, 1], [0.9, 1])})`,
+      }}
+    >
+      <div style={{ position: "absolute", top: -18, left: "42%", width: 130, height: 34, backgroundColor: "rgba(253,224,71,0.78)", border: "1.5px solid rgba(26,22,20,0.25)", transform: "rotate(-2deg)" }} />
+      <FramedMedia file={file} kind={kind} height={460} accent={accent} />
+      {caption && (
+        <div style={{ marginTop: 22, fontFamily: kitFont(lang), fontSize: isSi ? 38 : 40, fontWeight: isSi ? 700 : 800, color: "#1A1614", lineHeight: isSi ? 1.38 : 1.24, letterSpacing: isSi ? 0 : undefined }}>
+          <span style={{ background: `linear-gradient(90deg, ${accent} ${sweep}%, transparent ${sweep}%)`, padding: "2px 8px", borderRadius: 6 }}>
+            {caption}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const CursorHighlight: React.FC<{
+  label: string;
+  accent?: string;
+  lang?: string;
+}> = ({ label, accent = "#D4FF00", lang = "si" }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const isSi = lang === "si";
+  const sp = spring({ frame, fps, config: { damping: 14, stiffness: 280 } });
+  const cx = interpolate(frame, [4, 22], [720, 480], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const cy = interpolate(frame, [4, 22], [220, 120], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const clickPulse = frame >= 22 && frame <= 28 ? 0.85 : 1;
+
+  return (
+    <div style={{ position: "relative", width: "100%", boxSizing: "border-box", border: "3px dashed #111317", borderRadius: 20, padding: "34px 36px", backgroundColor: "#FFFFFF", transform: `scale(${interpolate(sp, [0, 1], [0.92, 1])})` }}>
+      {[
+        { top: -7, left: -7 }, { top: -7, right: -7 },
+        { bottom: -7, left: -7 }, { bottom: -7, right: -7 },
+      ].map((pos, i) => (
+        <div key={i} style={{ position: "absolute", ...pos, width: 14, height: 14, backgroundColor: accent, border: "2.5px solid #111317" }} />
+      ))}
+      <div style={{ fontFamily: kitFont(lang), fontSize: isSi ? 44 : 48, fontWeight: isSi ? 700 : 900, color: "#111317", lineHeight: isSi ? 1.36 : 1.18, letterSpacing: isSi ? 0 : "-0.02em", textAlign: "center" }}>
+        {label}
+      </div>
+      <div style={{ position: "absolute", left: cx, top: cy, transform: `scale(${clickPulse})`, pointerEvents: "none" }}>
+        <VectorIcon kind="cursor" size={52} />
+      </div>
+    </div>
+  );
+};
+
+export const CautionTapeBanner: React.FC<{ text: string; bg?: string; fg?: string }> = ({
+  text,
+  bg = "#FACC15",
+  fg = "#090D14",
+}) => (
+  <div
+    style={{
+      width: "110%",
+      marginLeft: "-5%",
+      backgroundColor: bg,
+      color: fg,
+      borderTop: "4px solid #090D14",
+      borderBottom: "4px solid #090D14",
+      padding: "14px 28px",
+      fontFamily: KIT_FONT_UI,
+      fontSize: 28,
+      fontWeight: 900,
+      letterSpacing: 2.4,
+      textAlign: "center",
+      transform: "rotate(-2.2deg)",
+      boxShadow: "0 12px 30px rgba(0,0,0,0.35)",
+    }}
+  >
+    {text.toUpperCase()}
+  </div>
+);
+
+export const MosaicGrid: React.FC<{
+  items: { title: string; badge?: string; file?: string; kind?: "video" | "image" }[];
+  accent?: string;
+  lang?: string;
+}> = ({ items, accent = "#D4FF00", lang = "si" }) => {
+  const isSi = lang === "si";
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, width: "100%", boxSizing: "border-box" }}>
+      {items.slice(0, 4).map((it, idx) => (
+        <div key={idx} style={{ backgroundColor: "#FFFFFF", border: "3px solid #141118", borderRadius: 20, overflow: "hidden", boxShadow: `7px 7px 0px ${accent}`, padding: 14 }}>
+          {it.file ? (
+            <FramedMedia file={it.file} kind={it.kind || "image"} height={210} badge={it.badge} accent={accent} />
+          ) : (
+            <div style={{ height: 150, borderRadius: 14, backgroundColor: idx % 2 === 0 ? "#3B0764" : "#141118", display: "flex", alignItems: "center", justifyContent: "center", padding: 14 }}>
+              <span style={{ fontFamily: KIT_FONT_UI, fontSize: 26, fontWeight: 900, color: accent, textAlign: "center" }}>{it.badge || `0${idx + 1}`}</span>
+            </div>
+          )}
+          <div style={{ marginTop: 12, fontFamily: kitFont(lang), fontSize: isSi ? 28 : 30, fontWeight: isSi ? 700 : 800, color: "#141118", lineHeight: isSi ? 1.34 : 1.2 }}>
+            {it.title}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ==============================================================================
+// 5. ZERO-OVERFLOW CENTERED CAPTION PILL (Fixes video_1.mp4 right-edge clipping 100%!)
 // ==============================================================================
 export const SafeCaptionBar: React.FC<{
   words: KitWord[];
@@ -538,7 +712,9 @@ export const SafeCaptionBar: React.FC<{
   }
   if (cur.length > 0) chunks.push(cur);
 
-  const active = chunks.find((ch) => now >= ch[0].start && now <= ch[ch.length - 1].end + 0.12);
+  const active =
+    chunks.find((ch) => now >= ch[0].start && now <= ch[ch.length - 1].end) ||
+    chunks.find((ch) => now >= ch[0].start && now <= ch[ch.length - 1].end + 0.12);
   if (!active) return null;
 
   const litCol = ensureVividAccent(accent, "#D4FF00");

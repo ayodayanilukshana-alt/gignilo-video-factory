@@ -10,10 +10,10 @@ Commands:
 """
 import argparse
 import datetime
+import hashlib
 import json
 import logging
 from pathlib import Path
-import random
 import subprocess
 import sys
 from dotenv import load_dotenv
@@ -53,6 +53,39 @@ STYLE_ARCHETYPES = [
 
 def ist_today() -> str:
     return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+
+
+def pick_style_archetype_7day(db: TursoDB, slot: str, target_date: str, requested: str = "auto") -> str:
+    """Picks 1 of 7 visual style archetypes enforcing a strict 7-day cooldown and no same-day collision."""
+    if requested and requested in STYLE_ARCHETYPES:
+        return requested
+
+    recent_7d: set[str] = set()
+    same_day: set[str] = set()
+    if db and db.enabled:
+        try:
+            r7 = db.execute(
+                "SELECT props_hash FROM vf_videos WHERE props_hash IS NOT NULL AND status NOT IN ('voided', 'failed') AND created_at >= datetime('now', '-7 days')"
+            )
+            recent_7d = {str(r["props_hash"]) for r in r7 if r.get("props_hash") in STYLE_ARCHETYPES}
+            rd = db.execute(
+                "SELECT props_hash FROM vf_videos WHERE target_date = ? AND props_hash IS NOT NULL AND status NOT IN ('voided', 'failed')",
+                [target_date],
+            )
+            same_day = {str(r["props_hash"]) for r in rd if r.get("props_hash") in STYLE_ARCHETYPES}
+        except Exception as e:
+            log.debug("7-day style cooldown lookup skipped: %s", e)
+
+    seed = int(hashlib.md5(f"{target_date}_{slot}".encode("utf-8")).hexdigest()[:8], 16)
+    rotated = [STYLE_ARCHETYPES[(seed + i) % len(STYLE_ARCHETYPES)] for i in range(len(STYLE_ARCHETYPES))]
+
+    for st in rotated:
+        if st not in recent_7d and st not in same_day:
+            return st
+    for st in rotated:
+        if st not in same_day:
+            return st
+    return rotated[0]
 
 
 def render_preview_contact_sheet(props_path: Path, out_sheet: Path, total_dur: float, fps: int = 30) -> Path:
@@ -137,7 +170,7 @@ def main() -> None:
         lang = "si" if region == "lk" else ("hi" if region == "in" else "en")
         genre, lane = pick_genre_and_lane(slot, tdate)
         hook_arch = pick_hook_archetype(db, slot, genre)
-        style_id = args.style if args.style in STYLE_ARCHETYPES else random.choice(STYLE_ARCHETYPES)
+        style_id = pick_style_archetype_7day(db, slot, tdate, requested=args.style)
         facts = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 3", [genre, region]) if db.enabled else []
         if not facts and db.enabled:
             harvest_facts(db, limit_wiki=42)
@@ -195,7 +228,7 @@ def main() -> None:
         tl = json.loads((rdir / "timeline.json").read_text(encoding="utf-8"))
         cuts = [(0.04, "boom")] + [(round(t, 2), "pop" if i % 2 == 0 else "whoosh") for i, t in enumerate(tl["beat_bounds"][1:-1])]
         mix_and_mux(silent_mp4, voice_wav, final_mp4, rdir / "mix_tmp", cut_events=cuts)
-        ff = check_rendered_mp4(final_mp4, min_dur=20.0, max_dur=96.0)
+        ff = check_rendered_mp4(final_mp4, min_dur=20.0, max_dur=85.0)
         if not ff["ok"]:
             raise RuntimeError(f"FFprobe QC failed: {ff['defects']}")
         tag = f"v-{brief['target_date'].replace('-', '')}"

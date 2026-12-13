@@ -100,7 +100,7 @@ jobs:
             python -m factory.cli harvest
           elif [ "${{ inputs.mode }}" = "produce_live" ]; then
             SLOT="tt_lk"
-            if [ "${{ inputs.lang }}" = "hi" ]; then SLOT="tt_in"; fi
+            if [ "${{ inputs.lang }}" = "hi" ]; then SLOT="yt_in"; fi
             if [ "${{ inputs.lang }}" = "en" ]; then SLOT="yt_gl"; fi
             python -m factory.cli produce --slot "$SLOT" --mode new_story --fps "${{ inputs.fps }}" --voice "${{ inputs.voice }}" --style "${{ inputs.art_style }}"
           else

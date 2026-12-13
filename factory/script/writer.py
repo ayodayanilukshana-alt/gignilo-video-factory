@@ -55,11 +55,13 @@ Return ONLY JSON: {"results": [{"id": "c1", "verdict": "supported|unsupported|co
 
 def _clean_banned(text: str, lang: str) -> str:
     out = (text or "").strip()
-    out = re.sub(r"\b100%\s*verified\b", "scam-screened", out, flags=re.I)
+    out = re.sub(r"(?<!\d)100%\s*verified\b", "scam-screened", out, flags=re.I)
     out = re.sub(r"\bverified\b", "screened", out, flags=re.I)
     out = re.sub(r"\bguaranteed\b", "real", out, flags=re.I)
-    out = re.sub(r"\b100%\b", "fully", out, flags=re.I)
+    out = re.sub(r"\bhandpicked\b", "screened", out, flags=re.I)
+    out = re.sub(r"(?<!\d)100%", "fully", out)
     out = re.sub(r"\bdirect\s+employer\b", "remote teams", out, flags=re.I)
+    out = re.sub(r"\beasy\s+(?:income|money)\b", "remote work", out, flags=re.I)
     if lang == "si":
         out = out.replace("තහවුරු කළ", "scam-screen කරපු").replace("සහතික කළ", "scam-screen කරපු")
     return out

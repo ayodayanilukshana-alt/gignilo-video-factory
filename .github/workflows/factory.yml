@@ -5,8 +5,9 @@ name: factory
 on:
   # schedule:
   #   - cron: "37 19 * * *"  # 01:07 IST -> TikTok Sri Lanka (Sinhala)
-  #   - cron: "7 20 * * *"   # 01:37 IST -> TikTok India (Hinglish)
-  #   - cron: "37 20 * * *"  # 02:07 IST -> YouTube Shorts Master (English)
+  #   - cron: "7 20 * * *"   # 01:37 IST -> YouTube Shorts India (Hinglish)
+  #   - cron: "37 20 * * *"  # 02:07 IST -> YouTube Shorts Global (English)
+  #   - cron: "17 21 * * *"  # 02:47 IST -> TikTok Global (English)
   #   - cron: "47 21 * * *"  # 03:17 IST -> Repackage IG Reels + FB Page
   #   - cron: "17 22 * * *"  # 03:47 IST -> WhatsApp + X Thread + FB Group
   #   - cron: "17 23 * * *"  # 04:47 IST -> Sweep failed slots
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "tt_lk | tt_in | yt_gl | package | text | sweep | deadline"
+        description: "tt_lk | tt_lk_pm | yt_in | yt_in_pm | yt_gl | tt_gl | ig_in | package | text | sweep | deadline"
         required: false
         default: "tt_lk"
       target_date:

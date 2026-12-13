@@ -289,7 +289,7 @@ def cmd_produce_slot(db: TursoDB, slot_key: str, target_date: str, mode: str = "
         if sc["fact_check"]["unsupported"] > 2:
             continue
         th = compute_topic_hash(f"{lang}|{sc.get('primary_entity', cand['title'])}", sc.get("era_or_year", ""))
-        ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "")
+        ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "", lang=lang)
         if not ok_mem:
             continue
         chosen_script, chosen_fact = sc, cand
@@ -376,7 +376,7 @@ def cmd_extract_style(db: TursoDB, url: str, name: str) -> None:
 def cmd_deadline_check(db: TursoDB, target_date: str) -> None:
     if not db.enabled:
         return
-    missing = [sk for sk in ("tt_lk", "tt_in", "yt_gl") if not db.execute("SELECT 1 FROM vf_videos WHERE slot_key=? AND target_date=? AND status IN ('ready','uploaded')", [sk, target_date])]
+    missing = [sk for sk in ("tt_lk", "yt_in", "yt_gl", "tt_gl") if not db.execute("SELECT 1 FROM vf_videos WHERE slot_key=? AND target_date=? AND status IN ('ready','uploaded')", [sk, target_date])]
     if missing:
         send_telegram_alert(f"⚠️ GIGNILO Video Factory ({target_date}): Missing slots at 05:37 IST: {', '.join(missing)}")
 

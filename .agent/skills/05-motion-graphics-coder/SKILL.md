@@ -14,7 +14,7 @@ You are writing a **bespoke React/Remotion composition** in `engine/src/episodes
    - Wrap every shot in `<Sequence from={startFrame} durationInFrames={durFrames + 8}>` (8-frame overlap eliminates black flashes!) and `<CutTransition type="whip-left"|"whip-right"|"whip-up"|"zoom-punch"|"flash"|"hard">`.
    - Mix **5 distinct visual modalities** across 12–16 fast-paced shots (1.4–2.2s in Hook, 2.5–4.5s in Body):
      1. **Real Moving HD Video & Archival Photos** via `<FullBleedBroll>` (dramatic cinema beats) and `<FramedMedia>` (inside `<TactileCard>` with bold offset shadows!).
-     2. **Tactile Offset-Shadow UI & Editorial Cards** via `<TactileCard tilt={-1.5}>`, `<StickerSlam>` (e.g., `"NO PAYMENT"`, `"ONE TYPO"`), `<BrowserCard>` (official vs scam URL), and `<TelegramCard>` (`@GigniloBot` + Scam Check + Channels).
+     2. **Tactile Offset-Shadow & Style-Specific Cards:** Use `<TactileCard tilt={-1.5}>`, `<StickerSlam>`, `<BrowserCard>`, `<TelegramCard>`, `<GlassDossier>` (`cinema_documentary`), `<ArchivalCutout>` (`archival_dossier`), `<CursorHighlight>` (`cursor_blueprint`), `<CautionTapeBanner>` (`dark_tech_3d`), and `<MosaicGrid>` (`royal_collage`).
      3. **50/50 High-Impact Split-Color Transitions** via `<SplitImpact>` (bold vertical color split like `video_2.mp4` 00:20 & 00:28!).
      4. **Custom Story-Specific 2D Animated SVG Art** (ONLY when it visually explains a concrete concept from THIS story — e.g., animated wire transfer route `Dhaka -> NY -> Manila -> Colombo`, animated QR scan line, animated magnifying glass highlighting `"Fandation"`, animated timeline spine, or animated bar comparison — NEVER generic concentric radar rings!).
      5. **Kinetic Typography Slams** via `<KineticWords>` with sweeping highlight marker bars.

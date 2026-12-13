@@ -17,7 +17,15 @@ ROTATING_GENRES = [
     "Unsolved mystery",
 ]
 
-ACCOUNT_OFFSETS = {"tt_lk": 0, "tt_in": 2, "yt_gl": 4}
+ACCOUNT_OFFSETS = {
+    "tt_lk": 0,
+    "tt_lk_pm": 3,
+    "yt_in": 2,
+    "yt_in_pm": 5,
+    "ig_in": 1,
+    "yt_gl": 4,
+    "tt_gl": 1,
+}
 
 HOOK_ARCHETYPES = [
     "cold_open_question",

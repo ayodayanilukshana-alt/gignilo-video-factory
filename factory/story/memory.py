@@ -44,21 +44,34 @@ def jaccard_overlap(a: set[str], b: set[str]) -> float:
     return len(a & b) / max(1, len(a | b))
 
 
-def check_story_collision(db: TursoDB, topic_hash: str, entity_keys: list[str], hook_text: str) -> tuple[bool, str]:
-    """Returns (is_ok, reason). Zero tokens spent!"""
+def check_story_collision(
+    db: TursoDB,
+    topic_hash: str,
+    entity_keys: list[str],
+    hook_text: str,
+    *,
+    lang: str = "",
+) -> tuple[bool, str]:
+    """Returns (is_ok, reason) scoped per language so hero stories can be localized across si/hi/en."""
     if not db.enabled:
         return True, "ok_offline"
 
-    # Gate 1: Exact global topic_hash check
+    # Gate 1: Exact per-language topic_hash check (caller prefixes topic_hash with "{lang}|")
     ex = db.execute("SELECT id FROM story_memory WHERE topic_hash = ? AND status != 'void' LIMIT 1", [topic_hash])
     if ex:
         return False, "duplicate_topic_hash"
 
-    # Gate 2: 180-day Entity Jaccard overlap
+    # Gate 2: 180-day Entity Jaccard overlap (scoped within same language!)
     ent_set = {e.strip().lower() for e in entity_keys if e.strip()}
-    rows = db.execute(
-        "SELECT entity_keys FROM story_memory WHERE status != 'void' AND created_at >= datetime('now', '-180 days')"
-    )
+    if lang:
+        rows = db.execute(
+            "SELECT entity_keys FROM story_memory WHERE lang = ? AND status != 'void' AND created_at >= datetime('now', '-180 days')",
+            [lang],
+        )
+    else:
+        rows = db.execute(
+            "SELECT entity_keys FROM story_memory WHERE status != 'void' AND created_at >= datetime('now', '-180 days')"
+        )
     for r in rows:
         try:
             old_set = {str(x).strip().lower() for x in json.loads(r["entity_keys"] or "[]")}
@@ -67,11 +80,17 @@ def check_story_collision(db: TursoDB, topic_hash: str, entity_keys: list[str], 
         except Exception:
             pass
 
-    # Gate 3: 90-day Hook SimHash Hamming distance
+    # Gate 3: 90-day Hook SimHash Hamming distance (scoped within same language!)
     hsig = compute_simhash64(hook_text)
-    hrows = db.execute(
-        "SELECT hook_sig FROM story_memory WHERE status != 'void' AND hook_sig IS NOT NULL AND created_at >= datetime('now', '-90 days')"
-    )
+    if lang:
+        hrows = db.execute(
+            "SELECT hook_sig FROM story_memory WHERE lang = ? AND status != 'void' AND hook_sig IS NOT NULL AND created_at >= datetime('now', '-90 days')",
+            [lang],
+        )
+    else:
+        hrows = db.execute(
+            "SELECT hook_sig FROM story_memory WHERE status != 'void' AND hook_sig IS NOT NULL AND created_at >= datetime('now', '-90 days')"
+        )
     for r in hrows:
         if hamming_hex(hsig, str(r["hook_sig"])) < 12:
             return False, "hook_too_similar_90d"

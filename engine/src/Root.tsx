@@ -22,7 +22,7 @@ const DEFAULT_FACTORY_PROPS: FactoryProps = {
   fps: 30,
   totalDurationSec: 10,
   footer: "Pay & eligibility vary • Never pay to apply",
-  dna: defaultDna as StyleDNA,
+  dna: defaultDna as unknown as StyleDNA,
   scenes: [
     { id: "s1", layout: "L3", mode: "dark", duration_s: 5, badge: "PHASE A", headline: "Zero AI Slop Engine" },
     { id: "s2", layout: "L4", mode: "dark", duration_s: 5, card: { kind: "end_card", bot_handle: "@GigniloBot", channels_line: "Telegram + WhatsApp", cta_benefit: "Free Scam Check" } },
@@ -34,29 +34,31 @@ export const RemotionRoot: React.FC = () => (
   <>
     <Composition
       id="ActiveEpisode"
-      component={ActiveEpisode}
+      component={ActiveEpisode as unknown as React.FC<Record<string, unknown>>}
       durationInFrames={54 * 30}
       fps={30}
       width={1080}
       height={1920}
-      defaultProps={DEFAULT_ACTIVE_PROPS}
+      defaultProps={DEFAULT_ACTIVE_PROPS as unknown as Record<string, unknown>}
       calculateMetadata={({ props }) => {
-        const fps = props.fps || 30;
-        const dur = Math.max(8, Math.min(95, Number(props.totalDurationSec || 54)));
+        const p = props as unknown as Partial<ActiveEpisodeProps>;
+        const fps = Number(p.fps || 30);
+        const dur = Math.max(8, Math.min(95, Number(p.totalDurationSec || 54)));
         return { durationInFrames: Math.round(dur * fps), fps, width: 1080, height: 1920 };
       }}
     />
     <Composition
       id="Factory"
-      component={FactoryComposition}
+      component={FactoryComposition as unknown as React.FC<Record<string, unknown>>}
       durationInFrames={10 * 30}
       fps={30}
       width={1080}
       height={1920}
-      defaultProps={DEFAULT_FACTORY_PROPS}
+      defaultProps={DEFAULT_FACTORY_PROPS as unknown as Record<string, unknown>}
       calculateMetadata={({ props }) => {
-        const fps = props.fps || 30;
-        const dur = Math.max(6, Math.min(95, Number(props.totalDurationSec || 10)));
+        const p = props as unknown as Partial<FactoryProps>;
+        const fps = Number(p.fps || 30);
+        const dur = Math.max(6, Math.min(95, Number(p.totalDurationSec || 10)));
         return { durationInFrames: Math.round(dur * fps), fps, width: 1080, height: 1920 };
       }}
     />

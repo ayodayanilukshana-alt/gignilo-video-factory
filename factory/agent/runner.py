@@ -30,7 +30,7 @@ import subprocess
 import sys
 from dotenv import load_dotenv
 
-from factory.agent.tools import STYLE_ARCHETYPES, ist_today, render_preview_contact_sheet
+from factory.agent.tools import STYLE_ARCHETYPES, ist_today, pick_style_archetype_7day, render_preview_contact_sheet
 from factory.audio.align import align_acts_zero_drift
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_acts_voice
@@ -38,6 +38,7 @@ from factory.llm import RelayRouter
 from factory.media import populate_scene_media
 from factory.package.social import generate_video_social_pack
 from factory.qc.ffcheck import check_rendered_mp4
+from factory.qc.semantic import validate_tsx_semantics
 from factory.qc.vision import run_vision_qc
 from factory.script.writer import write_and_verify_script
 from factory.storage import upload_to_media_release
@@ -114,9 +115,10 @@ def _generate_bespoke_episode_tsx(
         "Import ONLY from `react`, `remotion`, `../kit/MotionKit`, `../kit/styles`, and `../components/VectorIcons`. "
         "Do NOT import any files that do not exist! "
         "Create 11 to 14 fast-paced, tactile, visually diverse cuts locked strictly inside `props.beatBounds` (6 beats -> 2 rapid cuts per beat!). "
-        "Use `props.media` keys that actually exist in the manifest below, plus custom story-specific 2D SVG art, `<TactileCard>`, `<SplitImpactBg>`, `<StickerSlam>`, `<FullBleedBroll>`, `<FramedMedia>`, `<BrowserCard>`, and `<TelegramCard>`. "
+        "Use `props.media` keys that actually exist in the manifest below, plus custom story-specific 2D SVG art, `<TactileCard>`, `<SplitImpactBg>`, `<StickerSlam>`, `<FullBleedBroll>`, `<FramedMedia>`, `<BrowserCard>`, `<TelegramCard>`, `<GlassDossier>`, `<ArchivalCutout>`, `<CursorHighlight>`, `<CautionTapeBanner>`, and `<MosaicGrid>`. "
+        "Match the assigned `styleId` visually: e.g. `cinema_documentary` uses `<FullBleedBroll>` + `<GlassDossier>`, `archival_dossier` uses `<ArchivalCutout>`, `cursor_blueprint` uses `<CursorHighlight>`, `dark_tech_3d` uses `<CautionTapeBanner>`, `royal_collage` uses `<MosaicGrid>`. "
         "ALWAYS include `<SafeCaptionBar words={props.words} lang={props.lang} accent={theme.accent} />` and `<ViewfinderOverlay ... />` at the root! "
-        "NEVER put green ✓ or red ✕ on countries or stolen money amounts!"
+        "NEVER put green ✓ or red ✕ on countries or stolen money amounts, and NEVER write `Direct Employer`, `verified`, `guaranteed`, or `තහවුරු කළ`!"
     )
 
     user_prompt = (
@@ -127,7 +129,7 @@ def _generate_bespoke_episode_tsx(
         + "\n".join(f"  Beat {i} [{beat_bounds[i]:.2f}s - {beat_bounds[i+1]:.2f}s] ({a['mood']}): {a['display']}" for i, a in enumerate(script["acts"]) if i + 1 < len(beat_bounds))
         + f"\n\nAVAILABLE REAL MEDIA (`props.media`): {json.dumps(media_manifest, indent=2)}\n"
         f"THEME-MATCHED REAL JOBS (use only if natural): {json.dumps(jobs, ensure_ascii=False)}\n\n"
-        f"REFERENCE STRUCTURE EXAMPLE (match this exact level of tactile craft, adapting completely to THIS story & style `{style_id}`):\n```tsx\n{reference_tsx[:4500]}\n```\n\n"
+        f"REFERENCE STRUCTURE EXAMPLE (match this exact level of tactile craft, adapting completely to THIS story & style `{style_id}`):\n```tsx\n{reference_tsx}\n```\n\n"
         "Write the complete bespoke `ActiveEpisode.tsx` now inside a single ```tsx code block."
     )
 
@@ -226,7 +228,7 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
     lang = "si" if region == "lk" else ("hi" if region == "in" else "en")
     genre, lane = pick_genre_and_lane(slot, tdate)
     hook_arch = pick_hook_archetype(db, slot, genre)
-    style_id = style if style in STYLE_ARCHETYPES else STYLE_ARCHETYPES[hash(f"{tdate}_{slot}") % len(STYLE_ARCHETYPES)]
+    style_id = pick_style_archetype_7day(db, slot, tdate, requested=style)
 
     # 1. Story & Region-Safe Real Jobs
     facts = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6", [genre, region]) if db.enabled else []
@@ -243,7 +245,7 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
             log.warning("Candidate '%s' skipped: %s", cand.get("title"), str(e)[:120])
             continue
         th = compute_topic_hash(f"{lang}|{sc.get('primary_entity', cand['title'])}", sc.get("era_or_year", ""))
-        ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "")
+        ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "", lang=lang)
         if ok_mem:
             chosen_script, chosen_fact = sc, cand
             break
@@ -285,21 +287,27 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
     code = _generate_bespoke_episode_tsx(router, style_id=style_id, lang=lang, script=chosen_script, beat_bounds=bounds, media_manifest=media_map, jobs=jobs)
     ACTIVE_TSX.write_text(code, encoding="utf-8")
 
-    # 4A. TypeScript Self-Heal (up to 3 passes)
+    # 4A. Semantic + TypeScript Self-Heal (up to 3 passes)
     compiled_ok = False
     for attempt in range(3):
+        sem_chk = validate_tsx_semantics(code)
         ok_ts, ts_err = _run_tsc()
-        if ok_ts:
+        if ok_ts and sem_chk["ok"]:
             compiled_ok = True
-            log.info("Bespoke ActiveEpisode.tsx compiled cleanly on pass %d!", attempt + 1)
+            log.info("Bespoke ActiveEpisode.tsx compiled & passed semantic gate cleanly on pass %d!", attempt + 1)
             break
-        log.warning("ActiveEpisode.tsx tsc failed pass %d -> auto-healing...", attempt + 1)
-        code = _heal_episode_tsx(router, code, f"TypeScript compiler error:\n{ts_err}", lang)
+        err_parts = []
+        if not sem_chk["ok"]:
+            err_parts.append("Semantic/Compliance violations:\n" + "\n".join(sem_chk["defects"]))
+        if not ok_ts:
+            err_parts.append(f"TypeScript compiler error:\n{ts_err}")
+        log.warning("ActiveEpisode.tsx check failed pass %d -> auto-healing...", attempt + 1)
+        code = _heal_episode_tsx(router, code, "\n\n".join(err_parts), lang)
         ACTIVE_TSX.write_text(code, encoding="utf-8")
 
     if not compiled_ok:
         ACTIVE_TSX.write_text(backup_tsx, encoding="utf-8")
-        raise RuntimeError("Bespoke ActiveEpisode.tsx failed TypeScript compilation after 3 self-heal passes")
+        raise RuntimeError("Bespoke ActiveEpisode.tsx failed TypeScript/Semantic checks after 3 self-heal passes")
 
     # 4B. 6-Frame Visual Preview + Self-Heal if Clipping/Overlap/Semantic Defect Detected!
     preview_sheet = render_preview_contact_sheet(props_path, work / "preview_sheet.jpg", total_dur=bounds[-1], fps=fps)
@@ -325,9 +333,11 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
             healed = _heal_episode_tsx(router, code, f"Visual QC defects found in rendered frames:\n{v_j.get('fix_notes')}", lang)
             ACTIVE_TSX.write_text(healed, encoding="utf-8")
             ok2, _ = _run_tsc()
-            if ok2:
+            sem2 = validate_tsx_semantics(healed)
+            if ok2 and sem2["ok"]:
                 code = healed
-                log.info("Visual Self-Heal patch compiled cleanly!")
+                preview_sheet = render_preview_contact_sheet(props_path, work / "preview_sheet.jpg", total_dur=bounds[-1], fps=fps)
+                log.info("Visual Self-Heal patch compiled & previewed cleanly!")
             else:
                 ACTIVE_TSX.write_text(code, encoding="utf-8")
     except Exception as e:
@@ -344,24 +354,36 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
 
     cut_events = [(0.04, "boom")] + [(round(t, 2), "pop" if i % 2 == 0 else "whoosh") for i, t in enumerate(bounds[1:-1])]
     mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
-    ff = check_rendered_mp4(final_mp4, min_dur=20.0, max_dur=96.0)
+    ff = check_rendered_mp4(final_mp4, min_dur=20.0, max_dur=85.0)
     if not ff["ok"]:
         raise RuntimeError(f"FFprobe QC failed: {ff['defects']}")
 
     tag = f"v-{tdate.replace('-', '')}"
     up = upload_to_media_release(final_mp4, tag=tag, asset_name=final_mp4.name)
-    upload_to_media_release(preview_sheet, tag=tag, asset_name=f"preview_{slot}_{tdate}.jpg")
+    cup = upload_to_media_release(preview_sheet, tag=tag, asset_name=f"preview_{slot}_{tdate}.jpg")
+    cover_url = cup.get("download_url") or ""
 
     # Social upload pack & Turso record
     pack = generate_video_social_pack(router, chosen_script, slot_key=slot, lang=lang, link_code=f"{slot}_01")
     if db.enabled:
         th = compute_topic_hash(f"{lang}|{chosen_script.get('primary_entity', chosen_fact['title'])}", chosen_script.get("era_or_year", ""))
         db.execute("INSERT OR IGNORE INTO story_memory (topic_hash, entity_keys, genre, hook_archetype, hook_text, hook_sig, source_id, account, lang, featured_job_ids, status, used_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'rendered', ?)", [th, json.dumps(chosen_script.get("entity_keys") or []), genre, hook_arch, chosen_script.get("hook_line", ""), compute_simhash64(chosen_script.get("hook_line", "")), chosen_fact["id"], slot, lang, json.dumps([j["id"] for j in jobs]), tdate])
+        srows = db.execute("SELECT id FROM story_memory WHERE topic_hash = ? LIMIT 1", [th])
+        story_id = int(srows[0]["id"]) if srows else None
+        style_num = STYLE_ARCHETYPES.index(style_id) + 1 if style_id in STYLE_ARCHETYPES else 1
         db.execute("UPDATE vf_source_facts SET used = used + 1 WHERE id = ?", [chosen_fact["id"]])
         db.execute("UPDATE vf_videos SET status='voided' WHERE slot_key=? AND target_date=? AND status NOT IN ('voided','failed')", [slot, tdate])
-        db.execute("INSERT INTO vf_videos (slot_key, target_date, status, genre, voice_engine, qc_score, mp4_url, release_tag, asset_name, duration_s, size_bytes, ready_at) VALUES (?, ?, 'ready', ?, ?, 90, ?, ?, ?, ?, ?, datetime('now'))", [slot, tdate, genre, f"{tts_res['engine']}:{tts_res['voice']}", up.get("api_url") or up.get("download_url") or "", tag, final_mp4.name, ff["duration_s"], ff["size_bytes"]])
+        db.execute(
+            "INSERT INTO vf_videos (slot_key, target_date, status, story_id, style_id, genre, script_json, props_hash, voice_engine, qc_score, mp4_url, release_tag, asset_name, cover_url, duration_s, size_bytes, ready_at) VALUES (?, ?, 'ready', ?, ?, ?, ?, ?, ?, 90, ?, ?, ?, ?, ?, ?, datetime('now'))",
+            [slot, tdate, story_id, style_num, genre, json.dumps(chosen_script, ensure_ascii=False), style_id, f"{tts_res['engine']}:{tts_res['voice']}", up.get("api_url") or up.get("download_url") or "", tag, final_mp4.name, cover_url, ff["duration_s"], ff["size_bytes"]],
+        )
+        vid_rows = db.execute("SELECT id FROM vf_videos WHERE slot_key=? AND target_date=? AND status='ready' ORDER BY id DESC LIMIT 1", [slot, tdate])
+        vid_id = int(vid_rows[0]["id"]) if vid_rows else None
         db.execute("UPDATE vf_posts SET status='void' WHERE slot_key=? AND target_date=?", [slot, tdate])
-        db.execute("INSERT INTO vf_posts (slot_key, target_date, kind, title, caption, pinned_comment, hashtags, tracked_url, status) VALUES (?, ?, 'video_post', ?, ?, ?, ?, ?, 'ready')", [slot, tdate, pack["title"], pack["caption"], pack["pinned_comment"], pack["hashtags"], pack["tracked_url"]])
+        db.execute(
+            "INSERT INTO vf_posts (video_id, slot_key, target_date, kind, title, caption, pinned_comment, hashtags, tracked_url, status) VALUES (?, ?, ?, 'video_post', ?, ?, ?, ?, ?, 'ready')",
+            [vid_id, slot, tdate, pack["title"], pack["caption"], pack["pinned_comment"], pack["hashtags"], pack["tracked_url"]],
+        )
 
     print(f"✅ AUTONOMOUS ANTIGRAVITY EPISODE COMPLETE: {final_mp4.name} | {ff['duration_s']}s | style={style_id} | uploaded={up.get('uploaded')}")
 
