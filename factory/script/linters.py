@@ -13,16 +13,14 @@ import re
 from factory.audio.align import spoken_syllable_weight
 
 BANNED_COMPLIANCE_RE = re.compile(
-    r"\b(100%\s*verified|verified|guaranteed|handpicked|direct\s+employer|easy\s+(?:income|money)|earn\s+\$?\d+\s+easily)\b|"
-    r"(?<!\d)100%|"
-    r"(තහවුරු\s*කළ|සහතික\s*කළ|100%\s*තහවුරු|100%\s*විශ්වාස)",
+    r"\b(100%\s*verified|verified|guaranteed|handpicked|direct\s+employer|earn\s+\$?\d+\s+easily)\b|"
+    r"(තහවුරු\s*කළ|සහතික\s*කළ|100%\s*තහවුරු|100%\s*විශ්වාස|skill\s*ප්‍රශ්න|ස්කිල්\s*ප්‍රශ්න|ප්‍රශ්න\s*වලට\s*උත්තර|skill\s+questions?)",
     re.I,
 )
 
 BANNED_OPENERS_RE = re.compile(
     r"^(here\s+are|did\s+you\s+know|in\s+today'?s\s+video|check\s+out|top\s+\d|welcome\s+back|"
-    r"ඔබ\s+දන්නවද|අද\s+අපි\s+කතා\s+කරන්නේ|kya\s+aap\s+jaante\s+hain)|"
-    r"(?:did\s+you\s+know|ඔබ\s+දන්නවද)",
+    r"ඔබ\s+දන්නවද|අද\s+අපි\s+කතා\s+කරන්නේ|kya\s+aap\s+jaante\s+hain)",
     re.I,
 )
 
@@ -37,14 +35,9 @@ STIFF_SINHALA_PHRASES = (
 )
 
 HINGLISH_MARKERS = {
-    "hai", "hain", "tha", "thi", "the", "ka", "ki", "ke", "ko", "mein", "par", "se", "aur", "ne",
-    "ya", "nahi", "kar", "karo", "karta", "karti", "kaise", "kyu", "kyun", "kya", "aap", "apna", "apni",
+    "hai", "hain", "tha", "thi", "the", "ka", "ki", "ke", "ko", "mein", "par", "se", "aur",
+    "ya", "nahi", "kar", "karo", "karta", "karti", "kaise", "kyu", "kyun", "kya", "aap", "apna",
     "ek", "bhi", "pehle", "baad", "agar", "toh", "lekin", "matlab", "roz", "paisa", "paise", "ghar",
-    "ho", "gaya", "gayi", "gaye", "liye", "wala", "wali", "wale", "ab", "yeh", "woh", "iske", "uske",
-    "jab", "tab", "kyunki", "sirf", "bas", "pe", "tak", "kuch", "sab", "hua", "hui", "hue",
-    "raha", "rahi", "rahe", "mil", "mile", "mila", "naukri", "kaam", "galat", "asli", "nakli",
-    "mat", "do", "lo", "dekho", "suno", "banao", "batao", "pao", "diya", "liya", "kiya",
-    "bach", "bache", "chori", "hone", "wajah", "naam", "rok", "unhone", "hamare", "aapko",
 }
 
 # Empirically calibrated syllables-per-second for Gemini 3.8 Flash TTS at 1.07x tempo
@@ -119,8 +112,7 @@ def lint_script(script: dict, lang: str, *, min_sec: float = 30.0, max_sec: floa
                 errors.append(f"hi_spoken_not_devanagari:beat_{i}(dev={sr['dev']:.2f})")
             toks = {re.sub(r"[^a-z]", "", w.lower()) for w in d.split()}
             hits = toks & HINGLISH_MARKERS
-            min_hits = 1 if len(d.split()) <= 10 else 2
-            if len(hits) < min_hits:
+            if len(hits) < 2:
                 errors.append(f"hi_display_looks_pure_english:beat_{i}")
         elif lang == "en":
             if dr["lat"] < 0.88:

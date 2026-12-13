@@ -114,7 +114,7 @@ def _vision_pick_best(router: RelayRouter | None, query: str, thumb_urls: list[s
                     "content": (
                         "You are a strict documentary video editor. Look at the numbered 2x2 grid (#1-#4). "
                         "Pick the ONE image that cleanly, accurately depicts the topic query. "
-                        "STRICTLY REJECT: cartoon astronauts/rockets (unless space story), giant MS-paint arrows, server racks (unless server story), dark blank frames with thin red/orange lines, legs/feet on floors, chewing gum, flowers, landfills, water bottles, watermarks, or anything unrelated to the story context! "
+                        "STRICTLY REJECT: cheesy 2D cartoon clip-art presenters/characters, cartoon astronauts/rockets (unless space story), giant MS-paint arrows, server racks (unless server story), dark blank frames with thin red/orange lines, legs/feet on floors, chewing gum, flowers, landfills, water bottles, watermarks, or anything unrelated to the story context! "
                         'If NONE genuinely match, return {"pick": 0}. Return ONLY JSON: {"pick": 0|1|2|3|4, "reason": "short"}'
                     ),
                 },

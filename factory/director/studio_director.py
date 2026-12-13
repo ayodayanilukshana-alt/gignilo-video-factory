@@ -17,6 +17,12 @@ VALID_SHOT_TYPES = {
     "full_broll",
     "media_mosaic",
     "route_map",
+    "bar_compare",
+    "growth_curve",
+    "balance_scale",
+    "magnifier_scan",
+    "shield_filter",
+    "compare_cards",
     "doc_highlight",
     "split_impact",
     "browser_compare",
@@ -27,11 +33,20 @@ VALID_SHOT_TYPES = {
 
 TRANSITION_CYCLE = ["whip-left", "flash", "whip-up", "zoom-punch", "whip-right", "hard"]
 CHECK_SYM_RE = re.compile(r"[✓✔✕✖✗✅❌]")
-BANNED_TXT_RE = re.compile(r"\b(100%\s*verified|verified|guaranteed|direct\s+employer)\b|(තහවුරු\s*කළ|සහතික\s*කළ)", re.I)
+BANNED_TXT_RE = re.compile(r"\b(100%\s*verified|verified|guaranteed|direct\s+employer|skill\s+questions?)\b|(තහවුරු\s*කළ|සහතික\s*කළ|skill\s*ප්‍රශ්න|ප්‍රශ්න\s*වලට\s*උත්තර)", re.I)
 
 DIRECTOR_SYSTEM = """You are an elite Senior After Effects / Documentary Editor planning a high-retention 9:16 vertical short (14 to 16 fast tactile cuts across 6 beats = 2 to 3 rapid cuts per beat, ~2.3s–3.4s each — ZERO slow static holds!).
 
-CHOOSE ONLY FROM THESE 12 TACTILE MOTION COMPONENTS:
+CHOOSE FROM THESE 18 RICH MOTION-GRAPHICS & 2D ART COMPONENTS (MUST INCLUDE 3–4 BESPOKE 2D GRAPHICS PER VIDEO!):
+- BESPOKE 2D ANIMATED GRAPHICS (Pick 3–4 tailored to THIS story!):
+  * `"growth_curve"`: Animated 2D Bezier curve & shaded chart across 3-4 milestones (`badge`, `headline`, `points`: `[{"label":"START","value":22},{"label":"PEAK","value":88},{"label":"NOW","value":65}]`, values 10..95).
+  * `"bar_compare"`: Animated 2D data comparison bars (`badge`, `headline`, `bars`: 2-3 items of `{"label":"...","value":85,"display":"85%","highlight":true}`).
+  * `"balance_scale"`: Animated 2D tilting editorial scale (`badge`, `headline`, `left_label`, `right_label`).
+  * `"magnifier_scan"`: Animated 2D dossier + gliding magnifying glass scanning a key clue (`doc_header`, `headline`, `clue`).
+  * `"route_map"`: Animated 2D multi-node route/flow diagram (`route_title`, `headline`, `nodes`: 3-4 items of `{"label","sub","tone":"neutral|accent|danger"}`).
+  * `"compare_cards"`: Animated 2D contrast cards (`headline`, `left_label`, `left_body`, `right_label`, `right_body` — NEVER put country names here!).
+  * `"shield_filter"`: Animated 2D GIGNILO Scam-Filter Hub showing scams blocked & real jobs flowing to Telegram + WhatsApp + @GigniloBot (GREAT for Beat 4 or Beat 5!).
+- MEDIA & TACTILE COMPONENTS:
 1. `"sticker_hook"`: Tilted impact sticker slam + subtag (GREAT for Beat 0 shot #1!). Fields: `badge`, `headline` (3-5 punchy words), `subtext`, `bg_word`.
 2. `"stat_slam"`: Giant 164px tabular number + kinetic subtitle. Fields: `badge`, `stat_value` (e.g. "$20M", "98%", "1971"), `stat_label`, `highlight`, `bg_word`.
 3. `"media_card"`: Framed real HD video/photo inside tactile offset/glass card + headline. Fields: `badge`, `media_query` (2-4 concrete English words!), `media_kind` ("video"|"photo"), optional `use_source_image: true` (AT MOST ONCE!), `headline`, `highlight`, `subtext`, `bg_word`.
@@ -42,7 +57,7 @@ CHOOSE ONLY FROM THESE 12 TACTILE MOTION COMPONENTS:
 8. `"split_impact"`: High-energy 50/50 split-color slam! Fields: `headline` (2-4 words), `subtext`.
 9. `"browser_compare"`: Fake scam URL vs Official employer URL stacked cards (Beat 4!). Fields: `bad_url`, `bad_title`, `bad_body`, `good_url`, `good_title`, `good_body`, `bg_word`.
 10. `"timeline_steps"`: 3-step glowing vertical progression. Fields: `headline`, `steps` (3 items of `{"title","sub"}`), `bg_word`.
-11. `"bot_card"`: GIGNILO Telegram Channels + WhatsApp Channel + @GigniloBot UI card (Beat 5!). Fields: `bot_handle`, `bot_sub`, `f1_title`, `f1_body`, `f2_title`, `f2_body`, `bg_word`.
+11. `"bot_card"`: Crystal-clear GIGNILO Ecosystem card (Beat 5!). NEVER write "skill questions" or "skill ප්‍රශ්න"! Clearly show: `f1_title: "TELEGRAM + WHATSAPP CHANNELS"` (daily screened remote jobs, local openings & gigs) and `f2_title: "@GIGNILOBOT • ALERTS & FREE SCAM CHECK"` (personalized job alerts + free Scam Check).
 12. `"brand_outro"`: Clean dark GIGNILO closing card (MUST be the final shot of Beat 5!). Fields: `outro_pill`, `outro_handle`, `outro_sub`, `bg_word`.
 
 CRITICAL RULES:
@@ -108,8 +123,24 @@ def normalize_studio_shots(
             sh["mode"] = "dark" if i % 2 == 1 else "light"
         sh["transition"] = sh.get("transition") if sh.get("transition") in ("hard", "whip-left", "whip-right", "whip-up", "zoom-punch", "flash") else TRANSITION_CYCLE[i % len(TRANSITION_CYCLE)]
 
+        # Clamp numeric 2D chart payloads cleanly
+        if isinstance(sh.get("bars"), list):
+            for b in sh["bars"]:
+                if isinstance(b, dict):
+                    b["value"] = max(6, min(100, int(float(b.get("value") or 50))))
+        if isinstance(sh.get("points"), list):
+            for pt in sh["points"]:
+                if isinstance(pt, dict):
+                    pt["value"] = max(10, min(95, int(float(pt.get("value") or 50))))
+
+        if isinstance(sh.get("steps"), list):
+            for st_item in sh["steps"]:
+                if isinstance(st_item, dict):
+                    for sk in ("title", "sub"):
+                        if st_item.get(sk):
+                            st_item[sk] = _clean_text(st_item[sk], lang)
         # Clean banned words & freeform check symbols from ALL string fields
-        for fld in ("badge", "headline", "highlight", "subtext", "stat_label", "doc_excerpt", "bad_title", "bad_body", "good_title", "good_body", "f1_body", "f2_body"):
+        for fld in ("badge", "headline", "highlight", "subtext", "stat_label", "doc_excerpt", "bad_title", "bad_body", "good_title", "good_body", "f1_body", "f2_body", "left_body", "right_body", "clue"):
             if sh.get(fld):
                 sh[fld] = _clean_text(sh[fld], lang)
 
@@ -172,10 +203,10 @@ def normalize_studio_shots(
                     "act": max_act, "type": "bot_card", "mode": "dark", "transition": "flash", "weight": 1.05,
                     "bg_word": "@GIGNILOBOT", "bot_handle": "@GigniloBot",
                     "bot_sub": "Telegram + WhatsApp Channels + Bot" if region == "lk" else "Telegram Channels + @GigniloBot",
-                    "f1_title": "STEP 01 • PERSONAL FEED",
-                    "f1_body": "ඔයාගේ skills දීලා scam-screen කරපු remote jobs ගන්න" if lang == "si" else ("Apni skills batakar scam-screened WFH jobs pao" if lang == "hi" else "Answer quick skill questions for matched remote jobs"),
-                    "f2_title": "STEP 02 • FREE SCAM CHECK",
-                    "f2_body": "Scam Check button එකෙන් ඕනෑම offer එකක් නොමිලේ බලාගන්න" if lang == "si" else ("Free Scam Check button se koi bhi offer check karo" if lang == "hi" else "Tap the free Scam Check button on any suspicious offer"),
+                    "f1_title": "JOBS • TASKS • GIGS • BOUNTIES",
+                    "f1_body": "Skill එකක් තිබුණත් නැතත් — සල්ලි හොයන්න ඇත්ත jobs, tasks, gigs & bounties (Telegram + WhatsApp)" if lang == "si" else ("Skill ho ya na ho — real jobs, tasks, gigs & bounties (Telegram Channels)" if lang == "hi" else "Skill or no skill — real screened jobs, tasks, gigs & bounties (TG + WA)"),
+                    "f2_title": "@GIGNILOBOT • ALERTS + FREE SCAM CHECK",
+                    "f2_body": "ඔයාට ගැළපෙන job/task alerts සහ ඕනෑම offer එකකට නොමිලේ Scam Check" if lang == "si" else ("Personalized job/task alerts aur har offer ka free Scam Check" if lang == "hi" else "Personalized job/task alerts + Free Scam Check on any offer"),
                 })
             if not has_outro:
                 grp.append({
@@ -212,9 +243,10 @@ def plan_studio_shots(
         f"SOURCE STORY: {script.get('source_title', '')}\n\n"
         f"{acts_txt}\n\n"
         f"REAL REGION-SAFE JOBS (use ONLY if logically matching this story): {json.dumps(jobs, ensure_ascii=False)}\n\n"
-        f"Plan 14–16 fast, visually rich tactile cuts across ALL {len(acts)} beats (2–3 cuts per beat, avg ~2.5s–3.2s each!). "
-        "Include real HD videos/photos (`full_broll`, `media_card`, `media_mosaic`, `doc_highlight` with `use_source_image: true` once), "
-        "1 custom `route_map` or `timeline_steps`, 1 `split_impact`, and end Beat 5 on `bot_card` + `brand_outro`!"
+        f"Plan 14–16 fast, visually rich cuts across ALL {len(acts)} beats (2–3 cuts per beat, avg ~2.5s–3.2s each!). "
+        "MUST include 4–6 real HD videos/photos (`full_broll`, `media_card`, `media_mosaic`, `doc_highlight` with `use_source_image: true` once) AND "
+        "3–4 bespoke 2D animated graphics (`growth_curve`, `bar_compare`, `balance_scale`, `magnifier_scan`, `route_map`, `compare_cards`, plus `shield_filter` in Beat 4/5 to clearly explain GIGNILO!), "
+        "and end Beat 5 on `bot_card` + `brand_outro` (NEVER mention skill questions / skill ප්‍රශ්න)!"
     )
 
     stage = "script_si" if lang == "si" else "storyboard"

@@ -21,15 +21,16 @@ import subprocess
 import sys
 from dotenv import load_dotenv
 
-STYLE_ARCHETYPES = [
-    "tactile_editorial",
-    "cinema_documentary",
-    "swiss_kinetic",
-    "archival_dossier",
-    "dark_tech_3d",
-    "cursor_blueprint",
-    "royal_collage",
-]
+STYLE_ARCHETYPES = [f"style_{i:03d}" for i in range(1, 121)]
+NAMED_STYLE_ALIASES = {
+    "tactile_editorial": "style_001",
+    "cinema_documentary": "style_020",
+    "swiss_kinetic": "style_033",
+    "archival_dossier": "style_099",
+    "dark_tech_3d": "style_053",
+    "cursor_blueprint": "style_004",
+    "royal_collage": "style_070",
+}
 
 
 def ist_today() -> str:
@@ -60,20 +61,30 @@ OUT = ROOT / "out"
 
 
 def _pick_rotated_style(db: TursoDB, requested: str, slot: str, tdate: str) -> str:
-    if requested and requested != "auto" and requested in STYLE_ARCHETYPES:
-        return requested
-    # Pick least-recently-used style from Turso vf_videos/style_history or deterministic date+slot rotation!
-    used_recent: set[str] = set()
+    """
+    120-Style Non-Repeating Rotator!
+    Uses a prime stride (37 is coprime to 120!) across (video_count + date + slot) so EVERY single
+    video gets a visibly different Color World + Surface Texture + Card Personality for 120 consecutive renders!
+    """
+    if requested and requested != "auto":
+        if requested in STYLE_ARCHETYPES:
+            return requested
+        if requested in NAMED_STYLE_ALIASES:
+            return NAMED_STYLE_ALIASES[requested]
+    total_vids = 0
     if db.enabled:
         try:
-            rows = db.execute("SELECT DISTINCT genre FROM vf_videos WHERE target_date >= date('now', '-5 days') LIMIT 10")
-            _ = rows
+            rows = db.execute("SELECT COUNT(*) AS c FROM vf_videos")
+            if rows:
+                total_vids = int(rows[0]["c"] or 0)
         except Exception:
             pass
     day_ord = datetime.date.fromisoformat(tdate).toordinal() if len(tdate) == 10 else 1
-    slot_off = {"tt_lk": 0, "tt_lk_pm": 3, "yt_in": 1, "yt_in_pm": 4, "yt_gl": 2, "tt_gl": 5, "ig_in": 6}.get(slot, 0)
-    idx = (day_ord + slot_off) % len(STYLE_ARCHETYPES)
-    return STYLE_ARCHETYPES[idx]
+    slot_off = {"tt_lk": 0, "tt_lk_pm": 19, "yt_in": 41, "yt_in_pm": 67, "yt_gl": 83, "tt_gl": 101, "ig_in": 113}.get(slot, 7)
+    idx = ((total_vids * 37) + (day_ord * 13) + slot_off) % 120
+    chosen = STYLE_ARCHETYPES[idx]
+    log.info("120-Style Rotator picked %s (total_vids=%d, slot=%s)", chosen, total_vids, slot)
+    return chosen
 
 
 def _render_motion_studio_bundle(
@@ -183,10 +194,10 @@ def _build_smoke_shots(lang: str) -> list[dict]:
         {"id": "s04", "act": 1, "weight": 1.0, "type": "route_map", "mode": "dark", "transition": "flash", "sfx": "pop", "bg_word": "$81M ROUTE", "route_title": "FEB 2016 • WIRE ROUTE", "headline": "ඩොලර් මිලියන 81ක් ඇද්ද හැටි" if is_si else ("$81M kaise transfer hue" if is_hi else "How $81M Moved Overnight"), "nodes": [{"label": "DHAKA", "sub": "Origin", "tone": "neutral"}, {"label": "NEW YORK", "sub": "Fed Reserve", "tone": "neutral"}, {"label": "MANILA", "sub": "$81M Lost", "tone": "danger"}, {"label": "COLOMBO", "sub": "$20M Stopped", "tone": "accent"}]},
         {"id": "s05", "act": 2, "weight": 1.0, "type": "full_broll", "mode": "dark", "transition": "whip-up", "sfx": "whoosh", "badge": "NEXT TARGET", "media_query": "colombo city night skyline", "media_kind": "video", "headline": "ලංකාවේ NGO එකකට $20M" if is_si else ("Agla target $20M NGO transfer" if is_hi else "Next Target: $20M Wire to Sri Lanka"), "highlight": "$20M"},
         {"id": "s06", "act": 2, "weight": 0.9, "type": "split_impact", "mode": "light", "transition": "whip-right", "sfx": "boom", "headline": "ONE TINY ERROR", "subtext": "ඒත් එක පොඩි දෙයක් වැරදුණා" if is_si else ("Lekin ek chhoti galti ho gayi" if is_hi else "Then one tiny mistake hit")},
-        {"id": "s07", "act": 3, "weight": 1.15, "type": "doc_highlight", "mode": "light", "transition": "whip-left", "sfx": "click", "bg_word": "FANDATION", "doc_header": "SWIFT WIRE INSTRUCTION", "doc_excerpt": "Beneficiary: Shalika Fandation — Wire halted for manual review.", "doc_highlight": "Fandation", "subtext": "Foundation → Fandation අකුරෙන් transfer එකම නැවතුණා!" if is_si else ("Foundation ki jagah Fandation type hua!" if is_hi else "Misspelling Foundation as Fandation froze the transfer.")},
+        {"id": "s07", "act": 3, "weight": 1.15, "type": "magnifier_scan", "clue": "Shalika Fandation", "mode": "light", "transition": "whip-left", "sfx": "click", "bg_word": "FANDATION", "doc_header": "SWIFT WIRE INSTRUCTION", "doc_excerpt": "Beneficiary: Shalika Fandation — Wire halted for manual review.", "doc_highlight": "Fandation", "subtext": "Foundation → Fandation අකුරෙන් transfer එකම නැවතුණා!" if is_si else ("Foundation ki jagah Fandation type hua!" if is_hi else "Misspelling Foundation as Fandation froze the transfer.")},
         {"id": "s08", "act": 3, "weight": 0.85, "type": "sticker_hook", "mode": "dark", "transition": "zoom-punch", "sfx": "pop", "bg_word": "HALTED", "badge": "1-SECOND CHECK", "headline": "TRANSFER HALTED", "subtext": "තත්පරයක Check එකක්!" if is_si else ("Ek second ka check!" if is_hi else "One second saved $20M!")},
         {"id": "s09", "act": 4, "weight": 1.1, "type": "browser_compare", "mode": "alert", "transition": "whip-up", "sfx": "click", "bg_word": "SCAM CHECK"},
-        {"id": "s10", "act": 4, "weight": 0.9, "type": "sticker_hook", "mode": "alert", "transition": "whip-left", "sfx": "boom", "bg_word": "NO PAYMENT", "headline": "NO PAYMENT", "subtext": "සල්ලි යවන්න එපා!" if is_si else ("Apply ka paisa mat do!" if is_hi else "Never pay to apply!")},
+        {"id": "s10", "act": 4, "weight": 1.0, "type": "shield_filter", "mode": "dark", "transition": "whip-left", "sfx": "boom", "bg_word": "GIGNILO", "badge": "GIGNILO • FREE JOB NETWORK"},
         {"id": "s11", "act": 5, "weight": 1.05, "type": "bot_card", "mode": "dark", "transition": "flash", "sfx": "pop", "bg_word": "@GIGNILOBOT"},
         {"id": "s12", "act": 5, "weight": 0.95, "type": "brand_outro", "mode": "dark", "transition": "zoom-punch", "sfx": "click", "bg_word": "GIGNILO"},
     ]
@@ -195,7 +206,7 @@ def _build_smoke_shots(lang: str) -> list[dict]:
 def run_smoke_agent(db: TursoDB, lang: str = "si", style: str = "tactile_editorial", fps: int = 30, voice: str = "auto", allow_edge_fallback: bool | None = None) -> None:
     router = RelayRouter(db)
     sample = json.loads((ROOT / "factory" / "samples" / f"phase1_{lang}.json").read_text(encoding="utf-8"))
-    style_id = style if style in STYLE_ARCHETYPES else "tactile_editorial"
+    style_id = _pick_rotated_style(db, style, f"smoke_{lang}", ist_today())
     work = OUT / f"v15_smoke_{lang}_{style_id}"
     out_name = f"gignilo_v15_smoke_{lang}.mp4"
 

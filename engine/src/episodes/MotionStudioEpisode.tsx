@@ -1,5 +1,17 @@
 import React from "react";
-import { AbsoluteFill, Easing, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+  BalanceScale2D,
+  BarCompare2D,
+  CompareCards2D,
+  GrowthCurve2D,
+  MagnifierScan2D,
+  RouteMap2D,
+  ShieldFilter2D,
+  type BarCompareItem,
+  type CurvePoint,
+  type RouteNode,
+} from "../kit/Editorial2DArts";
 import {
   BrowserCard,
   CutTransition,
@@ -18,7 +30,7 @@ import {
   type CutTransitionType,
   type KitWord,
 } from "../kit/MotionKit";
-import { getTheme, type StyleArchetypeId, type StyleTheme } from "../kit/styles";
+import { getTheme, type StyleTheme } from "../kit/styles";
 import { ensureVividAccent, inkOnColor } from "../utils/colorGuard";
 
 export type StudioShotType =
@@ -28,18 +40,18 @@ export type StudioShotType =
   | "full_broll"
   | "media_mosaic"
   | "route_map"
+  | "bar_compare"
+  | "growth_curve"
+  | "balance_scale"
+  | "magnifier_scan"
+  | "shield_filter"
+  | "compare_cards"
   | "doc_highlight"
   | "split_impact"
   | "browser_compare"
   | "timeline_steps"
   | "bot_card"
   | "brand_outro";
-
-export interface RouteNode {
-  label: string;
-  sub?: string;
-  tone?: "neutral" | "accent" | "danger";
-}
 
 export interface TimelineStepItem {
   title: string;
@@ -62,7 +74,7 @@ export interface StudioShot {
   headline?: string;
   highlight?: string;
   subtext?: string;
-  // Media slots (vision-screened Pixabay video/photo or official Wikipedia archival photo!)
+  // Media slots
   media_query?: string;
   media_kind?: "video" | "photo";
   use_source_image?: boolean;
@@ -77,9 +89,16 @@ export interface StudioShot {
   // Stat slam
   stat_value?: string;
   stat_label?: string;
-  // Route map (3-4 story-adaptive nodes!)
+  // 2D Art payloads
   route_title?: string;
   nodes?: RouteNode[];
+  bars?: BarCompareItem[];
+  points?: CurvePoint[];
+  left_label?: string;
+  right_label?: string;
+  left_body?: string;
+  right_body?: string;
+  clue?: string;
   // Document highlight
   doc_header?: string;
   doc_excerpt?: string;
@@ -107,7 +126,7 @@ export interface StudioShot {
 }
 
 export interface MotionStudioProps {
-  styleId: StyleArchetypeId;
+  styleId: string;
   lang: "si" | "hi" | "en";
   fps: number;
   totalDurationSec: number;
@@ -115,75 +134,6 @@ export interface MotionStudioProps {
   words: KitWord[];
   footer: string;
 }
-
-const StoryRouteDiagram: React.FC<{
-  title?: string;
-  nodes: RouteNode[];
-  theme: StyleTheme;
-  isDark: boolean;
-}> = ({ title = "TIMELINE & FLOW", nodes, theme, isDark }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const acc = ensureVividAccent(theme.accent);
-  const draw = interpolate(frame, [0, 22], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-  const list = nodes.slice(0, 4);
-  const coords =
-    list.length === 4
-      ? [
-          { x: 110, y: 120 },
-          { x: 420, y: 95 },
-          { x: 720, y: 120 },
-          { x: 420, y: 275 },
-        ]
-      : [
-          { x: 125, y: 185 },
-          { x: 420, y: 115 },
-          { x: 715, y: 185 },
-        ];
-
-  const pathD =
-    list.length === 4
-      ? "M 110 120 Q 265 65 420 95 T 720 120 M 420 95 Q 420 190 420 275"
-      : "M 125 185 Q 270 95 420 115 T 715 185";
-
-  return (
-    <TactileCard
-      tilt={-0.7}
-      bg={isDark ? "#0F1726" : "#FFFFFF"}
-      borderColor={isDark ? "rgba(255,255,255,0.18)" : "#111317"}
-      shadowColor={acc}
-      shadowOffset={theme.shadowOffset}
-      radius={theme.cardRadius}
-      padding="28px 24px"
-    >
-      <div style={{ fontFamily: KIT_FONT_UI, fontSize: 24, fontWeight: 900, color: isDark ? "#94A3B8" : "#475569", marginBottom: 14, letterSpacing: 1.4 }}>
-        {title}
-      </div>
-      <svg viewBox="0 0 840 370" style={{ width: "100%", height: 360 }}>
-        <path d={pathD} fill="none" stroke={acc} strokeWidth="9" strokeLinecap="round" strokeDasharray="1100" strokeDashoffset={1100 * (1 - draw)} />
-        {list.map((n, i) => {
-          const pt = coords[i];
-          const sp = spring({ frame: Math.max(0, frame - i * 5), fps, config: { damping: 12, stiffness: 230 } });
-          const col = n.tone === "danger" ? theme.danger : n.tone === "accent" ? acc : "#38BDF8";
-          return (
-            <g key={i} transform={`translate(${pt.x}, ${pt.y}) scale(${sp})`}>
-              <circle r="15" fill={col} stroke={isDark ? "#0F1726" : "#FFFFFF"} strokeWidth="4" />
-              <rect x="-102" y="22" width="204" height="68" rx="14" fill={isDark ? "#182235" : "#111317"} stroke={col} strokeWidth="2.5" />
-              <text x="0" y="50" textAnchor="middle" fill="#FFFFFF" fontSize="22" fontWeight="900" fontFamily={KIT_FONT_UI}>
-                {String(n.label || "").slice(0, 14)}
-              </text>
-              {n.sub && (
-                <text x="0" y="76" textAnchor="middle" fill={col} fontSize="18" fontWeight="800" fontFamily={KIT_FONT_UI}>
-                  {String(n.sub).slice(0, 16)}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-    </TactileCard>
-  );
-};
 
 const StudioShotRenderer: React.FC<{
   shot: StudioShot;
@@ -201,7 +151,6 @@ const StudioShotRenderer: React.FC<{
   const accInk = inkOnColor(acc);
   const sp = spring({ frame, fps, config: { damping: 12, stiffness: 300, mass: 0.44 } });
 
-  // Living continuous camera motion inside every shot so nothing EVER looks frozen!
   const camScale =
     idx % 2 === 0
       ? interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.055], { extrapolateRight: "clamp" })
@@ -233,27 +182,18 @@ const StudioShotRenderer: React.FC<{
     );
   }
 
-  // 2. SIGNATURE 50/50 SPLIT IMPACT
+  // 2. 50/50 SPLIT IMPACT
   if (shot.type === "split_impact") {
     return (
       <AbsoluteFill>
         <SplitImpactBg leftColor={acc} rightColor={theme.lightBg} />
         <AbsoluteFill style={{ padding: "180px 56px 320px", justifyContent: "center", alignItems: "center", transform: `scale(${camScale})` }}>
-          <StickerSlam
-            text={shot.headline || "KEY TWIST"}
-            subtext={shot.subtext}
-            bg="#111317"
-            fg={acc}
-            subBg="#FFFFFF"
-            subFg="#111317"
-            lang={lang}
-          />
+          <StickerSlam text={shot.headline || "KEY TWIST"} subtext={shot.subtext} bg="#111317" fg={acc} subBg="#FFFFFF" subFg="#111317" lang={lang} />
         </AbsoluteFill>
       </AbsoluteFill>
     );
   }
 
-  // All remaining shots share the style-native StageSurface + subtle living camera zoom!
   return (
     <AbsoluteFill>
       <StageSurface theme={theme} mode={mode} bgWord={shot.bg_word} />
@@ -266,15 +206,7 @@ const StudioShotRenderer: React.FC<{
                 {shot.badge}
               </div>
             )}
-            <StickerSlam
-              text={shot.headline || ""}
-              subtext={shot.subtext}
-              bg={idx === 0 ? theme.danger : "#111317"}
-              fg={idx === 0 ? "#FFFFFF" : acc}
-              subBg={acc}
-              subFg={accInk}
-              lang={lang}
-            />
+            <StickerSlam text={shot.headline || ""} subtext={shot.subtext} bg={idx === 0 ? theme.danger : "#111317"} fg={idx === 0 ? "#FFFFFF" : acc} subBg={acc} subFg={accInk} lang={lang} />
           </div>
         )}
 
@@ -293,10 +225,10 @@ const StudioShotRenderer: React.FC<{
           </div>
         )}
 
-        {/* 5. FRAMED MEDIA CARD (Real Video/Photo inside Style-Native Tactile/Glass Card!) */}
+        {/* 5. FRAMED MEDIA CARD */}
         {shot.type === "media_card" && (
           <TactileCard
-            tilt={theme.shadowOffset > 0 ? (idx % 2 === 0 ? -1.2 : 1.1) : 0}
+            tilt={(idx % 2 === 0 ? -1.2 : 1.1) * theme.tiltScale}
             bg={isDark ? "#121A2B" : "#FFFFFF"}
             borderColor={isDark ? "rgba(255,255,255,0.18)" : "#111317"}
             shadowColor={idx % 2 === 0 ? acc : theme.danger}
@@ -316,15 +248,15 @@ const StudioShotRenderer: React.FC<{
           </TactileCard>
         )}
 
-        {/* 6. 2-3 PANEL MEDIA MOSAIC COLLAGE */}
+        {/* 6. 3-PANEL MEDIA MOSAIC */}
         {shot.type === "media_mosaic" && (
           <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
             {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
             <div style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 18, width: "100%" }}>
-              <div style={{ transform: `rotate(${theme.shadowOffset > 0 ? -1.2 : 0}deg)` }}>
+              <div style={{ transform: `rotate(${-1.1 * theme.tiltScale}deg)` }}>
                 <FramedMedia file={shot.media_file} kind={shot.media_type || "video"} height={540} badge={shot.badge || "LIVE"} accent={acc} />
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 18, transform: `rotate(${theme.shadowOffset > 0 ? 1.1 : 0}deg)` }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 18, transform: `rotate(${1.0 * theme.tiltScale}deg)` }}>
                 <FramedMedia file={shot.media_file_2 || shot.media_file} kind={shot.media_type_2 || shot.media_type || "image"} height={261} accent={theme.accent2} />
                 <FramedMedia file={shot.media_file_3 || shot.media_file_2 || shot.media_file} kind={shot.media_type_3 || shot.media_type_2 || "image"} height={261} accent={theme.danger} />
               </div>
@@ -332,25 +264,75 @@ const StudioShotRenderer: React.FC<{
           </div>
         )}
 
-        {/* 7. CUSTOM STORY-ADAPTIVE 2D ROUTE / FLOW MAP */}
+        {/* 7-13. SEVEN BESPOKE 2D ANIMATED EDITORIAL GRAPHICS! */}
         {shot.type === "route_map" && (
           <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
             {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
-            <StoryRouteDiagram title={shot.route_title || shot.badge} nodes={shot.nodes || [{ label: "START", tone: "neutral" }, { label: "SHIFT", tone: "accent" }, { label: "IMPACT", tone: "danger" }]} theme={theme} isDark={isDark} />
+            <RouteMap2D title={shot.route_title || shot.badge} nodes={shot.nodes || [{ label: "START", tone: "neutral" }, { label: "SHIFT", tone: "accent" }, { label: "IMPACT", tone: "danger" }]} theme={theme} isDark={isDark} />
           </div>
         )}
 
-        {/* 8. ARCHIVAL DOCUMENT HIGHLIGHT SWEEP */}
+        {shot.type === "bar_compare" && (
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
+            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
+            <BarCompare2D title={shot.badge || "BY THE NUMBERS"} bars={shot.bars || []} theme={theme} isDark={isDark} lang={lang} />
+          </div>
+        )}
+
+        {shot.type === "growth_curve" && (
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
+            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
+            <GrowthCurve2D title={shot.badge || "THE CURVE"} points={shot.points || []} theme={theme} isDark={isDark} />
+          </div>
+        )}
+
+        {shot.type === "balance_scale" && (
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
+            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
+            <BalanceScale2D title={shot.badge || "THE BALANCE"} leftLabel={shot.left_label || "ILLUSION"} rightLabel={shot.right_label || "REAL SKILL"} theme={theme} isDark={isDark} />
+          </div>
+        )}
+
+        {shot.type === "magnifier_scan" && (
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
+            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
+            <MagnifierScan2D header={shot.doc_header || shot.badge || "KEY CLUE"} clue={shot.clue || shot.doc_highlight || shot.subtext || "HIDDEN DETAIL"} theme={theme} />
+          </div>
+        )}
+
+        {shot.type === "shield_filter" && (
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
+            <KineticWords
+              text={shot.headline || (isSi ? "GIGNILO වැඩ කරන විදිහ" : "How GIGNILO Protects You")}
+              highlight={shot.highlight || "GIGNILO"}
+              size={isSi ? 50 : 56}
+              color={fg}
+              hlBg={acc}
+              hlFg={accInk}
+              lang={lang}
+            />
+            <ShieldFilter2D title={shot.badge || "GIGNILO • FREE JOB NETWORK"} theme={theme} lang={lang} />
+          </div>
+        )}
+
+        {shot.type === "compare_cards" && (
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
+            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 48 : 54} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
+            <CompareCards2D
+              leftTitle={shot.left_label || "TRAP"}
+              leftBody={shot.left_body || shot.bad_body || ""}
+              rightTitle={shot.right_label || "REALITY"}
+              rightBody={shot.right_body || shot.good_body || ""}
+              theme={theme}
+              isDark={isDark}
+              lang={lang}
+            />
+          </div>
+        )}
+
+        {/* 14. ARCHIVAL DOCUMENT HIGHLIGHT */}
         {shot.type === "doc_highlight" && (
-          <TactileCard
-            tilt={-1.3}
-            bg="#FFFDF8"
-            borderColor="#111317"
-            shadowColor={acc}
-            shadowOffset={theme.shadowOffset || 8}
-            radius={theme.cardRadius}
-            padding="36px 34px"
-          >
+          <TactileCard tilt={-1.2 * theme.tiltScale} bg="#FFFDF8" borderColor="#111317" shadowColor={acc} shadowOffset={theme.shadowOffset || 8} radius={theme.cardRadius} padding="36px 34px">
             <div style={{ fontFamily: KIT_FONT_UI, fontSize: 24, fontWeight: 900, color: theme.danger, marginBottom: 16, letterSpacing: 1.4 }}>
               {shot.doc_header || shot.badge || "PRIMARY ARCHIVE"}
             </div>
@@ -380,7 +362,7 @@ const StudioShotRenderer: React.FC<{
           </TactileCard>
         )}
 
-        {/* 9. FAKE vs OFFICIAL BROWSER URL CHECK */}
+        {/* 15. FAKE vs OFFICIAL BROWSER URL CHECK */}
         {shot.type === "browser_compare" && (
           <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
             <BrowserCard
@@ -400,17 +382,9 @@ const StudioShotRenderer: React.FC<{
           </div>
         )}
 
-        {/* 10. STAGGERED GLOWING TIMELINE STEPS */}
+        {/* 16. STAGGERED GLOWING TIMELINE STEPS */}
         {shot.type === "timeline_steps" && (
-          <TactileCard
-            tilt={0}
-            bg={isDark ? "#121A2B" : "#FFFFFF"}
-            borderColor={isDark ? "rgba(255,255,255,0.16)" : "#111317"}
-            shadowColor={theme.accent2}
-            shadowOffset={theme.shadowOffset}
-            radius={theme.cardRadius}
-            padding="36px 32px"
-          >
+          <TactileCard tilt={0} bg={isDark ? "#121A2B" : "#FFFFFF"} borderColor={isDark ? "rgba(255,255,255,0.16)" : "#111317"} shadowColor={theme.accent2} shadowOffset={theme.shadowOffset} radius={theme.cardRadius} padding="36px 32px">
             {shot.headline && (
               <div style={{ marginBottom: 28 }}>
                 <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 46 : 52} color={isDark ? "#FFFFFF" : "#111317"} hlBg={acc} hlFg={accInk} lang={lang} />
@@ -436,21 +410,21 @@ const StudioShotRenderer: React.FC<{
           </TactileCard>
         )}
 
-        {/* 11. GIGNILO BOT + TELEGRAM & WHATSAPP CHANNELS CARD */}
+        {/* 17. CRYSTAL-CLEAR GIGNILO ECOSYSTEM CARD (ZERO "skill ප්‍රශ්න"!) */}
         {shot.type === "bot_card" && (
           <TelegramCard
-            handle={shot.bot_handle || "@GigniloBot"}
-            subtitle={shot.bot_sub || "Telegram Channels + WhatsApp + Bot"}
-            feature1Title={shot.f1_title || "STEP 01 • PERSONAL FEED"}
-            feature1Body={shot.f1_body || (isSi ? "ඔයාගේ skills දීලා scam-screen කරපු remote jobs ගන්න" : "Answer quick skill questions for matched remote alerts")}
-            feature2Title={shot.f2_title || "STEP 02 • FREE SCAM CHECK"}
-            feature2Body={shot.f2_body || (isSi ? "Scam Check button එකෙන් ඕනෑම offer එකක් නොමිලේ බලාගන්න" : "Tap Scam Check inside the bot to screen any offer free")}
+            handle={shot.bot_handle || "GIGNILO • @GigniloBot"}
+            subtitle={shot.bot_sub || "Free Scam-Screened Job Network"}
+            feature1Title={shot.f1_title || "JOBS • TASKS • GIGS • BOUNTIES"}
+            feature1Body={shot.f1_body || (isSi ? "දිනපතා scam-screen කරපු remote jobs, local jobs, gigs සහ bounties" : "Daily scam-screened remote jobs, freelance gigs & bounties")}
+            feature2Title={shot.f2_title || "@GIGNILOBOT • PERSONAL ALERTS & SCAM CHECK"}
+            feature2Body={shot.f2_body || (isSi ? "ඔයාට ගැළපෙන job alerts සහ සැක offer නොමිලේ Scam Check කරගන්න" : "Personal job alerts matched to you + Free Scam Check on any offer")}
             accent={acc}
             lang={lang}
           />
         )}
 
-        {/* 12. CRISP BRAND OUTRO */}
+        {/* 18. CRISP BRAND OUTRO */}
         {shot.type === "brand_outro" && (
           <div style={{ width: "100%", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
             <div style={{ width: 132, height: 132, borderRadius: 32, backgroundColor: "#FFFFFF", color: "#111317", fontFamily: KIT_FONT_UI, fontSize: 78, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 28, boxShadow: `0 0 48px ${acc}55` }}>
@@ -463,7 +437,7 @@ const StudioShotRenderer: React.FC<{
               {shot.outro_handle || "@GigniloBot • Link in Bio"}
             </div>
             <div style={{ fontFamily: kitFont(lang), fontSize: 30, fontWeight: 700, color: isDark ? "#CBD5E1" : "#334155", lineHeight: 1.35 }}>
-              {shot.outro_sub || "Telegram Channels • WhatsApp Channel • Free Scam Check"}
+              {shot.outro_sub || "Free Telegram & WhatsApp Channels • @GigniloBot Scam Check"}
             </div>
           </div>
         )}
@@ -489,8 +463,8 @@ export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
       ? Math.round(nextShot.start_s * fps)
       : typeof shot.end_s === "number"
       ? Math.round(shot.end_s * fps)
-      : start + Math.max(24, Math.round(shot.duration_s * fps));
-    const dur = Math.max(18, end - start);
+      : start + Math.max(36, Math.round(shot.duration_s * fps));
+    const dur = Math.max(36, end - start); // Minimum 1.2s hold so NO shot ever flashes past unreadably!
     cursor = start + dur;
     return { shot, start, dur, idx: i };
   });
@@ -503,7 +477,6 @@ export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
     <AbsoluteFill style={{ backgroundColor: theme.darkBg }}>
       {timeline.map(({ shot, start, dur, idx }) => {
         const isLast = idx === timeline.length - 1;
-        // 8-frame overlap eliminates black flashes between transitions!
         const holdUnder = isLast ? dur : dur + 8;
         return (
           <Sequence key={shot.id || idx} from={start} durationInFrames={holdUnder}>
