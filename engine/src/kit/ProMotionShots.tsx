@@ -4,6 +4,14 @@ import { ensureVividAccent, inkOnColor } from "../utils/colorGuard";
 import { FramedMedia, KIT_FONT_UI, KineticWords, kitFont } from "./MotionKit";
 import type { StyleTheme } from "./styles";
 
+function detectMediaKind(file?: string, fallback?: "video" | "image"): "video" | "image" {
+  const f = (file || "").toLowerCase();
+  if (f.endsWith(".mp4") || f.endsWith(".webm") || f.endsWith(".mov")) return "video";
+  if (f.endsWith(".jpg") || f.endsWith(".jpeg") || f.endsWith(".png") || f.endsWith(".webp")) return "image";
+  return fallback || "image";
+}
+
+
 /**
  * 1. CAUTION SLAM (`caution_slam`):
  *    3D tilted hero poster card + diagonal animated yellow/black caution tape bars sweeping across!
@@ -934,7 +942,7 @@ export const SocialPostCardShot: React.FC<{
         {/* Embedded REAL Verified Photo / Video */}
         {mediaFile && (
           <div style={{ borderRadius: 24, overflow: "hidden" }}>
-            <FramedMedia file={mediaFile} kind={mediaType || "image"} height={520} accent={acc} />
+            <FramedMedia file={mediaFile} kind={detectMediaKind(mediaFile, mediaType)} height={520} accent={acc} />
           </div>
         )}
 
@@ -959,10 +967,12 @@ export const ClapperFilmstripShot: React.FC<{
   headline: string;
   subtext?: string;
   mediaFile?: string;
+  mediaType?: "video" | "image";
   mediaFile2?: string;
+  mediaType2?: "video" | "image";
   theme: StyleTheme;
   lang: string;
-}> = ({ badge, headline, subtext, mediaFile, mediaFile2, theme, lang }) => {
+}> = ({ badge, headline, subtext, mediaFile, mediaType, mediaFile2, mediaType2, theme, lang }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const acc = ensureVividAccent(theme.accent);
@@ -1038,7 +1048,7 @@ export const ClapperFilmstripShot: React.FC<{
                       boxShadow: "0 18px 36px rgba(0,0,0,0.45)",
                     }}
                   >
-                    <FramedMedia file={mediaFile} kind="image" height={240} accent={acc} />
+                    <FramedMedia file={mediaFile} kind={detectMediaKind(mediaFile, mediaType)} height={240} accent={acc} />
                   </div>
                 )}
                 {mediaFile2 && mediaFile2 !== mediaFile && (
@@ -1052,7 +1062,7 @@ export const ClapperFilmstripShot: React.FC<{
                       boxShadow: "0 18px 36px rgba(0,0,0,0.45)",
                     }}
                   >
-                    <FramedMedia file={mediaFile2} kind="image" height={240} accent={theme.accent2} />
+                    <FramedMedia file={mediaFile2} kind={detectMediaKind(mediaFile2, mediaType2)} height={240} accent={theme.accent2} />
                   </div>
                 )}
               </div>

@@ -60,6 +60,14 @@ import {
 } from "../kit/styles";
 import { ensureVividAccent, inkOnColor } from "../utils/colorGuard";
 
+function detectMediaKind(file?: string, fallback?: "video" | "image"): "video" | "image" {
+  const f = (file || "").toLowerCase();
+  if (f.endsWith(".mp4") || f.endsWith(".webm") || f.endsWith(".mov")) return "video";
+  if (f.endsWith(".jpg") || f.endsWith(".jpeg") || f.endsWith(".png") || f.endsWith(".webp")) return "image";
+  return fallback || "image";
+}
+
+
 export type StudioShotType =
   | "sticker_hook"
   | "stat_slam"
@@ -244,17 +252,17 @@ const StudioShotRenderer: React.FC<{
     return <EchoWallShot headline={shot.headline || ""} highlight={shot.highlight} theme={theme} lang={lang} />;
   }
   if (shot.type === "social_post_card") {
-    return <SocialPostCardShot badge={shot.badge} headline={shot.headline || ""} mediaFile={shot.media_file} mediaType={shot.media_type} theme={theme} lang={lang} />;
+    return <SocialPostCardShot badge={shot.badge} headline={shot.headline || ""} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} theme={theme} lang={lang} />;
   }
   if (shot.type === "clapper_filmstrip") {
-    return <ClapperFilmstripShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaFile2={shot.media_file_2} theme={theme} lang={lang} />;
+    return <ClapperFilmstripShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} mediaFile2={shot.media_file_2} mediaType2={detectMediaKind(shot.media_file_2, shot.media_type_2)} theme={theme} lang={lang} />;
   }
 
   // 1. FULL-BLEED CINEMA B-ROLL
   if (shot.type === "full_broll") {
     return (
       <AbsoluteFill>
-        <FullBleedBroll file={shot.media_file} kind={shot.media_type || "video"} darkness={0.48} seed={idx} />
+        <FullBleedBroll file={shot.media_file} kind={detectMediaKind(shot.media_file, shot.media_type || "video")} darkness={0.48} seed={idx} />
         <AbsoluteFill style={{ padding: "150px 56px 320px", justifyContent: "space-between" }}>
           <div>
             {shot.badge && (
@@ -281,10 +289,10 @@ const StudioShotRenderer: React.FC<{
     return (
       <DualVideoSplitShot
         topFile={shot.media_file}
-        topKind={shot.media_type || "video"}
+        topKind={detectMediaKind(shot.media_file, shot.media_type || "video")}
         topLabel={shot.top_label || shot.left_label || shot.headline}
         bottomFile={shot.media_file_2 || shot.media_file}
-        bottomKind={shot.media_type_2 || shot.media_type || "image"}
+        bottomKind={detectMediaKind(shot.media_file_2 || shot.media_file, shot.media_type_2 || shot.media_type)}
         bottomLabel={shot.bottom_label || shot.right_label || shot.subtext}
         centerBadge={shot.center_badge || shot.badge || "VS"}
         theme={theme}
@@ -366,7 +374,7 @@ const StudioShotRenderer: React.FC<{
             radius={theme.cardRadius}
             padding="24px 24px"
           >
-            <FramedMedia file={shot.media_file} kind={shot.media_type || "image"} height={490} badge={shot.badge} accent={acc} />
+            <FramedMedia file={shot.media_file} kind={detectMediaKind(shot.media_file, shot.media_type)} height={490} badge={shot.badge} accent={acc} />
             <div style={{ marginTop: 22 }}>
               <KineticWords text={shot.headline || ""} highlight={shot.highlight} size={isSi ? 48 : 54} color={isDark ? "#FFFFFF" : "#111317"} hlBg={acc} hlFg={accInk} lang={lang} />
             </div>
@@ -384,11 +392,11 @@ const StudioShotRenderer: React.FC<{
             {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
             <div style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 18, width: "100%" }}>
               <div style={{ transform: `rotate(${-1.1 * theme.tiltScale}deg)` }}>
-                <FramedMedia file={shot.media_file} kind={shot.media_type || "video"} height={540} badge={shot.badge || "LIVE"} accent={acc} />
+                <FramedMedia file={shot.media_file} kind={detectMediaKind(shot.media_file, shot.media_type || "video")} height={540} badge={shot.badge || "LIVE"} accent={acc} />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 18, transform: `rotate(${1.0 * theme.tiltScale}deg)` }}>
-                <FramedMedia file={shot.media_file_2 || shot.media_file} kind={shot.media_type_2 || shot.media_type || "image"} height={261} accent={theme.accent2} />
-                <FramedMedia file={shot.media_file_3 || shot.media_file_2 || shot.media_file} kind={shot.media_type_3 || shot.media_type_2 || "image"} height={261} accent={theme.danger} />
+                <FramedMedia file={shot.media_file_2 || shot.media_file} kind={detectMediaKind(shot.media_file_2 || shot.media_file, shot.media_type_2 || shot.media_type)} height={261} accent={theme.accent2} />
+                <FramedMedia file={shot.media_file_3 || shot.media_file_2 || shot.media_file} kind={detectMediaKind(shot.media_file_3 || shot.media_file_2 || shot.media_file, shot.media_type_3 || shot.media_type_2 || shot.media_type)} height={261} accent={theme.danger} />
               </div>
             </div>
           </div>
@@ -468,7 +476,7 @@ const StudioShotRenderer: React.FC<{
             </div>
             {shot.media_file && (
               <div style={{ marginBottom: 22 }}>
-                <FramedMedia file={shot.media_file} kind={shot.media_type || "image"} height={280} accent={acc} />
+                <FramedMedia file={shot.media_file} kind={detectMediaKind(shot.media_file, shot.media_type)} height={280} accent={acc} />
               </div>
             )}
             <div style={{ fontFamily: kitFont(lang), fontSize: isSi ? 42 : 46, fontWeight: 800, color: "#111317", lineHeight: isSi ? 1.4 : 1.28 }}>
@@ -560,10 +568,10 @@ const StudioShotRenderer: React.FC<{
             headline={shot.headline}
             highlight={shot.highlight}
             file1={shot.media_file}
-            kind1={shot.media_type || "image"}
+            kind1={detectMediaKind(shot.media_file, shot.media_type)}
             caption1={shot.caption_1 || shot.badge}
             file2={shot.media_file_2}
-            kind2={shot.media_type_2 || "image"}
+            kind2={detectMediaKind(shot.media_file_2, shot.media_type_2)}
             caption2={shot.caption_2 || shot.subtext}
             theme={theme}
             isDark={isDark}
