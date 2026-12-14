@@ -1,9 +1,12 @@
 """
-V25 Parallel 4-Tier High-Accuracy Media & Free Bespoke AI Art Engine (`factory/media.py`).
-  - Tier 1: Exact Named Entity Photo (Wikipedia Pageimages + Wikimedia Commons -> e.g. Kusal Mendis!)
-  - Tier 2: Free Bespoke AI Editorial Art (Gemini Image -> FREE Pollinations.ai Flux fallback, up to 8/video!)
-  - Tier 3 & 4: Strict Mood & Context Vision-Scored (>=7/10) Pixabay HD Videos & Wikimedia Real Photos
-  - Runs across 6 parallel threads (~25-40s total!). Zero duplicate reuse across an episode!
+V26 100% Real-Photography & HD Video Engine (`factory/media.py`).
+ZERO fake AI-generated cartoons! ZERO random palm-tree/beach stock on cricket/history stories!
+  - Tier 1: Exact Named Entity Photo (Wikipedia Pageimages API -> Kusal Mendis, Virat Kohli, Sigiriya, etc.)
+  - Tier 2: Source Wikipedia Article Photo Gallery (`prop=images` -> real archival photos inside the article!)
+  - Tier 3: Wikimedia Commons Real Photo Search (strict >=7/10 Vision Gate!)
+  - Tier 4: Pixabay HD Videos & Photos (strict >=7/10 Vision Gate — ZERO blind `pick=1`!)
+  - If NO real photo passes >=7/10 Vision Gate, returns None so `runner.py` upgrades the shot into a
+    crisp After-Effects motion graphic (`sparkle_pop`, `echo_wall`, `typing_notes`, `neon_pill_grid`, etc.)!
 """
 import base64
 from concurrent.futures import ThreadPoolExecutor
@@ -14,23 +17,22 @@ import os
 from pathlib import Path
 import re
 import threading
-import urllib.parse
 from urllib.parse import urlparse
 import httpx
 from PIL import Image, ImageDraw
 from factory.llm import RelayRouter
 
 log = logging.getLogger("vf.media")
-UA = {"User-Agent": "GigniloVideoFactory/5.0 (https://gignilo.org; editorial documentary)"}
+UA = {"User-Agent": "GigniloVideoFactory/6.0 (https://gignilo.org; documentary research)"}
 
 
 def _slug(key: str, ext: str) -> str:
     h = hashlib.sha1(key.encode("utf-8")).hexdigest()[:10]
     clean = "".join(ch if ch.isalnum() else "_" for ch in key.lower()).strip("_")[:22]
-    return f"v25_{clean}_{h}{ext}"
+    return f"v26_{clean}_{h}{ext}"
 
 
-def _download_bytes(url: str, timeout: int = 25) -> bytes | None:
+def _download_bytes(url: str, timeout: int = 22) -> bytes | None:
     try:
         with httpx.Client(timeout=timeout, follow_redirects=True, headers=UA) as client:
             r = client.get(url)
@@ -41,53 +43,16 @@ def _download_bytes(url: str, timeout: int = 25) -> bytes | None:
     return None
 
 
-def _collect_gemini_keys() -> list[str]:
-    raw = os.getenv("GEMINI_API_KEYS", "") + "," + os.getenv("GEMINI_API_KEY", "")
-    keys: list[str] = []
-    for k in re.split(r"[,;\s]+", raw):
-        k = k.strip()
-        if k and k not in keys:
-            keys.append(k)
-    return keys
-
-
 def _save_jpeg(raw: bytes, dest: Path, max_side: int = 1280) -> bool:
     try:
         im = Image.open(io.BytesIO(raw)).convert("RGB")
-        if im.width < 320 or im.height < 220:
+        if im.width < 340 or im.height < 240:
             return False
         im.thumbnail((max_side, max_side))
         im.save(dest, format="JPEG", quality=88)
         return True
     except Exception:
         return False
-
-
-def fetch_wikipedia_lead_image(source_url: str, cache_dir: Path) -> tuple[str, str] | None:
-    if not source_url or "wikipedia.org/wiki/" not in source_url:
-        return None
-    try:
-        slug = urlparse(source_url).path.split("/wiki/")[-1].strip("/")
-        if not slug:
-            return None
-        with httpx.Client(timeout=14, headers=UA, follow_redirects=True) as client:
-            r = client.get(f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}")
-        if r.status_code != 200:
-            return None
-        d = r.json()
-        img_url = ((d.get("originalimage") or {}).get("source")) or ((d.get("thumbnail") or {}).get("source")) or ""
-        if not img_url or img_url.lower().endswith((".svg", ".gif", ".tif", ".tiff")):
-            return None
-        out_name = _slug(f"wikilead_{slug}", ".jpg")
-        dest = cache_dir / out_name
-        if dest.exists():
-            return out_name, "image"
-        raw = _download_bytes(img_url, timeout=22)
-        if raw and len(raw) > 10_000 and _save_jpeg(raw, dest):
-            return out_name, "image"
-    except Exception:
-        pass
-    return None
 
 
 def _vision_pick_best(
@@ -130,8 +95,8 @@ def _vision_pick_best(
     sheet.save(buf, format="JPEG", quality=76)
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
 
-    entity_rule = f"EXACT ENTITY CHECK: Must genuinely depict '{entity_name}' (score <= 3 if wrong person/place!). " if entity_name else ""
-    mood_rule = f"MOOD CHECK: Shot mood is '{shot_mood}'. REJECT (score 1) smiling/happy stock on loss/mystery/danger/serious scenes! " if shot_mood else ""
+    entity_rule = f"EXACT ENTITY CHECK: Must genuinely be a REAL photograph of '{entity_name}' (score <= 2 if wrong person, cartoon, or generic!). " if entity_name else ""
+    mood_rule = f"MOOD CHECK: Shot mood is '{shot_mood}'. REJECT (score 1) smiling/happy faces on loss/mystery/danger scenes! " if shot_mood else ""
 
     try:
         res = router.complete_messages(
@@ -140,10 +105,10 @@ def _vision_pick_best(
                 {
                     "role": "system",
                     "content": (
-                        "You are an uncompromising Vox / Netflix Documentary Picture Editor inspecting a 2x2 grid (#1-#4). "
+                        "You are an uncompromising Documentary Picture Editor inspecting a 2x2 grid (#1-#4). "
                         f"{entity_rule}{mood_rule}"
-                        "REJECT (pick: 0, score <= 4): wrong person, cheesy cartoon clip-art, random smiling faces on serious scenes, "
-                        "unrelated logos/living rooms/coffee mugs, watermarks, or off-topic scenes! "
+                        "STRICTLY REJECT (pick: 0, score <= 4): wrong person, cartoons/clipart, beaches/palm trees on sports/history/tech topics, "
+                        "random smiling faces on serious scenes, unrelated living rooms/coffee mugs/flowers, watermarks, maps/diagrams with tiny text, or anything off-topic! "
                         'Return ONLY JSON: {"pick": 0|1|2|3|4, "score": 1..10, "reason": "short"}'
                     ),
                 },
@@ -152,7 +117,7 @@ def _vision_pick_best(
                     "content": [
                         {
                             "type": "text",
-                            "text": f"Story: '{story_topic}' | Headline: '{shot_headline}' | Entity: '{entity_name}' | Mood: '{shot_mood}' | Query: '{query}'. Pick best (#1-#{len(imgs)}) with score >= {min_score}/10, else pick: 0. JSON only.",
+                            "text": f"Story: '{story_topic}' | Headline: '{shot_headline}' | Entity: '{entity_name}' | Mood: '{shot_mood}' | Query: '{query}'. Pick best REAL photo (#1-#{len(imgs)}) with score >= {min_score}/10, else pick: 0. JSON only.",
                         },
                         {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
                     ],
@@ -165,12 +130,86 @@ def _vision_pick_best(
         j = res.get("json") or {}
         pick = int(j.get("pick") or 0)
         score = int(j.get("score") or 0)
-        log.info("Vision Gate '%s' (entity='%s', mood='%s') -> pick=#%d score=%d/10", query[:45], entity_name, shot_mood, pick, score)
+        log.info("Vision Real-Photo Gate '%s' (entity='%s') -> pick=#%d score=%d/10", query[:45], entity_name, pick, score)
         if pick <= 0 or pick > len(imgs) or score < min_score:
             return 0
         return pick
     except Exception:
         return 1 if entity_name else 0
+
+
+def fetch_wikipedia_lead_image(source_url: str, cache_dir: Path) -> tuple[str, str] | None:
+    if not source_url or "wikipedia.org/wiki/" not in source_url:
+        return None
+    try:
+        slug = urlparse(source_url).path.split("/wiki/")[-1].strip("/")
+        if not slug:
+            return None
+        with httpx.Client(timeout=14, headers=UA, follow_redirects=True) as client:
+            r = client.get(f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}")
+        if r.status_code != 200:
+            return None
+        d = r.json()
+        img_url = ((d.get("originalimage") or {}).get("source")) or ((d.get("thumbnail") or {}).get("source")) or ""
+        if not img_url or img_url.lower().endswith((".svg", ".gif", ".tif", ".tiff")):
+            return None
+        out_name = _slug(f"wikilead_{slug}", ".jpg")
+        dest = cache_dir / out_name
+        if dest.exists():
+            return out_name, "image"
+        raw = _download_bytes(img_url, timeout=22)
+        if raw and len(raw) > 10_000 and _save_jpeg(raw, dest):
+            return out_name, "image"
+    except Exception:
+        pass
+    return None
+
+
+def fetch_wikipedia_article_gallery(source_url: str, cache_dir: Path, max_photos: int = 4) -> list[tuple[str, str]]:
+    """Extracts REAL embedded archival photographs directly from the source Wikipedia page!"""
+    if not source_url or "wikipedia.org/wiki/" not in source_url:
+        return []
+    out: list[tuple[str, str]] = []
+    try:
+        slug = urlparse(source_url).path.split("/wiki/")[-1].strip("/")
+        if not slug:
+            return []
+        with httpx.Client(timeout=14, headers=UA, follow_redirects=True) as client:
+            r = client.get(
+                "https://en.wikipedia.org/w/api.php",
+                params={
+                    "action": "query",
+                    "titles": slug.replace("_", " "),
+                    "generator": "images",
+                    "gimlimit": "12",
+                    "prop": "imageinfo",
+                    "iiprop": "url|size|mime",
+                    "iiurlwidth": "960",
+                    "format": "json",
+                },
+            )
+        if r.status_code != 200:
+            return []
+        pages = (r.json().get("query") or {}).get("pages") or {}
+        for p in pages.values():
+            if len(out) >= max_photos:
+                break
+            title = str(p.get("title") or "").lower()
+            if any(skip in title for skip in ("icon", "logo", "flag", "commons-", "edit-", "map", "diagram", "coat_of_arms", "signature")):
+                continue
+            ii = (p.get("imageinfo") or [{}])[0]
+            mime = str(ii.get("mime") or "")
+            w, h = int(ii.get("width") or 0), int(ii.get("height") or 0)
+            u = str(ii.get("thumburl") or ii.get("url") or "")
+            if not u or mime not in ("image/jpeg", "image/png") or w < 500 or h < 340:
+                continue
+            fname = _slug(f"wikigal_{slug}_{title}", ".jpg")
+            dest = cache_dir / fname
+            if dest.exists() or ((raw := _download_bytes(u, timeout=20)) and _save_jpeg(raw, dest)):
+                out.append((fname, "image"))
+    except Exception:
+        pass
+    return out
 
 
 def fetch_entity_photo(
@@ -221,7 +260,7 @@ def fetch_entity_photo(
                     if fname not in used_files:
                         dest = cache_dir / fname
                         if dest.exists() or ((raw := _download_bytes(chosen["url"], timeout=22)) and _save_jpeg(raw, dest)):
-                            log.info("✅ EXACT ENTITY PHOTO: '%s' -> %s", clean_ent, fname)
+                            log.info("✅ REAL ENTITY PHOTO LOCKED: '%s' -> %s", clean_ent, fname)
                             return fname, "image"
     except Exception:
         pass
@@ -289,70 +328,6 @@ def fetch_wikimedia_commons_image(
             return fname, "image"
     except Exception:
         pass
-    return None
-
-
-def generate_bespoke_editorial_art(
-    art_prompt: str,
-    cache_dir: Path,
-    *,
-    story_topic: str = "",
-    shot_mood: str = "",
-) -> tuple[str, str] | None:
-    """
-    2-Tier FREE Bespoke AI Editorial Illustration Engine:
-      1) Gemini Native Image Gen (`gemini-2.5-flash-image` via user's `GEMINI_API_KEYS`)
-      2) FREE Pollinations.ai Flux (`https://image.pollinations.ai/prompt/...` — zero API key, photorealistic editorial!)
-    Guarantees bespoke scene-matched artwork whenever stock/Wikipedia doesn't have the exact visual!
-    """
-    if not art_prompt:
-        return None
-    fname = _slug(f"aiart_{shot_mood}_{art_prompt}", ".jpg")
-    dest = cache_dir / fname
-    if dest.exists():
-        return fname, "image"
-
-    mood_cue = f"Mood: {shot_mood}. " if shot_mood else ""
-    full_prompt = (
-        f"Cinematic National Geographic documentary photograph / editorial artwork: {art_prompt}. "
-        f"Context: {story_topic}. {mood_cue}"
-        "Dramatic lighting, ultra-detailed, photorealistic, vertical composition, NO text, NO letters, NO watermarks."
-    )
-
-    # Provider 1: Gemini Image Gen
-    keys = _collect_gemini_keys()
-    for api_key in keys[:2]:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key={api_key}"
-        payload = {
-            "contents": [{"parts": [{"text": full_prompt}]}],
-            "generationConfig": {"responseModalities": ["IMAGE"]},
-        }
-        try:
-            with httpx.Client(timeout=28) as client:
-                r = client.post(url, json=payload)
-            if r.status_code == 200:
-                parts = (((r.json().get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
-                for part in parts:
-                    inline = part.get("inlineData") or part.get("inline_data")
-                    if inline and inline.get("data"):
-                        raw = base64.b64decode(inline["data"])
-                        if len(raw) > 12_000 and _save_jpeg(raw, dest, max_side=1280):
-                            log.info("🎨 Bespoke Gemini Art generated -> %s", fname)
-                            return fname, "image"
-        except Exception:
-            continue
-
-    # Provider 2: FREE Pollinations.ai Flux (No API key required, crisp photorealistic vertical art!)
-    try:
-        enc_p = urllib.parse.quote(full_prompt[:320], safe="")
-        seed = int(hashlib.md5(art_prompt.encode()).hexdigest()[:6], 16)
-        pol_url = f"https://image.pollinations.ai/prompt/{enc_p}?width=768&height=1024&model=flux&nologo=true&seed={seed}"
-        raw = _download_bytes(pol_url, timeout=26)
-        if raw and len(raw) > 15_000 and _save_jpeg(raw, dest, max_side=1280):
-            log.info("🎨 Bespoke Flux Editorial Art generated -> %s", fname)
-            return fname, "image"
-    except Exception as e:
-        log.debug("Pollinations Flux skipped: %s", str(e)[:80])
     return None
 
 
@@ -436,18 +411,29 @@ def populate_scene_media(
     source_url: str = "",
     story_topic: str = "",
 ) -> list[dict]:
-    """V25 Parallel 6-Thread High-Accuracy Visual Pipeline (Exact Entity -> Bespoke AI Art -> Vision-Scored Stock!)."""
+    """
+    V26 Parallel 6-Thread 100% REAL Photo & HD Video Pipeline (ZERO Fake AI Cartoons!).
+    Pulls ONLY verified real photos (Exact Wikipedia Entity -> Wikipedia Article Gallery ->
+    Wikimedia Commons -> Strict >=7/10 Vision-Scored Pixabay HD Videos/Photos).
+    """
     cache_dir.mkdir(parents=True, exist_ok=True)
     px_key = os.getenv("PIXABAY_API_KEY", "").strip()
     used_px_ids: set[int] = set()
     used_wmc_urls: set[str] = set()
     used_files: set[str] = set()
     lock = threading.Lock()
-    wiki_lead = fetch_wikipedia_lead_image(source_url, cache_dir) if source_url else None
-    state = {"wiki_used": False, "ai_art_count": 0}
-    MAX_AI_ART_PER_VIDEO = 8
 
-    def _claim_file(res: tuple[str, str] | None) -> tuple[str, str] | None:
+    wiki_lead = fetch_wikipedia_lead_image(source_url, cache_dir) if source_url else None
+    wiki_gallery = fetch_wikipedia_article_gallery(source_url, cache_dir, max_photos=4) if source_url else []
+    gallery_pool = [g for g in ([wiki_lead] + wiki_gallery) if g]
+    gal_idx = {"i": 0}
+
+    MEDIA_TYPES = {
+        "full_broll", "media_card", "media_mosaic", "dual_video_split",
+        "polaroid_stack", "doc_highlight", "social_post_card", "clapper_filmstrip",
+    }
+
+    def _claim(res: tuple[str, str] | None) -> tuple[str, str] | None:
         if not res:
             return None
         with lock:
@@ -456,28 +442,26 @@ def populate_scene_media(
             used_files.add(res[0])
             return res
 
-    def _try_ai_art(prompt: str, mood: str) -> tuple[str, str] | None:
+    def _next_gallery() -> tuple[str, str] | None:
         with lock:
-            if state["ai_art_count"] >= MAX_AI_ART_PER_VIDEO:
-                return None
-            state["ai_art_count"] += 1
-        art_res = generate_bespoke_editorial_art(prompt, cache_dir, story_topic=story_topic, shot_mood=mood)
-        claimed = _claim_file(art_res)
-        if not claimed:
-            with lock:
-                state["ai_art_count"] = max(0, state["ai_art_count"] - 1)
-        return claimed
+            while gal_idx["i"] < len(gallery_pool):
+                cand = gallery_pool[gal_idx["i"]]
+                gal_idx["i"] += 1
+                if cand[0] not in used_files:
+                    used_files.add(cand[0])
+                    return cand
+        return None
 
     def _process_one(sc: dict) -> dict:
         sc2 = dict(sc)
-        if sc2.get("type") in ("ai_animation", "brand_outro", "stat_slam", "quote_spotlight", "kinetic_marquee"):
+        if sc2.get("type") not in MEDIA_TYPES:
             return sc2
 
         ent = str(sc2.get("entity_name") or "").strip()
         hl = str(sc2.get("headline") or "").strip()
         mood = str(sc2.get("shot_mood") or "").strip()
 
-        # Tier 1: Exact Named Entity Photo (e.g. Kusal Mendis, Sigiriya, etc.)
+        # Tier 1: Exact Named Entity Real Photo (Wikipedia -> Wikimedia Commons)
         if ent and not sc2.get("media_file"):
             ent_res = fetch_entity_photo(
                 ent, cache_dir, used_files, router,
@@ -486,29 +470,17 @@ def populate_scene_media(
                 ent, cache_dir, used_wmc_urls, router,
                 story_topic=story_topic, shot_headline=hl, shot_mood=mood, entity_name=ent,
             )
-            claimed = _claim_file(ent_res)
+            claimed = _claim(ent_res)
             if claimed:
                 sc2["media_file"], sc2["media_type"] = claimed
 
-        # Tier 1B: Official Wikipedia Story Lead Photo
-        if sc2.get("use_source_image") and wiki_lead and not sc2.get("media_file"):
-            with lock:
-                can_use = not state["wiki_used"]
-                if can_use:
-                    state["wiki_used"] = True
-            if can_use:
-                claimed = _claim_file(wiki_lead)
-                if claimed:
-                    sc2["media_file"], sc2["media_type"] = claimed
+        # Tier 2: Source Wikipedia Article Real Photo Gallery
+        if sc2.get("use_source_image") and not sc2.get("media_file"):
+            g = _next_gallery()
+            if g:
+                sc2["media_file"], sc2["media_type"] = g
 
-        # Tier 2: Director-requested Bespoke AI Editorial Art
-        art_prompt = str(sc2.get("art_prompt") or "").strip()
-        if not sc2.get("media_file") and art_prompt:
-            claimed = _try_ai_art(art_prompt, mood)
-            if claimed:
-                sc2["media_file"], sc2["media_type"] = claimed
-
-        # Tier 3 & 4: Vision-Scored (>=7/10) Pixabay HD Video / Wikimedia Real Photo -> Bespoke AI Art Rescue!
+        # Tier 3 & 4: Vision-Scored (>=7/10) Pixabay HD Video / Wikimedia Real Photo
         q = str(sc2.get("media_query") or "").strip()
         kind = str(sc2.get("media_kind") or "video").lower()
         if q and not sc2.get("media_file"):
@@ -523,39 +495,36 @@ def populate_scene_media(
                     res = fetch_wikimedia_commons_image(q, cache_dir, used_wmc_urls, router, story_topic=story_topic, shot_headline=hl, shot_mood=mood, entity_name=ent)
                 if not res:
                     res = _fetch_verified_pixabay(q, "photo", cache_dir, px_key, used_px_ids, router, story_topic=story_topic, shot_headline=hl, shot_mood=mood)
-
-            claimed = _claim_file(res)
-            if not claimed:
-                claimed = _try_ai_art(f"{q} — {hl or story_topic}", mood)
+            claimed = _claim(res)
             if claimed:
                 sc2["media_file"], sc2["media_type"] = claimed
 
-        # Secondary & tertiary slots (STRICT distinct files!)
-        for qk, ek, ak, fk, tk in [
-            ("media_query_2", "entity_name_2", "art_prompt_2", "media_file_2", "media_type_2"),
-            ("media_query_3", "entity_name_3", "art_prompt_3", "media_file_3", "media_type_3"),
+        # Fallback to unused real source Wikipedia gallery photo if story beat (act < 4)
+        if not sc2.get("media_file") and int(sc2.get("act", 0)) < 4:
+            g = _next_gallery()
+            if g:
+                sc2["media_file"], sc2["media_type"] = g
+
+        # Secondary & tertiary media slots (STRICT distinct real photos only!)
+        for qk, ek, fk, tk in [
+            ("media_query_2", "entity_name_2", "media_file_2", "media_type_2"),
+            ("media_query_3", "entity_name_3", "media_file_3", "media_type_3"),
         ]:
             ent_s = str(sc2.get(ek) or "").strip()
             qs = str(sc2.get(qk) or "").strip()
-            aps = str(sc2.get(ak) or "").strip()
             claimed_s = None
             if ent_s:
-                claimed_s = _claim_file(fetch_entity_photo(ent_s, cache_dir, used_files, router, story_topic=story_topic, shot_headline=hl, shot_mood=mood))
-            if not claimed_s and aps:
-                claimed_s = _try_ai_art(aps, mood)
+                claimed_s = _claim(fetch_entity_photo(ent_s, cache_dir, used_files, router, story_topic=story_topic, shot_headline=hl, shot_mood=mood))
             if not claimed_s and qs:
                 res_s = (
                     fetch_wikimedia_commons_image(qs, cache_dir, used_wmc_urls, router, story_topic=story_topic, shot_headline=hl, shot_mood=mood)
                     or _fetch_verified_pixabay(qs, "photo", cache_dir, px_key, used_px_ids, router, story_topic=story_topic, shot_headline=hl, shot_mood=mood)
                 )
-                claimed_s = _claim_file(res_s)
-            if not claimed_s and (aps or qs):
-                claimed_s = _try_ai_art(aps or f"{qs} ({story_topic})", mood)
+                claimed_s = _claim(res_s)
             if claimed_s:
                 sc2[fk], sc2[tk] = claimed_s
 
         return sc2
 
     with ThreadPoolExecutor(max_workers=6) as ex:
-        out = list(ex.map(_process_one, scenes))
-    return out
+        return list(ex.map(_process_one, scenes))

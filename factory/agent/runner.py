@@ -43,7 +43,8 @@ from factory.media import populate_scene_media
 from factory.package.social import generate_video_social_pack
 from factory.qc.ffcheck import check_rendered_mp4
 from factory.qc.vision import run_vision_qc
-from factory.render.fast_engine import render_fast_video
+import os as _os
+import subprocess
 from factory.script.writer import write_and_verify_script
 from factory.storage import upload_to_media_release
 from factory.story.harvest import harvest_facts
@@ -210,15 +211,19 @@ def _render_lightning_bundle(
             router, script, style_id, jobs, lang=lang, region=region, format_id=format_id, beat_durations=beat_durations
         )
 
-    # 4. 4-Tier Entity-Exact + Strict Vision-Scored (>=7/10) Media & Bespoke AI Art Fetch!
-    cache_dir = OUT / "_media_cache"
+    # 4. 100% Real-Photography & HD Video Fetch directly into Remotion `engine/public/cache`!
+    cache_dir = ENGINE / "public" / "cache"
     shots_ready = populate_scene_media(
         shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic
     )
-    # Clean Anti-Empty-Box Guard: convert missing-media shots cleanly to kinetic typography (zero hardcoded graphics!)
+    # Smart After-Effects Upgrade Guard: if NO real photo passed >=7/10 Vision Gate, upgrade to a
+    # crisp `video_3`-style AE motion graphic (NEVER fake AI cartoons or random beach stock!)
+    ae_upgrade = ["sparkle_pop", "typing_notes", "echo_wall", "neon_pill_grid", "chat_bubble_zoom", "playlist_card"]
     for i_m, sh in enumerate(shots_ready):
         if sh.get("type") in MEDIA_SHOT_TYPES and not sh.get("media_file"):
-            sh["type"] = "quote_spotlight" if i_m % 2 == 0 else "kinetic_marquee"
+            sh["type"] = ae_upgrade[i_m % len(ae_upgrade)]
+            if sh["type"] in ("neon_pill_grid", "playlist_card") and not sh.get("items"):
+                sh["items"] = [w.rstrip(",.;:") for w in str(sh.get("headline") or "FAST CUT LIVE").split()[:4]]
 
     # 5. Bind shots strictly onto exact spoken phrase timestamps + unclipped outro tail!
     timed_shots, total_dur = bind_shots_to_phrases(
@@ -242,24 +247,24 @@ def _render_lightning_bundle(
         "totalDurationSec": total_dur,
         "shots": timed_shots,
         "words": aligned_words,
+        "footer": "Pay & eligibility vary • Never pay to apply",
     }
-    (work / "studio_props.json").write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
+    props_path = work / "studio_props.json"
+    props_path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 6. PURE PYTHON + PARALLEL FFMPEG LIGHTNING RENDER (~20-35 seconds! ZERO Chromium!)
+    # 6. OPTIMIZED REMOTION PRO RENDER (`MotionStudio` — Crisp After-Effects Quality + 4-Core Speedup!)
     silent_mp4 = work / "silent.mp4"
-    render_fast_video(
-        shots=timed_shots,
-        words=aligned_words,
-        style_id=style_id,
-        custom_palette=creative_meta.get("custom_palette"),
-        visual_identity=creative_meta.get("visual_identity"),
-        lang=lang,
-        fps=fps,
-        total_dur=total_dur,
-        cache_dir=cache_dir,
-        work_dir=work,
-        out_silent_mp4=silent_mp4,
-        footer="Pay & eligibility vary • Never pay to apply",
+    conc = str(max(2, min(4, _os.cpu_count() or 4)))
+    npx = "npx.cmd" if sys.platform == "win32" else "npx"
+    subprocess.run(
+        [
+            npx, "remotion", "render", "src/index.ts", "MotionStudio", str(silent_mp4),
+            f"--props={props_path}", "--codec=h264", "--crf=22", "--x264-preset=veryfast",
+            f"--concurrency={conc}", "--pixel-format=yuv420p", "--muted",
+        ],
+        cwd=str(ENGINE),
+        check=True,
+        shell=(sys.platform == "win32"),
     )
 
     # 7. Mix `-14 LUFS` Audio + SFX -> FFprobe + Vision QC!

@@ -57,6 +57,10 @@ AMU_TO_NATURAL_SI: list[tuple[str, str]] = [
     ("ගිග්නීලෝ සොයා දෙනවා", "GIGNILO හොයලා දෙනවා"),
     ("ගිග්නිලෝ", "GIGNILO"),
     ("ගිග්නීලෝ", "GIGNILO"),
+    ("රෙකෝඩ් එකක් හෙළි කරන්න", "record එකක් කඩන්න"),
+    ("record එකක් හෙළි කරන්න", "record එකක් කඩන්න"),
+    ("record එක හෙළි කරන්න", "record එක කඩන්න"),
+    ("හෙළි කරන්න පුළුවන් වුණේ", "කඩන්න පුළුවන් වුණේ"),
 ]
 
 WRITER_SYSTEM = """You are a master everyday storyteller for **GIGNILO** — famous for telling fascinating true stories the EXACT way two friends actually chat over tea, so EVERY sentence flows naturally into the next and ANYONE immediately understands 100%!
@@ -171,7 +175,7 @@ def write_and_verify_script(
     today_str = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
     base_prompt = (
         f"TODAY_IST_DATE: {today_str} | LANGUAGE: {lang} | TARGET COUNTRY: {region.upper()} | GENRE: {genre} | HOOK: {hook_archetype}{trend_note}{angle_note}{avoid_note}\n"
-        "TARGET LENGTH: 68–82 seconds (**170–200 natural everyday spoken words**). Take comfortable time to tell ONE complete, smoothly connected story!\n\n"
+        "TARGET LENGTH: Strictly **56–70 seconds (140–168 natural everyday spoken words)** so the story is 100% clear, connected, punchy, and NEVER clips at 90s!\n\n"
         f"<SOURCE_EXTRACT title=\"{fact['title']}\">\n{fact['extract']}\n</SOURCE_EXTRACT>\n\n"
         f"<REAL_JOBS>\n{jobs_text}\n</REAL_JOBS>\n\n"
         "Write the crystal-clear, connected 6-beat JSON script now. "
@@ -204,7 +208,7 @@ def write_and_verify_script(
             if isinstance(a, dict):
                 a["display"] = _clean_banned(str(a.get("display") or ""), lang)
                 a["spoken"] = _clean_banned(str(a.get("spoken") or a["display"]), lang)
-        last_lint = lint_script(script, lang, min_sec=42.0, max_sec=86.0)
+        last_lint = lint_script(script, lang, min_sec=36.0, max_sec=76.0)
         if last_lint["ok"]:
             break
         log.warning("V23 Pre-TTS Linter failed attempt %d: %s", attempt + 1, last_lint["errors"])
@@ -231,7 +235,7 @@ def write_and_verify_script(
 
     script["linter"] = last_lint
     contradicted = sum(1 for r in fc_report if str(r.get("verdict")).lower() == "contradicted")
-    if contradicted > 0 or unsupported >= 2:
+    if contradicted > 0 or unsupported >= 1:
         raise RuntimeError(f"Hallucination Guard REJECTED script (contradicted={contradicted}, unsupported={unsupported})")
     script["fact_check"] = {"unsupported": unsupported, "contradicted": contradicted, "details": fc_report}
     script["source_title"] = fact["title"]

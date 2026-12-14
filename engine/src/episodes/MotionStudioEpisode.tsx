@@ -32,6 +32,18 @@ import {
 } from "../kit/MotionKit";
 import { Bespoke2DStage, type Bespoke2DLayer } from "../kit/Bespoke2DStage";
 import {
+  CautionSlamShot,
+  ChatBubbleZoomShot,
+  ClapperFilmstripShot,
+  EchoWallShot,
+  NeonPillGridShot,
+  PlaylistCardShot,
+  SocialPostCardShot,
+  SparklePopShot,
+  StepChecklistShot,
+  TypingNotesShot,
+} from "../kit/ProMotionShots";
+import {
   DualVideoSplitShot,
   FormatBrandOutro,
   KineticMarqueeShot,
@@ -71,6 +83,16 @@ export type StudioShotType =
   | "quote_spotlight"
   | "kinetic_marquee"
   | "bespoke_2d"
+  | "caution_slam"
+  | "playlist_card"
+  | "neon_pill_grid"
+  | "chat_bubble_zoom"
+  | "typing_notes"
+  | "step_checklist"
+  | "sparkle_pop"
+  | "echo_wall"
+  | "social_post_card"
+  | "clapper_filmstrip"
   | "bot_card"
   | "brand_outro";
 
@@ -155,6 +177,10 @@ export interface StudioShot {
   // V21 AI-Designed Bespoke 2D Motion Graphics Scene Graph
   canvas_layers?: Bespoke2DLayer[];
   spoken_anchor?: string;
+  // V26 ProMotionShots fields
+  items?: string[];
+  entity_name?: string;
+  shot_mood?: string;
 }
 
 export interface MotionStudioProps {
@@ -191,6 +217,38 @@ const StudioShotRenderer: React.FC<{
     idx % 2 === 0
       ? interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.055], { extrapolateRight: "clamp" })
       : interpolate(frame, [0, Math.max(1, durationInFrames)], [1.055, 1.0], { extrapolateRight: "clamp" });
+
+  // 0. V26 AFTER-EFFECTS PRO MOTION GRAPHICS SHOTS (Full-bleed dynamic scenes!)
+  if (shot.type === "caution_slam") {
+    return <CautionSlamShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} bgWord={shot.bg_word} theme={theme} lang={lang} />;
+  }
+  if (shot.type === "playlist_card") {
+    return <PlaylistCardShot badge={shot.badge} headline={shot.headline || ""} items={shot.items} theme={theme} lang={lang} />;
+  }
+  if (shot.type === "neon_pill_grid") {
+    return <NeonPillGridShot headline={shot.headline || ""} items={shot.items} theme={theme} lang={lang} />;
+  }
+  if (shot.type === "chat_bubble_zoom") {
+    return <ChatBubbleZoomShot appName={shot.app_name || shot.badge} headline={shot.headline || shot.bubble_text || ""} subtext={shot.subtext} theme={theme} lang={lang} />;
+  }
+  if (shot.type === "typing_notes") {
+    return <TypingNotesShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} theme={theme} lang={lang} />;
+  }
+  if (shot.type === "step_checklist") {
+    return <StepChecklistShot badge={shot.badge} headline={shot.headline} items={shot.items} theme={theme} lang={lang} />;
+  }
+  if (shot.type === "sparkle_pop") {
+    return <SparklePopShot headline={shot.headline || ""} subtext={shot.subtext} theme={theme} lang={lang} />;
+  }
+  if (shot.type === "echo_wall") {
+    return <EchoWallShot headline={shot.headline || ""} highlight={shot.highlight} theme={theme} lang={lang} />;
+  }
+  if (shot.type === "social_post_card") {
+    return <SocialPostCardShot badge={shot.badge} headline={shot.headline || ""} mediaFile={shot.media_file} mediaType={shot.media_type} theme={theme} lang={lang} />;
+  }
+  if (shot.type === "clapper_filmstrip") {
+    return <ClapperFilmstripShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaFile2={shot.media_file_2} theme={theme} lang={lang} />;
+  }
 
   // 1. FULL-BLEED CINEMA B-ROLL
   if (shot.type === "full_broll") {
@@ -590,7 +648,7 @@ export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
       : typeof shot.end_s === "number"
       ? Math.round(shot.end_s * fps)
       : start + Math.max(36, Math.round(shot.duration_s * fps));
-    const dur = Math.max(36, end - start); // Minimum 1.2s hold so NO shot ever flashes past unreadably!
+    const dur = Math.max(26, end - start); // Snappy V26 After-Effects fast cuts (min 0.87s)!
     cursor = start + dur;
     return { shot, start, dur, idx: i };
   });

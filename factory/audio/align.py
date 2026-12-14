@@ -384,10 +384,10 @@ def bind_shots_to_phrases(
     for sc in timed_scenes:
         dur = float(sc["end_s"]) - float(sc["start_s"])
         is_outro = sc.get("type") == "brand_outro"
-        if is_outro or dur <= 3.8:
+        if is_outro or dur <= 3.2:
             fast_scenes.append(sc)
             continue
-        n_parts = max(2, int(round(dur / 2.8)))
+        n_parts = max(2, int(round(dur / 2.4)))
         step = dur / n_parts
         for pi in range(n_parts):
             sub_st = round(float(sc["start_s"]) + pi * step, 3)
@@ -409,12 +409,17 @@ def bind_shots_to_phrases(
                         "headline": phrase, "badge": sc.get("badge", ""),
                     }
                 else:
+                    ae_splits = ["sparkle_pop", "echo_wall", "typing_notes", "neon_pill_grid", "kinetic_marquee"]
+                    t_sp = ae_splits[(len(fast_scenes) + pi) % len(ae_splits)]
                     p_sub = {
-                        "act": sc["act"], "type": "quote_spotlight" if pi % 2 == 1 else "kinetic_marquee",
-                        "mode": "light" if fast_scenes[-1].get("mode") == "dark" else "dark",
+                        "act": sc["act"], "type": t_sp,
+                        "mode": "dark" if t_sp in ("neon_pill_grid", "kinetic_marquee") else "light",
                         "transition": trans_pool[(len(fast_scenes) + pi) % len(trans_pool)],
-                        "start_s": sub_st, "end_s": sub_en, "duration_s": round(max(1.1, sub_en - sub_st), 3),
-                        "headline": phrase, "bg_word": "WATCH",
+                        "start_s": sub_st, "end_s": sub_en, "duration_s": round(max(0.95, sub_en - sub_st), 3),
+                        "headline": phrase,
+                        "subtext": " ".join(win_w[5:10]).rstrip(",.;:") if len(win_w) > 5 else "",
+                        "items": [w.rstrip(",.;:") for w in win_w[:4]] if t_sp == "neon_pill_grid" else None,
+                        "bg_word": "WATCH",
                     }
                 fast_scenes.append(p_sub)
 

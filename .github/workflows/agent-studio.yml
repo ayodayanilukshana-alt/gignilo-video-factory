@@ -43,7 +43,7 @@ permissions:
 jobs:
   studio:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       TURSO_URL: ${{ secrets.TURSO_URL }}
       TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
@@ -69,22 +69,28 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
-      - name: Restore TTS & Font Cache
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: engine/package-lock.json
+      - name: Restore TTS & Remotion Chromium Cache
         uses: actions/cache@v4
         with:
           path: |
             out/_tts_cache
-            out/_fonts
-          key: gignilo-v24-studio-${{ github.run_id }}
+            engine/node_modules/.remotion
+            ~/.cache
+          key: gignilo-v26-remotion-${{ github.run_id }}
           restore-keys: |
-            gignilo-v24-studio-
-            gignilo-v24-cache-
-      - name: Install FFmpeg, HarfBuzz/RAQM, Noto Sinhala/Devanagari Fonts & Python deps
+            gignilo-v26-remotion-
+      - name: Install FFmpeg, Python deps & Remotion
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg libraqm0 fonts-noto-core fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
           pip install -r requirements.txt
-      - name: Run V24 Lightning Pure Python + FFmpeg Studio
+          cd engine && npm ci --prefer-offline --no-audit || npm install --no-audit
+      - name: Run V26 Remotion Pro After-Effects Studio
         run: |
           SLOT="${{ inputs.slot }}"
           LANG_CODE="si"
@@ -95,7 +101,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: studio-v24-${{ github.run_id }}
+          name: studio-v26-${{ github.run_id }}
           path: out/
           retention-days: 3
           if-no-files-found: ignore

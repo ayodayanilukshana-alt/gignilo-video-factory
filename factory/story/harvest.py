@@ -375,20 +375,30 @@ def harvest_live_regional_trends(
                     kw = " ".join(re.findall(r"[A-Za-z0-9]{2,}", f"{clean_title} {news_sub[:80]}")[:6])
                     wiki_ctx = ""
                     wiki_url = ""
-                    wiki_titles = _wiki_search_titles(kw, limit=2, max_offset=0) if kw else []
-                    if wiki_titles:
-                        w = _fetch_wiki_extract_by_title(wiki_titles[0])
-                        if w:
-                            wiki_ctx = w["extract"][:2000]
-                            wiki_url = w["url"]
+                    # STRICT ANTI-HALLUCINATION GUARD:
+                    # 1) Require real substantive news description (>= 220 chars), NOT a bare 3-word search term!
+                    # 2) ONLY attach Wikipedia context if >= 2 key tokens from the trend match the Wikipedia page title!
+                    if len(desc.strip()) < 220:
+                        continue
+                    title_toks = {t.lower() for t in re.findall(r"[A-Za-z0-9]{4,}", clean_title)} - {"news", "live", "today", "match", "highlights", "update", "report"}
+                    wiki_titles = _wiki_search_titles(kw, limit=3, max_offset=0) if kw else []
+                    matched_wiki_title = ""
+                    for wt in wiki_titles:
+                        wt_toks = {t.lower() for t in re.findall(r"[A-Za-z0-9]{4,}", wt)}
+                        if len(title_toks & wt_toks) >= 2:
+                            w = _fetch_wiki_extract_by_title(wt)
+                            if w:
+                                wiki_ctx = w["extract"][:1800]
+                                wiki_url = w["url"]
+                                matched_wiki_title = wt
+                                break
 
                     combined_extract = (
-                        f"LIVE {f_reg.upper()} TRENDING TOPIC RIGHT NOW ({pub or 'This Week'}): {clean_title}. "
-                        f"TRENDING DETAILS: {desc[:700]}\n\n"
-                        + (f"VERIFIED FACTUAL BACKGROUND ({wiki_titles[0]}): {wiki_ctx}" if wiki_ctx else "")
+                        f"LIVE {f_reg.upper()} NEWS REPORT ({pub or 'Recent'}): {clean_title}. "
+                        f"VERIFIED DETAILS: {desc[:1200]}\n\n"
+                        + (f"VERIFIED ENCYCLOPEDIC BACKGROUND ({matched_wiki_title}): {wiki_ctx}" if wiki_ctx else "")
                     ).strip()
-                    # Require rich verified factual background (>= 700 chars) so LLM NEVER hallucinates fake scores/dates!
-                    if len(combined_extract) < 700 or not wiki_ctx or BORING_EXTRACT_RE.search(combined_extract[:1200]):
+                    if len(combined_extract) < 620 or BORING_EXTRACT_RE.search(combined_extract[:1200]):
                         continue
 
                     ok = _insert_fact(
