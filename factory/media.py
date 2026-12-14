@@ -244,7 +244,7 @@ def generate_gemini_editorial_art(
 
     # Try Gemini native image-generation models across key pool
     for api_key in keys[:3]:
-        for model in ("gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"):
+        for model in ("gemini-2.5-flash-image", "gemini-3.0-flash-image"):
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
             payload = {
                 "contents": [{"parts": [{"text": full_prompt}]}],
@@ -357,7 +357,8 @@ def populate_scene_media(
     wiki_lead = fetch_wikipedia_lead_image(source_url, cache_dir) if source_url else None
     wiki_used = False
     ai_art_count = 0
-    MAX_AI_ART_PER_VIDEO = 3
+    MAX_AI_ART_PER_VIDEO = 4
+    used_files: set[str] = set()
     out: list[dict] = []
 
     for sc in scenes:
@@ -366,6 +367,7 @@ def populate_scene_media(
         # Tier 1: Exact official Wikipedia photo for archival document/hero beat
         if sc2.get("use_source_image") and wiki_lead and not wiki_used:
             sc2["media_file"], sc2["media_type"] = wiki_lead
+            used_files.add(wiki_lead[0])
             wiki_used = True
             log.info("Archival Wikipedia Photo [%s] -> %s", sc2.get("id"), wiki_lead[0])
 
@@ -374,8 +376,10 @@ def populate_scene_media(
         if not sc2.get("media_file") and art_prompt and ai_art_count < MAX_AI_ART_PER_VIDEO:
             art_res = generate_gemini_editorial_art(art_prompt, cache_dir, story_topic=story_topic)
             if art_res:
-                sc2["media_file"], sc2["media_type"] = art_res
-                ai_art_count += 1
+                if art_res[0] not in used_files:
+                    sc2["media_file"], sc2["media_type"] = art_res
+                    used_files.add(art_res[0])
+                    ai_art_count += 1
 
         # Tier 3 & 4: Vision-Verified Pixabay HD Video + Wikimedia Commons Specific Real Photos
         q = str(sc2.get("media_query") or "").strip()
@@ -401,8 +405,9 @@ def populate_scene_media(
                 if res:
                     ai_art_count += 1
 
-            if res:
+            if res and res[0] not in used_files:
                 sc2["media_file"], sc2["media_type"] = res
+                used_files.add(res[0])
 
         # Secondary & tertiary media slots (dual_video_split, polaroid_stack, media_mosaic)
         for qk, fk, tk in [("media_query_2", "media_file_2", "media_type_2"), ("media_query_3", "media_file_3", "media_type_3")]:

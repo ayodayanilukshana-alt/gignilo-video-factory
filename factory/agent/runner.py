@@ -274,34 +274,81 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
     format_id = fmt if fmt in FORMAT_ARCHETYPES else FORMAT_ARCHETYPES[(tot_v + slot_f_off) % len(FORMAT_ARCHETYPES)]
     log.info("V17 Creative Direction: format=%s | base_style=%s | slot=%s", format_id, style_id, slot)
 
-    # 1. V20 Live Regional Trends + Infinite 13-Pillar Auto-Discovery Story Picker!
+    # 1. V22 Country-Matched Live Trends + AI Viral Entertainment Story Selector!
     facts = []
     if db.enabled:
-        # First check for fresh LIVE REGIONAL TRENDS (`used < 0`) matching this region (e.g., SL vs IND cricket this week!)
-        trend_facts = db.execute(
-            "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND (region = ? OR region = 'ww') AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 3",
+        # Step A: Pull fresh LIVE REGIONAL TRENDS strictly for THIS country first (SL -> LK, India -> IN, Global -> WW)!
+        local_trends = db.execute(
+            "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 4",
             [region],
         )
-        genre_facts = db.execute(
-            "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6",
-            [genre, region],
+        local_stories = db.execute(
+            "SELECT * FROM vf_source_facts WHERE region = ? AND used < 30 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 4",
+            [region],
         )
-        if len(genre_facts) < 3:
-            log.info("Auto-discovering fresh '%s' stories & '%s' live trends...", genre, region.upper())
-            harvest_facts(db, limit_wiki=18, region=region, genre_hint=genre, include_trends=(len(trend_facts) == 0))
-            trend_facts = db.execute(
-                "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND (region = ? OR region = 'ww') AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 3",
+        genre_stories = db.execute(
+            "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 5",
+            [genre, region, region],
+        )
+        if len(local_trends) == 0 or len(genre_stories) < 3:
+            log.info("V22 Trend Radar: discovering fresh live %s trends & '%s' viral stories...", region.upper(), genre)
+            harvest_facts(db, limit_wiki=16, region=region, genre_hint=genre, include_trends=(len(local_trends) == 0))
+            local_trends = db.execute(
+                "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 4",
                 [region],
             )
-            genre_facts = db.execute(
-                "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6",
-                [genre, region],
+            local_stories = db.execute(
+                "SELECT * FROM vf_source_facts WHERE region = ? AND used < 30 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 4",
+                [region],
             )
-        # Prioritize a fresh regional trend on alternating runs, otherwise blend trend + genre candidates!
-        if trend_facts and (tot_v % 3 == 0):
-            facts = trend_facts[:2] + genre_facts[:4]
-        else:
-            facts = genre_facts[:5] + trend_facts[:1]
+            genre_stories = db.execute(
+                "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 5",
+                [genre, region, region],
+            )
+
+        seen_ids: set = set()
+        pool: list[dict] = []
+        for row in (local_trends[:3] + local_stories[:3] + genre_stories[:5]):
+            if row["id"] not in seen_ids:
+                seen_ids.add(row["id"])
+                pool.append(row)
+
+        # Step B: AI Viral Entertainment Gate — pick the #1 MOST VIRAL, ENTERTAINING, RELATABLE story for THIS country!
+        if len(pool) >= 2:
+            try:
+                country_name = {"lk": "Sri Lanka (TikTok/Shorts audience)", "in": "India (YouTube Shorts/Reels audience)", "ww": "Global English (TikTok/Shorts audience)"}[region]
+                cand_lines = "\n".join(
+                    f"{idx}: [{c.get('region','ww').upper()} | {c.get('genre','')}] {c.get('title','')} — {str(c.get('extract',''))[:140]}"
+                    for idx, c in enumerate(pool[:8])
+                )
+                pick_res = router.complete_messages(
+                    "storyboard",
+                    [
+                        {
+                            "role": "system",
+                            "content": (
+                                "You are a Viral TikTok/Shorts Programming Director. Pick the ONE candidate index that will get the "
+                                "HIGHEST views, shares, and watch-time for the target country RIGHT NOW. "
+                                "STRONGLY PREFER: fresh [TREND] topics matching the country, exciting cricket/sports moments, shocking mysteries, "
+                                "bizarre true history, mind-blowing science/nature, true crime, or local heritage/temples. "
+                                "REJECT dry textbook genealogy, obscure academic articles, or boring mythology nobody cares about! "
+                                'Return ONLY JSON: {"best_idx": 0, "reason": "short"}'
+                            ),
+                        },
+                        {"role": "user", "content": f"TARGET AUDIENCE: {country_name}\n\nCANDIDATES:\n{cand_lines}\n\nWhich single index (0..{min(7, len(pool)-1)}) is MOST viral & entertaining? JSON only."},
+                    ],
+                    expect_json=True,
+                    temperature=0.2,
+                    use_cache=False,
+                )
+                b_idx = int((pick_res.get("json") or {}).get("best_idx", 0))
+                if 0 <= b_idx < len(pool):
+                    best = pool.pop(b_idx)
+                    pool.insert(0, best)
+                    log.info("V22 AI Viral Selector picked [%s]: '%s' (%s)", region.upper(), best.get("title"), str((pick_res.get("json") or {}).get("reason", ""))[:70])
+            except Exception as e:
+                log.debug("AI Viral Selector skipped: %s", str(e)[:90])
+        facts = pool
         if not facts:
             facts = db.execute("SELECT * FROM vf_source_facts WHERE used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6")
     jobs = select_and_reserve_jobs(db, region, lane, slot, limit=2) if db.enabled else []

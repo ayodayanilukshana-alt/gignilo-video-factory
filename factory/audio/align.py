@@ -403,8 +403,68 @@ def align_acts_zero_drift(
                 sc["duration_s"] = round(max(1.1, s_en - s_st), 3)
                 timed_scenes.append(sc)
 
+    # V22 HARD FAST-CUT ENFORCER: NEVER allow ANY shot to linger > 3.9s (except final brand_outro <= 4.5s)!
+    # Automatically splits any overly-long shot into fresh, high-energy 2.3-3.4s visual switches synced to the words spoken!
+    MAX_HOLD_S = 3.9
+    fast_scenes: list[dict] = []
+    alt_types = ["kinetic_marquee", "quote_spotlight", "split_impact", "stat_slam"]
+    trans_pool = ["whip-left", "whip-up", "zoom-punch", "flash", "whip-right"]
+
+    for sc in timed_scenes:
+        dur = float(sc["end_s"]) - float(sc["start_s"])
+        is_outro = sc.get("type") == "brand_outro"
+        limit = 4.6 if is_outro else MAX_HOLD_S
+        if dur <= limit or is_outro:
+            fast_scenes.append(sc)
+            continue
+
+        n_parts = max(2, int(round(dur / 2.9)))
+        step = dur / n_parts
+        for pi in range(n_parts):
+            sub_st = round(float(sc["start_s"]) + pi * step, 3)
+            sub_en = round(float(sc["end_s"]) if pi == n_parts - 1 else (float(sc["start_s"]) + (pi + 1) * step), 3)
+            if pi == 0:
+                part = dict(sc)
+                part["start_s"] = sub_st
+                part["end_s"] = sub_en
+                part["duration_s"] = round(max(1.1, sub_en - sub_st), 3)
+                fast_scenes.append(part)
+            else:
+                # Extract the EXACT words spoken during [sub_st, sub_en] for a dynamic kinetic visual switch!
+                win_words = [
+                    str(w.get("disp", ""))
+                    for w in aligned_words
+                    if float(w.get("start", 0)) >= sub_st - 0.15 and float(w.get("start", 0)) <= sub_en
+                ]
+                phrase = " ".join(win_words[:5]).rstrip(",.;:") if win_words else str(sc.get("headline") or "")
+                new_t = alt_types[(len(fast_scenes) + pi) % len(alt_types)]
+                if fast_scenes and fast_scenes[-1].get("type") == new_t:
+                    new_t = alt_types[(len(fast_scenes) + pi + 1) % len(alt_types)]
+                prev_mode = fast_scenes[-1].get("mode", "dark") if fast_scenes else "dark"
+                part = {
+                    "id": f"{sc.get('id', 's')}_{pi}",
+                    "act": sc.get("act", 0),
+                    "type": new_t,
+                    "mode": "light" if prev_mode == "dark" else "dark",
+                    "transition": trans_pool[(len(fast_scenes) + pi) % len(trans_pool)],
+                    "start_s": sub_st,
+                    "end_s": sub_en,
+                    "duration_s": round(max(1.1, sub_en - sub_st), 3),
+                    "badge": sc.get("badge") or "",
+                    "bg_word": sc.get("bg_word") or "FOCUS",
+                    "headline": phrase or str(sc.get("headline") or ""),
+                    "stat_value": (win_words[0] if (new_t == "stat_slam" and win_words) else ""),
+                    "stat_label": phrase,
+                    "subtext": " ".join(win_words[5:11]).rstrip(",.;:") if len(win_words) > 5 else "",
+                }
+                fast_scenes.append(part)
+
+    for idx_f, fs in enumerate(fast_scenes):
+        fs["id"] = f"s{idx_f+1:02d}"
+    timed_scenes = fast_scenes
+
     if timed_scenes:
-        final_end = max(timed_scenes[-1]["end_s"] + 0.55, tot_d + 0.25)
+        final_end = max(timed_scenes[-1]["end_s"] + 0.55, tot_d + 0.35)
         timed_scenes[-1]["end_s"] = round(final_end, 3)
         timed_scenes[-1]["duration_s"] = round(timed_scenes[-1]["end_s"] - timed_scenes[-1]["start_s"], 3)
 

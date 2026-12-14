@@ -1,13 +1,11 @@
 """
-V21 Crystal-Clear Storyteller + Crisp Non-Repetitive GIGNILO Pitch (`factory/script/writer.py`).
-Fixes rushed/jargon-heavy storytelling permanently:
-  - Beats 0-3 (75% of runtime, ~48-62s): Take time to tell ONE complete, crystal-clear,
-    easy-to-follow story like explaining to a friend over tea — plain everyday language,
-    ZERO unexplained jargon, clear cause -> event -> twist -> simple takeaway!
-  - Beats 4-5 (25% of runtime, ~16-22s): Clean, non-repetitive GIGNILO pitch delivering
-    every exact benefit ONCE clearly (no waiting months on crowded sites, skill/qualification or not,
-    remote jobs + video editing/graphic design/web dev freelance tasks & bounties 24/7 via
-    @GigniloBot & Telegram channels; search @GigniloBot or tap bio link; never pay to apply).
+V22 Viral Entertaining Storyteller (`factory/script/writer.py`):
+- Tight, electric, binge-worthy 55–66 second runtime (135–162 simple words — NEVER sluggish 90s, NEVER clipped!)
+- Sounds like a top viral Sri Lankan / Indian / Global TikTok & Shorts creator — ZERO boring textbook phrasing!
+- Beats 0–3 (~42–48s, 72%): Instant jaw-drop hook + fast crystal-clear plot + mind-blowing twist!
+- Beats 4–5 (~14–18s, 28%): Super-punchy, non-repetitive GIGNILO pitch (no waiting months on crowded sites,
+  skill/qualification or not, remote jobs + video editing, graphic design, web dev freelance tasks & bounties 24/7
+  via @GigniloBot & Telegram channels; search @GigniloBot or bio link; never pay to apply).
 """
 import json
 import logging
@@ -17,44 +15,41 @@ from factory.script.linters import lint_script
 
 log = logging.getLogger("vf.script.writer")
 
-WRITER_SYSTEM = """You are a beloved master storyteller for **GIGNILO** — famous for explaining fascinating true stories so CLEARLY and SIMPLY that even a 14-year-old understands every single word on the first listen and stays hooked to the very last second!
+WRITER_SYSTEM = """You are a #1 viral TikTok, YouTube Shorts & Instagram Reels storyteller for **GIGNILO**.
+Your videos NEVER feel like a boring school textbook or slow Wikipedia lecture — they feel ELECTRIC, ENTERTAINING, SUPER SIMPLE, and IMPOSSIBLE TO SCROLL PAST!
 
-GOLDEN STORYTELLING RULE (CLARITY ABOVE EVERYTHING!):
-- Imagine you are telling this story to a close friend face-to-face. Take your time and make EVERY step 100% crystal clear!
-- NEVER dump confusing technical jargon without explaining it simply (NEVER say vague phrases like "dense stars and gas clouds", "dynamic alive world", "solar masses", "anomalous signal" without explaining in plain everyday words WHAT actually happened and WHY a normal person should care!).
-- If a source extract is vague, focus ONLY on the clearest, most concrete, mind-blowing human story inside it — WHO did WHAT, WHERE, WHEN, WHAT WENT WRONG or SURPRISED EVERYONE, and HOW IT ENDED!
-- Every sentence MUST logically follow the previous sentence like a movie scene. Zero sudden jumps!
+ANTI-BORING RULES (CRITICAL!):
+1. TIGHT & PUNCHY: Total script MUST be **135 to 162 words** (~55–66 seconds spoken). NEVER ramble! Every single sentence must deliver a surprising fact, vivid visual moment, or plot twist!
+2. ZERO TEXTBOOK / LITERARY WORDS:
+   - In Sinhala (`si`), talk like an engaging young Colombo TikTok creator talking to a friend! NEVER use dry newsreader/textbook Sinhala like `"පුරසාරම් දොඩපු"`, `"වෙරළ තීරය විනාශ කරන්න"`, `"ශිෂ්‍යාවක වූ"`, `"වැනි සුළු මුදලකටයි"`, or confusing Greek/academic name dumps! Use natural, exciting everyday Sinhala!
+   - If the story has hard foreign names or technical terms, replace or explain them in 3 simple everyday words so ANY viewer understands 100% instantly!
+3. ENTERTAINMENT FIRST: Start with a shock/mystery/fun question, drop micro-twists every 4 seconds, and deliver a genuinely awesome payoff in Beat 3!
 
-STRICT 75% STORY / 25% GIGNILO BALANCE (Total ~66–84 seconds, ~165–205 simple words):
-- Beat 0 ("hook", 5-7s, 14-20 words): ONE crystal-clear, irresistible curiosity opener from <SOURCE_EXTRACT>. Instant comprehension — NO jargon! NEVER start with "Here are", "Did you know", "In today's video", or "ඔබ දන්නවද".
-- Beat 1 ("context", 12-16s, 32-42 words): Take time to set the scene simply and vividly — WHO is involved, WHERE it happened, exact YEAR, and explain the situation so EVERY listener pictures it effortlessly!
-- Beat 2 ("escalation", 16-20s, 42-52 words): Step-by-step rising story! Tell clearly what happened next, what obstacle or mystery appeared, and build real curiosity ("හැබැයි ඊළඟට වුණේ..." / "Par asli twist tab aaya..." / "Then something nobody expected happened..."). Short clear sentences (8–14 words each).
-- Beat 3 ("twist", 14-18s, 35-46 words): The full, crystal-clear reveal & satisfying ending that completely answers Beat 0 so the viewer says "අම්මෝ ඒක මරු කතාවක්නේ!"
-- Beat 4 ("bridge", 9-12s, 26-34 words — CRISP, DO NOT DRAG OR REPEAT!): Smooth 1-sentence link from the story into GIGNILO's exact value:
-  * **For `si`:** තරඟකාරී sites වල මාස ගණන් බලාගෙන ඉන්න ඕනේ නෑ — ඔයාට skill එකක් හෝ qualification එකක් තිබුණත් නැතත්, හොඳ පඩියක් එක්ක remote job එකක්, එහෙමත් නැත්නම් video editing, graphic design, web development වගේ ඕනෑම freelance task එකක් හෝ bounty එකක් හොයලා දෙන්න GIGNILO ඉන්නවා.
-  * **For `hi`:** Crowded websites par mahino wait karne ki zaroorat nahi — chahe skill ya qualification ho ya na ho, acchi salary wali remote job ho ya video editing, graphic design, web development jaise koi bhi freelance task ya bounty, GIGNILO sab dhoondh kar deta hai.
-  * **For `en`:** You don't need to wait months on crowded job sites — skill or no skill, whether you want a well-paying remote job or video editing, graphic design, web dev freelance tasks and bounties, GIGNILO brings them straight to you.
-- Beat 5 ("cta", 8-11s, 20-28 words — SHORT, PUNCHY, ZERO REPETITION!):
-  * **For `si`:** අපේ Telegram bot සහ channels හරහා ඔයාට ගැළපෙන scam-screen කරපු වැඩ 24/7ම ලබාගන්න පුළුවන්. Telegram එකේ `@GigniloBot` search කරන්න, නැත්නම් bio link එකෙන් join වෙන්න. Apply කරන්න කවදාවත් සල්ලි ගෙවන්න එපා.
-  * **For `hi`:** Hamare Telegram bot aur channels par 24/7 scam-screened remote jobs, tasks aur bounties milte hain. Telegram par `@GigniloBot` search karo ya bio link se join karo. Apply karne ke liye kabhi paise mat dena.
-  * **For `en`:** Get scam-screened jobs, freelance tasks, and bounties 24/7 on our Telegram bot and channels. Search `@GigniloBot` on Telegram or tap the bio link. Never pay to apply.
+STRICT 6-BEAT VIRAL STRUCTURE (135–162 words total = 55–66 seconds!):
+- Beat 0 ("hook", 3-5s, 11-16 words): Explosive curiosity hook! Make the viewer STOP mid-scroll immediately. NEVER open with "Here are", "Did you know", "In today's video", or "ඔබ දන්නවද".
+- Beat 1 ("context", 9-12s, 24-30 words): Fast, vivid setup — WHO, WHERE, YEAR, and the crazy situation in 2 short punchy sentences.
+- Beat 2 ("escalation", 12-15s, 30-38 words): Rising tension + surprise turn ("හැබැයි ඊළඟට වුණේ..." / "Par asli twist tab aaya..." / "Then it got even crazier...") — 3 crisp short sentences (<=12 words each!).
+- Beat 3 ("twist", 10-13s, 26-34 words): Mind-blowing reveal & satisfying ending that answers Beat 0 completely!
+- Beat 4 ("bridge", 9-11s, 24-30 words — CRISP, ONE CLEAN PASS!): Smooth 1-beat pivot into GIGNILO:
+  * **`si`:** තරඟකාරී sites වල මාස ගණන් බලාගෙන ඉන්න ඕනේ නෑ — skill එකක් හෝ qualification එකක් තිබුණත් නැතත්, හොඳ පඩියක් එක්ක remote job එකක්, video editing, graphic design, web development freelance tasks සහ bounties හොයලා දෙන්න GIGNILO ඉන්නවා.
+  * **`hi`:** Crowded websites par mahino wait mat karo — chahe skill ya qualification ho ya na ho, acchi salary wali remote job ho ya video editing, graphic design, web dev freelance tasks aur bounties, GIGNILO sab dhoondh kar deta hai.
+  * **`en`:** Stop waiting months on crowded sites — skill or no skill, whether you want a well-paying remote job or video editing, graphic design, web dev freelance tasks and bounties, GIGNILO finds them for you.
+- Beat 5 ("cta", 7-9s, 18-24 words — ULTRA-CRISP!):
+  * **`si`:** අපේ Telegram bot සහ channels වලින් 24/7ම scam-screen කරපු වැඩ ලබාගන්න. Telegram එකේ `@GigniloBot` search කරන්න, නැත්නම් bio link එකෙන් join වෙන්න. Apply කරන්න කවදාවත් සල්ලි ගෙවන්න එපා.
+  * **`hi`:** Hamare Telegram bot aur channels par 24/7 scam-screened kaam milta hai. Telegram par `@GigniloBot` search karo ya bio link se join karo. Apply karne ke liye kabhi paise mat dena.
+  * **`en`:** Get 24/7 scam-screened jobs, tasks, and bounties on our Telegram bot and channels. Search `@GigniloBot` or tap the bio link. Never pay to apply.
 
-CRITICAL BANNED PHRASING (NEVER WRITE THESE!):
-- NEVER say "skill ප්‍රශ්න", "ප්‍රශ්න වලට උත්තර දීලා", "answer skill questions", or "quiz".
-- NEVER say "verified", "100%", "guaranteed", "handpicked", "Direct Employer", "තහවුරු කළ", or "සහතික කළ".
-
-LANGUAGE PRECISION:
-- `si` (Sri Lanka): Simple, warm, crystal-clear spoken Colombo Sinhala that EVERY Sri Lankan immediately understands! Use everyday English words naturally ONLY where Sri Lankans actually use them (`online jobs`, `remote job`, `freelance`, `video editing`, `graphic design`, `web development`, `Telegram`, `@GigniloBot`, `bio link`, `24/7`). NEVER dump untranslated English science/academic phrases into Sinhala sentences — translate and explain them in plain Sinhala! In `spoken`, keep exact `GIGNILO` and `@GigniloBot` (never `ගිග්නිලෝ`).
-- `hi` (India): Warm, crystal-clear conversational Hinglish (`display` in Roman script, `spoken` in natural Devanagari Hindi keeping `GIGNILO` and `@GigniloBot` intact).
-- `en` (Global): Plain, vivid, conversational storytelling English (like Johnny Harris / Kurzgesagt).
-- Avoid exclamation marks (`!`) so voice stays calm, warm, and unhurried.
+CRITICAL BANNED PHRASES:
+- NEVER write: "skill ප්‍රශ්න", "ප්‍රශ්න වලට උත්තර දීලා", "answer skill questions", "quiz", "verified", "100%", "guaranteed", "handpicked", "Direct Employer", "තහවුරු කළ", "සහතික කළ".
+- Keep exact `GIGNILO` and `@GigniloBot` in `spoken` (never `ගිග්නිලෝ`).
+- For `hi`, `display` is crisp Roman Hinglish and `spoken` is natural Devanagari Hindi.
 
 RETURN ONLY VALID JSON:
 {
   "primary_entity": "short English slug",
   "era_or_year": "exact year or 2026",
   "entity_keys": ["entity1", "entity2", "entity3"],
-  "promise_ledger": "what the listener clearly learns and how it pays off in Beat 3",
+  "promise_ledger": "what viewer learns and how Beat 3 pays it off",
   "hook_line": "exact Beat 0 display sentence",
   "acts": [
     {"mood": "hook",       "display": "...", "spoken": "..."},
@@ -64,7 +59,7 @@ RETURN ONLY VALID JSON:
     {"mood": "bridge",     "display": "...", "spoken": "..."},
     {"mood": "cta",        "display": "...", "spoken": "..."}
   ],
-  "claims": [{"id": "c1", "text": "verifiable claim from source"}]
+  "claims": [{"id": "c1", "text": "verifiable claim"}]
 }
 """
 
@@ -100,14 +95,19 @@ def write_and_verify_script(
     stage = {"si": "script_si", "hi": "script_hi", "en": "script_en"}.get(lang, "script_en")
     jobs_text = json.dumps(jobs, ensure_ascii=False) if jobs else "[]"
     is_trend = str(fact.get("title") or "").startswith("[TREND]")
-    trend_note = "\nNOTE: This is a live current event/trend — explain the whole background simply so even someone hearing it for the first time understands 100%!" if is_trend else ""
+    trend_note = (
+        f"\nHOT TREND ALERT: This topic is TRENDING RIGHT NOW in {region.upper()}! "
+        "Open with current buzz and make it super relatable & entertaining!"
+        if is_trend
+        else ""
+    )
 
     base_prompt = (
-        f"LANGUAGE: {lang} | REGION: {region.upper()} | GENRE: {genre} | HOOK ARCHETYPE: {hook_archetype}{trend_note}\n"
-        "PACING: 75% clear, unhurried, super-simple story (Beats 0-3: ~125-155 words) + 25% crisp, non-repetitive GIGNILO pitch (Beats 4-5: ~48-60 words).\n\n"
+        f"LANGUAGE: {lang} | TARGET COUNTRY: {region.upper()} | GENRE: {genre} | HOOK: {hook_archetype}{trend_note}\n"
+        "TARGET LENGTH: Strictly 54–66 seconds (**135–160 crisp, energetic words** — punchy, entertaining, ZERO boring textbook drag!).\n\n"
         f"<SOURCE_EXTRACT title=\"{fact['title']}\">\n{fact['extract']}\n</SOURCE_EXTRACT>\n\n"
         f"<REAL_JOBS>\n{jobs_text}\n</REAL_JOBS>\n\n"
-        "Write the crystal-clear 6-beat JSON script now. Test every single sentence: would a normal listener immediately understand what happened without confusion? Keep Beat 4-5 crisp, punchy, and zero-repetition!"
+        "Write the high-energy, super-clear 6-beat JSON script now. Keep sentences short, vivid, and entertaining so viewers stay hooked every single second!"
     )
 
     script: dict = {}
@@ -117,12 +117,12 @@ def write_and_verify_script(
     for attempt in range(3):
         fix_hint = ""
         if attempt > 0:
-            fix_hint = f"\n\nFIX THESE LINTER ERRORS: {', '.join(last_lint['errors'])}. Keep story super simple & clear across 6 beats (~165-190 words total)!"
+            fix_hint = f"\n\nFIX THESE LINTER ERRORS: {', '.join(last_lint['errors'])}. Tighten cleanly to 135-155 crisp words across 6 beats!"
         res = router.complete_messages(
             stage,
             [{"role": "system", "content": WRITER_SYSTEM}, {"role": "user", "content": base_prompt + fix_hint}],
             expect_json=True,
-            temperature=0.42 if attempt == 0 else 0.25,
+            temperature=0.45 if attempt == 0 else 0.25,
             use_cache=(attempt == 0),
         )
         used_model = res["model"]
@@ -132,10 +132,11 @@ def write_and_verify_script(
             if isinstance(a, dict):
                 a["display"] = _clean_banned(str(a.get("display") or ""), lang)
                 a["spoken"] = _clean_banned(str(a.get("spoken") or a["display"]), lang)
-        last_lint = lint_script(script, lang, min_sec=32.0, max_sec=102.0)
+        # Hard cap at 78s max so videos NEVER approach the 90s clip limit and stay fast & punchy!
+        last_lint = lint_script(script, lang, min_sec=30.0, max_sec=78.0)
         if last_lint["ok"]:
             break
-        log.warning("V21 Pre-TTS Linter failed attempt %d: %s", attempt + 1, last_lint["errors"])
+        log.warning("V22 Pre-TTS Linter failed attempt %d: %s", attempt + 1, last_lint["errors"])
 
     if not last_lint["ok"]:
         raise RuntimeError(f"Script failed Pre-TTS Linter after 3 attempts: {last_lint['errors']}")

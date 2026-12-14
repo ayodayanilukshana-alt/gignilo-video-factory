@@ -1,186 +1,178 @@
 """
-V20 100% Automatic Live Story & Regional Trend Harvester (`factory/story/harvest.py`).
-ZERO small hardcoded story list! Dynamically discovers infinite verified stories from:
-  1) Live Regional Trends (Google News RSS for Sri Lanka, India, Global & Cricket — e.g., SL vs IND matches!)
-     cross-enriched with Wikipedia context so videos stay timely AND 100% factual.
-  2) Dynamic Wikipedia Live Search across ALL 14 viral curiosity categories (140+ sub-topics)
-     using randomized search offsets so fresh verified encyclopedic stories never run out!
+V22 Country-Matched Live Trends + High-Viral 14-Category Auto-Discovery Harvester.
+- Sri Lanka (`lk`): Google Trends Sri Lanka RSS + Sri Lanka Cricket/Viral News + SL Mysteries/Temples/History!
+- India (`in`): Google Trends India RSS + India Cricket/IPL/ISRO/Temples/Viral News!
+- Global (`ww`): Google Trends Global/US RSS + Global Science/Mysteries/Crime/Nature/History/Sports!
+- PLUS dynamic randomized Wikipedia search across ALL 14 entertaining categories!
 """
-import email.utils
 import hashlib
 import logging
 import random
 import re
-import urllib.parse
 import xml.etree.ElementTree as ET
 import httpx
 from factory.turso import TursoDB
 
 log = logging.getLogger("vf.story.harvest")
-UA = {"User-Agent": "GigniloVideoFactory/3.0 (https://gignilo.org; documentary research)"}
+UA = {"User-Agent": "GigniloVideoFactory/4.0 (https://gignilo.org; viral documentary research)"}
 
-# Dynamic Discovery Search Queries across ALL 14 User Categories (140+ sub-topics!)
-# These are SEARCH QUERIES (not fixed story titles!) — Wikipedia Live Search pulls fresh real articles dynamically!
+# Dynamic High-Curiosity Search Queries across ALL 14 User Categories (Viral-Tuned — ZERO dry textbook fluff!)
 CATEGORY_DISCOVERY_QUERIES: dict[str, list[tuple[str, str]]] = {
     "mystery": [
-        ("unsolved mystery disappearance ship aircraft", "ww"),
-        ("ghost town abandoned village mystery", "ww"),
-        ("forbidden restricted island place world", "ww"),
-        ("unsolved cipher code manuscript mystery", "ww"),
-        ("scientific anomaly unexplained phenomenon", "ww"),
-        ("ancient civilization unsolved archaeological mystery", "ww"),
-        ("unidentified aerial phenomenon historical sighting", "ww"),
-        ("mysterious disappearance lighthouse crew expedition", "ww"),
+        ("unsolved disappearance missing ship ghost ship mystery", "ww"),
+        ("missing aircraft flight mystery unsolved disappearance", "ww"),
+        ("abandoned ghost town mysterious evacuation disaster", "ww"),
+        ("forbidden island restricted area world secret base", "ww"),
+        ("unsolved secret cipher code mysterious manuscript", "ww"),
+        ("scientific anomaly unexplained ocean sound mystery", "ww"),
+        ("ancient civilization unexplained mega stone mystery", "ww"),
+        ("UFO sighting military radar unexplained aerial incident", "ww"),
     ],
     "history": [
-        ("weird bizarre war historical conflict emu", "ww"),
-        ("unusual bizarre death historical figure", "ww"),
-        ("eccentric ruler king emperor bizarre law", "ww"),
-        ("weird historical medical treatment ancient surgery", "ww"),
-        ("famous historical hoax forgery deception", "ww"),
-        ("lost treasure shipwreck hidden gold history", "ww"),
-        ("strange epidemic dancing plague mass hysteria history", "ww"),
-        ("ancient technology mechanical device antiquity", "ww"),
-        ("catastrophic historical blunder mistake empire", "ww"),
+        ("bizarre weird war Emu War Pastry War historical", "ww"),
+        ("unusual bizarre ironic death famous historical person", "ww"),
+        ("crazy eccentric ruler king bizarre ancient law", "ww"),
+        ("terrifying bizarre ancient medical treatment history", "ww"),
+        ("biggest famous hoax con artist forgery history", "ww"),
+        ("lost sunken treasure shipwreck hidden gold mystery", "ww"),
+        ("Dancing Plague 1518 strange mass epidemic history", "ww"),
+        ("ancient mechanical computer impossible ancient technology", "ww"),
+        ("billion dollar historical blunder worst mistake history", "ww"),
     ],
     "nature": [
-        ("deep sea creature bioluminescent abyssal animal", "ww"),
-        ("extinct megafauna giant prehistoric animal", "ww"),
-        ("bizarre rare animal unusual evolution species", "ww"),
-        ("deadliest venomous animal toxic plant nature", "ww"),
-        ("animal superpower regeneration echolocation extremophile", "ww"),
-        ("extreme weather phenomenon ball lightning fire tornado", "ww"),
-        ("bizarre geological formation colorful pink lake river", "ww"),
-        ("supervolcano dangerous volcanic eruption history", "ww"),
-        ("strange animal migration hive behavior nature", "ww"),
+        ("terrifying deep sea creature bioluminescent Mariana trench", "ww"),
+        ("giant extinct prehistoric monster megafauna animal", "ww"),
+        ("weirdest rare animal bizarre superpower nature", "ww"),
+        ("deadliest venomous creature killer plant on Earth", "ww"),
+        ("immortal jellyfish tardigrade animal superpower science", "ww"),
+        ("freak extreme weather fire tornado ball lightning blood rain", "ww"),
+        ("pink lake boiling river bizarre geographical wonder", "ww"),
+        ("deadliest volcanic eruption supervolcano explosion history", "ww"),
     ],
     "psychology": [
-        ("rare psychological syndrome delusion psychiatric", "ww"),
-        ("optical illusion auditory illusion Shepard tone perception", "ww"),
-        ("famous psychology experiment social conformity", "ww"),
-        ("lucid dreaming sleep paralysis dream disorder", "ww"),
-        ("memory phenomenon Mandela effect savant syndrome", "ww"),
-        ("mass hysteria psychological contagion event", "ww"),
-        ("cognitive bias bystander effect placebo effect", "ww"),
-        ("neuroplasticity dopamine addiction brain habit", "ww"),
-        ("weird phobia decision fatigue meditation brain", "ww"),
+        ("bizarre rare psychological syndrome brain disorder", "ww"),
+        ("mind bending optical illusion auditory illusion Shepard tone", "ww"),
+        ("shocking psychology experiment Milgram Stanford conformity", "ww"),
+        ("lucid dreaming sleep paralysis shadow figure dream science", "ww"),
+        ("Mandela effect false memory savant superhuman memory", "ww"),
+        ("mass hysteria laughing epidemic strange human behavior", "ww"),
+        ("hidden cognitive bias placebo effect bystander effect", "ww"),
+        ("dopamine addiction brain hack neuroplasticity decision fatigue", "ww"),
     ],
     "science": [
-        ("weird exoplanet extreme planet space astronomy", "ww"),
-        ("black hole cosmic mystery space discovery", "ww"),
-        ("space mission incident Apollo ISS near disaster", "ww"),
-        ("accidental scientific invention discovery penicillin", "ww"),
-        ("failed bizarre invention engineering flop", "ww"),
-        ("megastructure largest machine collider dam engineering", "ww"),
-        ("nuclear test incident Cold War physics history", "ww"),
-        ("weird chemistry physics quantum phenomenon superfluid", "ww"),
-        ("history of artificial intelligence Deep Blue Turing", "ww"),
+        ("terrifying exoplanet rains glass diamond planet space", "ww"),
+        ("supermassive black hole cosmic anomaly space discovery", "ww"),
+        ("astronaut near death space mission incident Apollo ISS", "ww"),
+        ("accidental invention discovery penicillin microwave X-ray", "ww"),
+        ("hilarious failed invention bizarre engineering disaster", "ww"),
+        ("largest megastructure collider dam engineering marvel", "ww"),
+        ("secret nuclear test accident Cold War near disaster", "ww"),
+        ("artificial intelligence historic match Deep Blue AlphaGo", "ww"),
     ],
     "mythology": [
-        ("Greek Roman Norse mythology legend monster", "ww"),
-        ("Egyptian pharaoh curse mythology pyramid legend", "ww"),
-        ("Japanese folklore yokai spirit legend", "ww"),
-        ("urban legend cryptid Loch Ness mysterious creature", "ww"),
-        ("cursed object Hope Diamond haunted gem legend", "ww"),
-        ("ancient Asian Chinese Indian mythology epic", "in"),
-        ("golden age pirate legend treasure ghost ship", "ww"),
-        ("medieval superstition folklore strange belief", "ww"),
+        ("haunted cursed diamond cursed object real history", "ww"),
+        ("Japanese yokai scary folklore urban legend mystery", "ww"),
+        ("real cryptid mystery Loch Ness giant squid Kraken legend", "ww"),
+        ("cursed tomb Egyptian pharaoh Tutankhamun mystery", "ww"),
+        ("real pirate treasure ghost ship Flying Dutchman legend", "ww"),
+        ("creepy urban legend real origin folklore mystery", "ww"),
+        ("Sri Lanka Ravana ancient legend folklore mystery", "lk"),
+        ("India ancient epic Vimana mysterious temple legend", "in"),
     ],
     "crime": [
-        ("Cold War espionage spy operation intelligence", "ww"),
-        ("largest bank heist art theft robbery history", "ww"),
-        ("unsolved cold case crime mystery investigation", "ww"),
-        ("famous prison escape Alcatraz ingenious breakout", "ww"),
-        ("famous impostor con artist fake identity history", "ww"),
-        ("secret society historical brotherhood conspiracy", "ww"),
-        ("forensic science breakthrough DNA criminal case", "ww"),
-        ("famous cyberattack hacker heist Stuxnet bank", "ww"),
-        ("bizarre strange court trial legal case history", "ww"),
+        ("craziest Cold War spy operation CIA KGB secret mission", "ww"),
+        ("biggest bank heist art museum robbery unsolved theft", "ww"),
+        ("D. B. Cooper unsolved hijack cold case mystery", "ww"),
+        ("impossible Alcatraz prison escape genius breakout", "ww"),
+        ("world greatest impostor fake pilot con artist history", "ww"),
+        ("biggest cyberattack billion dollar hacker heist Stuxnet", "ww"),
+        ("forensic DNA breakthrough bizarre unsolved crime solved", "ww"),
+        ("craziest weird court trial bizarre legal verdict", "ww"),
     ],
     "geography": [
-        ("micronation smallest unrecognized country Sealand", "ww"),
-        ("weird international border enclave exclave country", "ww"),
-        ("most remote isolated inhabited island world", "ww"),
-        ("unique cultural tradition bizarre festival world", "ww"),
-        ("endangered language ancient undeciphered script", "ww"),
-        ("underground city subterranean tunnel network history", "ww"),
-        ("uncontacted tribe isolated indigenous people", "ww"),
-        ("oldest continuously inhabited city urban planning", "ww"),
+        ("smallest micronation country Sealand weird border", "ww"),
+        ("most isolated remote island on Earth Point Nemo Tristan", "ww"),
+        ("secret underground city Derinkuyu subterranean tunnels", "ww"),
+        ("North Sentinel Island uncontacted tribe forbidden island", "ww"),
+        ("weirdest cultural tradition extreme festival world", "ww"),
+        ("undeciphered ancient script mysterious lost language", "ww"),
+        ("oldest continuously inhabited city bizarre city design", "ww"),
     ],
     "medicine": [
-        ("rare genetic condition medical mystery human", "ww"),
-        ("extraordinary human body endurance medical feat", "ww"),
-        ("miracle surgery medical history first transplant", "ww"),
-        ("history of ancient poison antidote medicine", "ww"),
-        ("rare strange allergy human condition", "ww"),
-        ("supercentenarian longevity oldest verified human", "ww"),
-        ("newly discovered human organ anatomy secret", "ww"),
-        ("pandemic eradication vaccine medical breakthrough", "ww"),
-        ("human evolution surprising archaeological fossil", "ww"),
+        ("real life superpower rare genetic mutation human body", "ww"),
+        ("miracle impossible surgery medical history survival", "ww"),
+        ("deadliest poison history surprising medicine origin", "ww"),
+        ("bizarre rare allergy human body unbelievable fact", "ww"),
+        ("oldest verified human longevity secret supercentenarian", "ww"),
+        ("hidden human body organ medical breakthrough discovery", "ww"),
     ],
     "culture_sl": [
-        ("Sri Lanka ancient history Sigiriya Anuradhapura Polonnaruwa archaeology", "lk"),
-        ("Sri Lanka folklore legend Ravana Yaksha mystery", "lk"),
-        ("endemic species wildlife rare animal plant Sri Lanka", "lk"),
-        ("world most expensive rare food origin story", "ww"),
-        ("hidden secret detail famous painting Renaissance art", "ww"),
-        ("banned book controversial film censorship history", "ww"),
-        ("famous disaster miraculous rescue survival story", "ww"),
-        ("unusual bizarre world record human feat", "ww"),
+        ("Sigiriya rock fortress Sri Lanka engineering mystery", "lk"),
+        ("Anuradhapura Polonnaruwa ancient Sri Lanka hydraulic marvel", "lk"),
+        ("Sri Lanka endemic leopard blue whale rare wildlife", "lk"),
+        ("Sri Lanka folklore Yaksha devil dance ancient mystery", "lk"),
+        ("world most expensive rare food bizarre origin story", "ww"),
+        ("secret hidden code famous painting Mona Lisa Da Vinci", "ww"),
+        ("miraculous survival rescue disaster true story", "ww"),
+        ("craziest unbelievable Guinness world record feat", "ww"),
     ],
     "temples_occult": [
-        ("famous ancient temple Sri Lanka Kataragama Kandy Dambulla history", "lk"),
-        ("ancient temple India mysterious architecture Kailasa Padmanabhaswamy", "in"),
-        ("cliff monastery temple built on rock mountain", "ww"),
-        ("temple unusual ritual ancient religious tradition", "ww"),
-        ("Hindu Buddhist deity temple legend mythology", "in"),
-        ("history of astrology Vedic zodiac ancient astronomy", "in"),
-        ("historical prophecy oracle Nostradamus ancient", "ww"),
-        ("esoteric manuscript occult symbol alchemy history", "ww"),
+        ("Kataragama Temple of the Tooth Sri Lanka ancient mystery", "lk"),
+        ("Dambulla cave temple Adam Peak Sri Pada Sri Lanka", "lk"),
+        ("Padmanabhaswamy Temple hidden vault treasure India mystery", "in"),
+        ("Kailasa temple Ellora single rock carved mystery India", "in"),
+        ("cliff monastery Hanging Temple extreme mountain temple", "ww"),
+        ("mysterious ancient temple unusual ritual secret architecture", "in"),
+        ("ancient astrology Vedic astronomy zodiac prophecy history", "in"),
     ],
     "sports": [
-        ("bizarre Olympic Games incident strange record history", "ww"),
-        ("obscure unusual traditional sport world", "ww"),
-        ("greatest sports comeback miracle upset match", "ww"),
-        ("iconic stadium weird architecture sports history", "ww"),
-        ("athlete superstition ritual sports psychology choking", "ww"),
-        ("famous sports controversy scandal disqualification", "ww"),
-        ("extreme dangerous sport human endurance record", "ww"),
+        ("craziest Olympic scandal cheating bizarre record history", "ww"),
+        ("greatest sports comeback miracle upset underdog match", "ww"),
+        ("strangest obscure extreme dangerous sport world", "ww"),
+        ("famous athlete superstition bizarre sports curse history", "ww"),
+        ("biggest sports controversy disqualification dramatic finish", "ww"),
     ],
     "cricket": [
-        ("Sri Lanka national cricket team 1996 World Cup historic match", "lk"),
-        ("cricket bizarre world record unusual dismissal run out", "lk"),
-        ("obscure cricket laws Mankad timed out unusual incident", "in"),
-        ("fastest century hat trick bowling feat cricket history", "in"),
-        ("legendary Sri Lanka India cricketer biography milestone", "lk"),
-        ("biggest Cricket World Cup upset dramatic final match", "in"),
-        ("evolution of Test ODI T20 cricket historic match", "ww"),
+        ("Sri Lanka 1996 Cricket World Cup historic win Aravinda Jayasuriya", "lk"),
+        ("Muttiah Muralitharan Lasith Malinga Sri Lanka cricket world record", "lk"),
+        ("bizarre cricket dismissal timed out Mankad weird cricket law", "lk"),
+        ("Sri Lanka vs India historic cricket match dramatic finish", "lk"),
+        ("fastest century six sixes over cricket unbelievable record", "in"),
+        ("India Cricket World Cup IPL dramatic comeback match", "in"),
+        ("biggest Cricket World Cup upset shocking cricket match", "in"),
     ],
 }
 
-# Live Regional Trend RSS Feeds (Auto-adapts to what's trending THIS WEEK in SL, India, Global & Cricket!)
+# LIVE REAL-TIME COUNTRY TRENDS (Google Trends Daily RSS + Regional Google News RSS!)
+# Automatically tracks what people in Sri Lanka, India, and Worldwide are searching RIGHT NOW!
 TREND_RSS_FEEDS: dict[str, list[tuple[str, str, str]]] = {
     "lk": [
-        ("https://news.google.com/rss/search?q=Sri+Lanka+cricket+OR+SL+vs+IND+OR+Asia+Cup+when:7d&hl=en-LK&gl=LK&ceid=LK:en", "cricket", "lk"),
+        ("https://trends.google.com/trending/rss?geo=LK", "culture_sl", "lk"),
+        ("https://news.google.com/rss/search?q=Sri+Lanka+cricket+OR+SL+vs+OR+LPL+when:7d&hl=en-LK&gl=LK&ceid=LK:en", "cricket", "lk"),
+        ("https://news.google.com/rss/search?q=Sri+Lanka+viral+OR+record+OR+discovery+OR+tech+when:7d&hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk"),
         ("https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-LK&gl=LK&ceid=LK:en", "sports", "lk"),
-        ("https://news.google.com/rss/search?q=Sri+Lanka+archaeology+OR+discovery+OR+temple+OR+wildlife+when:14d&hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk"),
-        ("https://news.google.com/rss?hl=en-LK&gl=LK&ceid=LK:en", "history", "lk"),
+        ("https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-LK&gl=LK&ceid=LK:en", "science", "lk"),
     ],
     "in": [
+        ("https://trends.google.com/trending/rss?geo=IN", "science", "in"),
         ("https://news.google.com/rss/search?q=India+cricket+OR+IPL+OR+IND+vs+when:7d&hl=en-IN&gl=IN&ceid=IN:en", "cricket", "in"),
-        ("https://news.google.com/rss/search?q=ISRO+OR+India+space+OR+AI+discovery+when:14d&hl=en-IN&gl=IN&ceid=IN:en", "science", "in"),
-        ("https://news.google.com/rss/search?q=India+temple+mystery+OR+archaeology+discovery+when:14d&hl=en-IN&gl=IN&ceid=IN:en", "temples_occult", "in"),
+        ("https://news.google.com/rss/search?q=ISRO+OR+India+viral+OR+record+OR+temple+discovery+when:7d&hl=en-IN&gl=IN&ceid=IN:en", "science", "in"),
+        ("https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-IN&gl=IN&ceid=IN:en", "sports", "in"),
     ],
     "ww": [
-        ("https://news.google.com/rss/search?q=NASA+OR+exoplanet+OR+black+hole+discovery+when:14d&hl=en-US&gl=US&ceid=US:en", "science", "ww"),
-        ("https://news.google.com/rss/search?q=archaeology+ancient+discovery+mystery+when:14d&hl=en-US&gl=US&ceid=US:en", "mystery", "ww"),
-        ("https://news.google.com/rss/search?q=deep+sea+new+species+OR+rare+animal+discovered+when:14d&hl=en-US&gl=US&ceid=US:en", "nature", "ww"),
-        ("https://news.google.com/rss/search?q=psychology+study+brain+discovery+when:14d&hl=en-US&gl=US&ceid=US:en", "psychology", "ww"),
+        ("https://trends.google.com/trending/rss?geo=US", "science", "ww"),
+        ("https://news.google.com/rss/search?q=NASA+OR+space+OR+black+hole+OR+AI+breakthrough+when:7d&hl=en-US&gl=US&ceid=US:en", "science", "ww"),
+        ("https://news.google.com/rss/search?q=archaeology+OR+ancient+mystery+OR+deep+sea+discovered+when:14d&hl=en-US&gl=US&ceid=US:en", "mystery", "ww"),
+        ("https://news.google.com/rss/search?q=psychology+study+brain+discovery+viral+when:14d&hl=en-US&gl=US&ceid=US:en", "psychology", "ww"),
     ],
 }
 
 SKIP_TITLE_RE = re.compile(
-    r"^(list of|outline of|index of|category:|timeline of|portal:|history of the world|deaths in \d{4})",
+    r"^(list of|outline of|index of|category:|timeline of|portal:|history of the world|deaths in \d{4}|glossary of)",
+    re.I,
+)
+SKIP_TREND_RE = re.compile(
+    r"\b(murder|rape|suicide|killed|massacre|bombing|terrorist|election rally|parliament|minister resigns|court bail|stock price|weather forecast|horoscope today|lottery result)\b",
     re.I,
 )
 
@@ -217,9 +209,7 @@ def _insert_fact(
     license_note: str,
     initial_used: int = 0,
 ) -> bool:
-    if not db or not db.enabled:
-        return False
-    if len(extract.strip()) < 460:
+    if not db or not db.enabled or len(extract.strip()) < 460:
         return False
     url_hash = hashlib.sha256(url.encode("utf-8")).hexdigest()[:32]
     data = {
@@ -237,7 +227,6 @@ def _insert_fact(
     placeholders = ", ".join("?" for _ in valid_keys)
     col_sql = ", ".join(valid_keys)
     try:
-        # Check duplicate by URL or title
         exists = db.execute("SELECT id FROM vf_source_facts WHERE url = ? OR lower(title) = lower(?) LIMIT 1", [url, title[:180]])
         if exists:
             return False
@@ -249,7 +238,6 @@ def _insert_fact(
 
 
 def _fetch_wiki_extract_by_title(title: str) -> dict | None:
-    """Fetches a rich, clean encyclopedic extract (>600 chars) + canonical Wikipedia URL."""
     try:
         with httpx.Client(timeout=20, headers=UA, follow_redirects=True) as client:
             r = client.get(
@@ -277,7 +265,6 @@ def _fetch_wiki_extract_by_title(title: str) -> dict | None:
             fullurl = str(page.get("fullurl") or "").strip()
             if not pg_title or SKIP_TITLE_RE.match(pg_title) or "(disambiguation)" in pg_title.lower():
                 continue
-            # Trim boilerplate sections like "See also" / "References"
             extract = re.split(r"\n==\s*(?:See also|References|External links|Further reading)\s*==", extract, maxsplit=1)[0].strip()
             if len(extract) < 520 or not fullurl:
                 continue
@@ -293,9 +280,8 @@ def _fetch_wiki_extract_by_title(title: str) -> dict | None:
     return None
 
 
-def _wiki_search_titles(query: str, limit: int = 8, max_offset: int = 24) -> list[str]:
-    """Dynamically searches Wikipedia with random pagination offset so we NEVER repeat the same top 5 pages!"""
-    offset = random.choice([0, 0, 5, 10, 15, min(20, max_offset)])
+def _wiki_search_titles(query: str, limit: int = 8, max_offset: int = 16) -> list[str]:
+    offset = random.choice([0, 0, 0, 5, 10, min(15, max_offset)])
     try:
         with httpx.Client(timeout=20, headers=UA) as client:
             r = client.get(
@@ -319,26 +305,41 @@ def _wiki_search_titles(query: str, limit: int = 8, max_offset: int = 24) -> lis
         return []
 
 
+def _infer_trend_genre(title: str, default_genre: str) -> str:
+    low = title.lower()
+    if any(k in low for k in ("cricket", "ipl", "lpl", "test match", "odi", "t20", "wicket", "century", "world cup", "sl vs", "ind vs")):
+        return "cricket"
+    if any(k in low for k in ("olympic", "football", "fifa", "nba", "f1", "tennis", "match", "tournament")):
+        return "sports"
+    if any(k in low for k in ("nasa", "isro", "space", "planet", "rocket", "black hole", "ai ", "robot", "apple", "google", "tech")):
+        return "science"
+    if any(k in low for k in ("temple", "kovil", "devalaya", "kataragama", "sigiriya", "ancient", "archaeolog")):
+        return "temples_occult"
+    if any(k in low for k in ("shark", "whale", "snake", "spider", "volcano", "ocean", "species", "animal")):
+        return "nature"
+    if any(k in low for k in ("heist", "hacker", "scam", "cyber", "prison", "spy")):
+        return "crime"
+    return default_genre
+
+
 def harvest_live_regional_trends(
     db: TursoDB,
     regions: list[str] | None = None,
-    max_per_region: int = 4,
+    max_per_region: int = 5,
 ) -> int:
     """
-    Live Regional Trend Radar:
-    Scans Google News RSS for Sri Lanka (LK), India (IN), and Global (WW) trends this week
-    (e.g., SL vs IND cricket match, viral discoveries, archaeological finds) and enriches
-    each headline with verified Wikipedia background context!
+    Live Country Trend Radar (Google Trends Daily RSS + Regional Google News RSS):
+    Pulls what people in Sri Lanka (LK), India (IN), and Global (WW) are actually searching RIGHT NOW
+    and enriches each trend with verified Wikipedia factual background!
     """
     cols = _table_columns(db)
     target_regions = regions or ["lk", "in", "ww"]
     added = 0
 
     for reg in target_regions:
-        feeds = TREND_RSS_FEEDS.get(reg) or []
+        feeds = list(TREND_RSS_FEEDS.get(reg) or [])
         reg_added = 0
-        random.shuffle(feeds)
-        for feed_url, genre, f_reg in feeds:
+        for feed_url, default_genre, f_reg in feeds:
             if reg_added >= max_per_region:
                 break
             try:
@@ -347,37 +348,40 @@ def harvest_live_regional_trends(
                 if r.status_code != 200 or not r.text.strip():
                     continue
                 root = ET.fromstring(r.text)
-                items = root.findall(".//item")[:6]
+                items = root.findall(".//item")[:8]
                 for it in items:
                     if reg_added >= max_per_region:
                         break
                     raw_title = _strip_html(it.findtext("title") or "")
-                    # Clean trailing publisher (" - ESPNcricinfo")
                     clean_title = re.sub(r"\s*[-|]\s*[^-|]{2,40}$", "", raw_title).strip()
-                    desc = _strip_html(it.findtext("description") or "")
+                    # Google Trends RSS often puts related news headlines inside <ht:news_item_title>
+                    news_sub = ""
+                    for ch in it.iter():
+                        if ch.tag.endswith("news_item_title") and ch.text:
+                            news_sub += " " + _strip_html(ch.text)
+                        elif ch.tag.endswith("news_item_snippet") and ch.text:
+                            news_sub += " " + _strip_html(ch.text)
+                    desc = (_strip_html(it.findtext("description") or "") + " " + news_sub).strip()
                     link = (it.findtext("link") or "").strip()
                     pub = (it.findtext("pubDate") or "").strip()
-                    if len(clean_title) < 18 or not link:
-                        continue
-                    # Skip grim politics / crime tragedy headlines
-                    if re.search(r"(murder|rape|suicide|killed|massacre|bombing|election rally|parliament debate)", clean_title, re.I):
+                    if len(clean_title) < 4 or SKIP_TREND_RE.search(f"{clean_title} {desc}"):
                         continue
 
-                    # Enrich live trending headline with verified Wikipedia factual background!
+                    genre = _infer_trend_genre(f"{clean_title} {desc}", default_genre)
+                    kw = " ".join(re.findall(r"[A-Za-z0-9]{2,}", f"{clean_title} {news_sub[:80]}")[:6])
                     wiki_ctx = ""
                     wiki_url = ""
-                    kw = " ".join(re.findall(r"[A-Za-z0-9]{3,}", clean_title)[:6])
                     wiki_titles = _wiki_search_titles(kw, limit=2, max_offset=0) if kw else []
                     if wiki_titles:
                         w = _fetch_wiki_extract_by_title(wiki_titles[0])
                         if w:
-                            wiki_ctx = w["extract"][:1800]
+                            wiki_ctx = w["extract"][:2000]
                             wiki_url = w["url"]
 
                     combined_extract = (
-                        f"CURRENT REGIONAL TREND ({f_reg.upper()} | {pub or 'This Week'}): {clean_title}. "
-                        f"NEWS SUMMARY: {desc}\n\n"
-                        + (f"VERIFIED BACKGROUND CONTEXT ({wiki_titles[0]}): {wiki_ctx}" if wiki_ctx else "")
+                        f"LIVE {f_reg.upper()} TRENDING TOPIC RIGHT NOW ({pub or 'This Week'}): {clean_title}. "
+                        f"TRENDING DETAILS: {desc[:700]}\n\n"
+                        + (f"VERIFIED FACTUAL BACKGROUND ({wiki_titles[0]}): {wiki_ctx}" if wiki_ctx else "")
                     ).strip()
                     if len(combined_extract) < 480:
                         continue
@@ -385,19 +389,19 @@ def harvest_live_regional_trends(
                     ok = _insert_fact(
                         db,
                         cols,
-                        url=wiki_url or link,
-                        host="news.google.com" if not wiki_url else "en.wikipedia.org",
+                        url=wiki_url or (link if link.startswith("http") else f"https://trends.google.com/{f_reg}/{hashlib.md5(clean_title.encode()).hexdigest()[:10]}"),
+                        host="en.wikipedia.org" if wiki_url else "trends.google.com",
                         title=f"[TREND] {clean_title}"[:180],
                         genre=genre,
                         region=f_reg,
                         extract=combined_extract,
-                        license_note=f"Live Regional Trend ({f_reg.upper()}) + Wikipedia Context",
-                        initial_used=-3,  # Negative `used` gives fresh live trends top priority!
+                        license_note=f"Live {f_reg.upper()} Trend + Wikipedia Context",
+                        initial_used=-5,  # Top priority for fresh live regional trends!
                     )
                     if ok:
                         added += 1
                         reg_added += 1
-                        log.info("Live Trend Harvested [%s/%s]: %s", f_reg.upper(), genre, clean_title[:75])
+                        log.info("Live %s Trend Harvested [%s]: %s", f_reg.upper(), genre, clean_title[:75])
             except Exception as e:
                 log.debug("Trend RSS skipped (%s): %s", feed_url[:60], str(e)[:100])
     return added
@@ -411,32 +415,29 @@ def harvest_facts(
     genre_hint: str | None = None,
     include_trends: bool = True,
 ) -> int:
-    """
-    100% Dynamic Auto-Discovery Harvester across ALL 14 Categories + Live Regional Trends!
-    Safe to call from CLI, Autopilot prepare phase, or on-demand in runner.py.
-    """
     cols = _table_columns(db)
     total_added = 0
 
-    # 1) Pull fresh regional trends first (SL / India / Global / Cricket)
     if include_trends:
         try:
             t_regs = [region] if region in ("lk", "in", "ww") else ["lk", "in", "ww"]
-            total_added += harvest_live_regional_trends(db, regions=t_regs, max_per_region=3)
+            total_added += harvest_live_regional_trends(db, regions=t_regs, max_per_region=5)
         except Exception as e:
             log.warning("Trend radar skipped: %s", str(e)[:120])
 
-    # 2) Build a shuffled multi-category live Wikipedia search batch
     plan: list[tuple[str, str, str]] = []
     if genre_hint and genre_hint in CATEGORY_DISCOVERY_QUERIES:
         for q, q_reg in CATEGORY_DISCOVERY_QUERIES[genre_hint]:
             plan.append((genre_hint, q, q_reg))
 
+    # Boost regional queries first if region is lk or in!
     other_genres = list(CATEGORY_DISCOVERY_QUERIES.keys())
     random.shuffle(other_genres)
     for g in other_genres:
         qs = list(CATEGORY_DISCOVERY_QUERIES[g])
         random.shuffle(qs)
+        if region in ("lk", "in"):
+            qs.sort(key=lambda x: 0 if x[1] == region else 1)
         for q, q_reg in qs[:2]:
             plan.append((g, q, q_reg))
 
@@ -446,7 +447,7 @@ def harvest_facts(
     for genre, query, q_reg in plan:
         if wiki_added >= limit_wiki:
             break
-        titles = _wiki_search_titles(query, limit=6, max_offset=20)
+        titles = _wiki_search_titles(query, limit=6, max_offset=16)
         random.shuffle(titles)
         picked_here = 0
         for t in titles:
@@ -476,5 +477,5 @@ def harvest_facts(
                 picked_here += 1
                 log.info("Auto-Discovered [%s/%s]: %s", genre, q_reg, art["title"])
 
-    log.info("V20 Auto-Discovery Harvest complete: +%d new verified facts & trends added!", total_added)
+    log.info("V22 Viral Auto-Discovery Harvest complete: +%d new trends & stories added!", total_added)
     return total_added

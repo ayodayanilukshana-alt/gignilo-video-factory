@@ -173,8 +173,9 @@ def normalize_studio_shots(
     cleaned: list[dict] = []
     prev_t = ""
     wiki_used = False
+    used_queries: set[str] = set()
 
-    for i, item in enumerate(raw_shots[:22]):
+    for i, item in enumerate(raw_shots[:32]):
         sh = dict(item) if isinstance(item, dict) else {}
         st = str(sh.get("type") or "media_card")
         if st not in VALID_SHOT_TYPES:
@@ -189,7 +190,7 @@ def normalize_studio_shots(
             sh["type"] = "media_card"
             st = "media_card"
         sh["act"] = act_i
-        sh["weight"] = max(0.6, min(1.9, float(sh.get("weight", 1.0))))
+        sh["weight"] = max(0.6, min(1.5, float(sh.get("weight", 1.0))))
         if sh.get("mode") not in ("light", "dark", "alert"):
             sh["mode"] = "dark" if i % 2 == 1 else "light"
         sh["transition"] = (
@@ -198,16 +199,14 @@ def normalize_studio_shots(
             else TRANSITION_CYCLE[i % len(TRANSITION_CYCLE)]
         )
 
-        # Sanitize custom 2D motion graphics layers
         if st == "bespoke_2d":
             layers = _sanitize_2d_layers(sh.get("canvas_layers") or [], lang)
             if not layers:
-                # Smart semantic fallback if AI forgot canvas_layers!
                 beat_txt = str(acts[act_i].get("display") or "").lower()
                 if "24/7" in beat_txt or "clock" in str(sh.get("headline") or "").lower():
-                    layers = [{"kind": "clock", "x": 450, "y": 300, "r": 170, "speed": 2.8, "color": "accent", "label": "24/7"}]
+                    layers = [{"kind": "clock", "x": 450, "y": 300, "r": 170, "speed": 3.0, "color": "accent", "label": "24/7"}]
                 else:
-                    layers = [{"kind": "orbit_hub", "x": 450, "y": 320, "r": 200, "speed": 1.6, "color": "accent", "label": "GIGNILO", "items": ["Remote Jobs", "Video Edit", "Design", "Web Dev"]}]
+                    layers = [{"kind": "orbit_hub", "x": 450, "y": 320, "r": 200, "speed": 1.8, "color": "accent", "label": "GIGNILO", "items": ["Remote Jobs", "Video Edit", "Design", "Web Dev"]}]
             sh["canvas_layers"] = layers
 
         if isinstance(sh.get("bars"), list):
@@ -240,6 +239,13 @@ def normalize_studio_shots(
             else:
                 wiki_used = True
 
+        # Deduplicate repeated media_query strings so two shots never pull the same visual!
+        mq = str(sh.get("media_query") or "").strip().lower()
+        if mq:
+            if mq in used_queries:
+                sh["media_query"] = f"{mq} close up cinematic"
+            used_queries.add(mq)
+
         beat_disp = str(acts[act_i].get("display") or "") if act_i < len(acts) else ""
         if st not in ("browser_compare", "bot_card", "brand_outro"):
             hl = str(sh.get("headline") or "").strip()
@@ -253,12 +259,12 @@ def normalize_studio_shots(
                 sh["highlight"] = ""
 
         if st in ("full_broll", "media_card", "media_mosaic", "dual_video_split", "polaroid_stack") and not sh.get("media_query") and not sh.get("art_prompt") and not sh.get("use_source_image"):
-            sh["media_query"] = "documentary cinema light"
+            sh["media_query"] = f"cinematic documentary scene {i+1}"
             sh["media_kind"] = "video" if st == "full_broll" else "photo"
 
         cleaned.append(sh)
 
-    # Group by beat; ensure dynamic pacing (>=2 cuts on long story beats) WITHOUT forcing fixed bot_card templates!
+    # FAST-CUT DENSITY ENFORCER: Ensure EVERY beat has brisk cuts (2 cuts on Beat 0, 3-4 cuts on Beats 1-4, 3 cuts on Beat 5!)
     by_act: dict[int, list[dict]] = {}
     for s in cleaned:
         by_act.setdefault(int(s["act"]), []).append(s)
@@ -267,38 +273,52 @@ def normalize_studio_shots(
     for a_i in range(len(acts)):
         grp = by_act.get(a_i, [])
         beat_disp = str(acts[a_i].get("display") or "")
+        ws = [w for w in beat_disp.split() if w]
+        min_cuts = 2 if a_i == 0 else (3 if a_i in (1, 2, 3, 4) else 3)
+
         if a_i < max_act:
             if not grp:
                 grp.append({
-                    "act": a_i, "type": "full_broll" if a_i == 0 else "quote_spotlight",
+                    "act": a_i, "type": "full_broll" if a_i == 0 else "media_card",
                     "mode": "dark", "transition": TRANSITION_CYCLE[a_i % len(TRANSITION_CYCLE)],
-                    "weight": 1.0, "headline": _phrase_from_beat(beat_disp, 5), "media_query": "cinematic landscape",
+                    "weight": 1.0, "headline": _phrase_from_beat(beat_disp, 5), "media_query": "dramatic cinema light",
                 })
-            if len(grp) < 2 and a_i >= 1:
-                ws = beat_disp.split()
-                tail_p = " ".join(ws[len(ws)//2 : len(ws)//2 + 4]).rstrip(",.;:") if len(ws) >= 6 else _phrase_from_beat(beat_disp, 4)
+            # Top up sparse beats so NO single beat ever stalls on 1-2 long shots!
+            pad_cycle = ["kinetic_marquee", "quote_spotlight", "stat_slam", "split_impact"]
+            while len(grp) < min_cuts and len(ws) >= 8:
+                k = len(grp)
+                chunk_sz = max(3, len(ws) // min_cuts)
+                st_idx = min(len(ws) - 3, k * chunk_sz)
+                phrase = " ".join(ws[st_idx : st_idx + 4]).rstrip(",.;:")
+                t_pick = pad_cycle[(a_i + k) % len(pad_cycle)]
+                if grp and grp[-1].get("type") == t_pick:
+                    t_pick = pad_cycle[(a_i + k + 1) % len(pad_cycle)]
                 grp.append({
-                    "act": a_i, "type": "quote_spotlight" if a_i % 2 == 1 else "kinetic_marquee",
-                    "mode": "dark" if grp[-1].get("mode") != "dark" else "light",
-                    "transition": TRANSITION_CYCLE[(a_i * 2 + 1) % len(TRANSITION_CYCLE)],
-                    "weight": 0.9, "bg_word": "STORY", "headline": tail_p,
+                    "act": a_i,
+                    "type": t_pick,
+                    "mode": "light" if grp[-1].get("mode") == "dark" else "dark",
+                    "transition": TRANSITION_CYCLE[(a_i * 3 + k) % len(TRANSITION_CYCLE)],
+                    "weight": 0.9,
+                    "spoken_anchor": " ".join(ws[st_idx : st_idx + 2]),
+                    "bg_word": "LIVE" if a_i >= 4 else "WATCH",
+                    "stat_value": "KEY" if t_pick == "stat_slam" else "",
+                    "stat_label": phrase,
+                    "headline": phrase,
                 })
         else:
-            # Beat 5: respect AI's bespoke CTA shots (e.g. spinning 24/7 clock!) and ONLY append crisp 3s brand_outro if missing!
             if not grp:
                 grp.append({
                     "act": max_act, "type": "bespoke_2d", "mode": "dark", "transition": "flash", "weight": 1.0,
-                    "spoken_anchor": "24/7",
-                    "badge": "GIGNILO 24/7",
-                    "headline": "24/7ම Scam-Screen කරපු වැඩ" if lang == "si" else ("24/7 Scam-Screened Kaam" if lang == "hi" else "24/7 Scam-Screened Opportunities"),
-                    "canvas_layers": [{"kind": "clock", "x": 450, "y": 295, "r": 168, "speed": 2.8, "color": "accent", "label": "24/7", "sublabel": "@GigniloBot"}],
+                    "spoken_anchor": "24/7", "badge": "GIGNILO 24/7",
+                    "headline": "24/7ම Scam-Screen කරපු වැඩ" if lang == "si" else ("24/7 Scam-Screened Kaam" if lang == "hi" else "24/7 Scam-Screened Jobs"),
+                    "canvas_layers": [{"kind": "clock", "x": 450, "y": 295, "r": 168, "speed": 3.0, "color": "accent", "label": "24/7", "sublabel": "@GigniloBot"}],
                 })
             has_outro = any(s["type"] == "brand_outro" for s in grp)
             if not has_outro:
                 grp.append({
-                    "act": max_act, "type": "brand_outro", "mode": "dark", "transition": "zoom-punch", "weight": 0.65,
-                    "spoken_anchor": "@GigniloBot",
-                    "bg_word": "GIGNILO", "outro_pill": "NEVER PAY TO APPLY", "outro_handle": "@GigniloBot • Link in Bio",
+                    "act": max_act, "type": "brand_outro", "mode": "dark", "transition": "zoom-punch", "weight": 0.75,
+                    "spoken_anchor": "@GigniloBot", "bg_word": "GIGNILO", "outro_pill": "NEVER PAY TO APPLY",
+                    "outro_handle": "@GigniloBot • Link in Bio",
                     "outro_sub": "Telegram Bot & Channels • 24/7 Jobs, Freelance & Bounties",
                 })
             grp.sort(key=lambda x: 99 if x["type"] == "brand_outro" else 10)
@@ -307,24 +327,16 @@ def normalize_studio_shots(
     for idx_f, s in enumerate(final_shots):
         s["id"] = f"s{idx_f+1:02d}"
         if s.get("type") == "brand_outro":
-            s["weight"] = 0.65
+            s["weight"] = 0.75
         if idx_f > 0 and s.get("transition") == final_shots[idx_f - 1].get("transition"):
             s["transition"] = TRANSITION_CYCLE[idx_f % len(TRANSITION_CYCLE)]
     return final_shots
 
 
 def _parse_and_repair_director_json(raw_text: str) -> dict:
-    """
-    Resilient JSON parser for large LLM storyboards:
-      1) Strips markdown fences & extracts JSON envelope.
-      2) Repairs trailing commas and bare control newlines.
-      3) If truncated mid-array (e.g. char 8715), recovers EVERY complete `{...}` shot object
-         plus `anim_style` and `custom_palette` via incremental `raw_decode`!
-    """
     txt = (raw_text or "").strip()
     if not txt:
         return {}
-    # Strip markdown ```json ... ```
     m_fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", txt, re.I)
     if m_fence:
         txt = m_fence.group(1).strip()
@@ -332,7 +344,6 @@ def _parse_and_repair_director_json(raw_text: str) -> dict:
     if first_brace > 0:
         txt = txt[first_brace:]
 
-    # Attempt 1: direct strict parse
     try:
         obj = json.loads(txt)
         if isinstance(obj, dict):
@@ -340,7 +351,6 @@ def _parse_and_repair_director_json(raw_text: str) -> dict:
     except Exception:
         pass
 
-    # Attempt 2: repair trailing commas & stray unescaped newlines inside strings
     repaired = re.sub(r",\s*([}\]])", r"\1", txt)
     try:
         obj = json.loads(repaired)
@@ -349,7 +359,6 @@ def _parse_and_repair_director_json(raw_text: str) -> dict:
     except Exception:
         pass
 
-    # Attempt 3: incremental recovery of valid top-level fields + every complete shot object!
     dec = json.JSONDecoder()
     result: dict = {}
     m_as = re.search(r'"anim_style"\s*:\s*"([^"]+)"', repaired)
@@ -383,7 +392,6 @@ def _parse_and_repair_director_json(raw_text: str) -> dict:
                     shots_recovered.append(item)
                 pos = end_pos
             except Exception:
-                # Skip past broken object start and continue scanning
                 nxt = repaired.find("},{", pos + 1)
                 if nxt == -1:
                     break
@@ -394,41 +402,64 @@ def _parse_and_repair_director_json(raw_text: str) -> dict:
 
 
 def _fallback_bespoke_storyboard(acts: list[dict], *, lang: str, region: str, story_topic: str) -> list[dict]:
-    """High-craft deterministic fallback with bespoke 2D animations (clock 24/7 + orbit_hub) if every LLM call fails."""
     shots: list[dict] = []
     max_act = max(0, len(acts) - 1)
     q_base = " ".join(re.findall(r"[A-Za-z0-9]+", story_topic)[:4]) or "documentary world"
     for i, a in enumerate(acts):
         disp = str(a.get("display") or "")
-        hl = _phrase_from_beat(disp, 5)
         ws = disp.split()
-        mid_hl = " ".join(ws[len(ws)//2 : len(ws)//2 + 4]).rstrip(",.;:") if len(ws) >= 6 else hl
+        p1 = " ".join(ws[:4]).rstrip(",.;:")
+        p2 = " ".join(ws[len(ws)//3 : len(ws)//3 + 4]).rstrip(",.;:") if len(ws) >= 6 else p1
+        p3 = " ".join(ws[2*len(ws)//3 : 2*len(ws)//3 + 4]).rstrip(",.;:") if len(ws) >= 9 else p2
         if i == 0:
-            shots.append({"act": 0, "type": "full_broll", "mode": "dark", "transition": "hard", "weight": 1.0, "use_source_image": True, "media_query": q_base, "media_kind": "photo", "headline": hl})
+            shots.append({"act": 0, "type": "full_broll", "mode": "dark", "transition": "hard", "use_source_image": True, "media_query": q_base, "media_kind": "photo", "headline": p1})
+            shots.append({"act": 0, "type": "kinetic_marquee", "mode": "light", "transition": "whip-left", "bg_word": "REAL", "headline": p2})
         elif i < max_act - 1:
-            shots.append({"act": i, "type": "media_card" if i % 2 == 1 else "full_broll", "mode": "dark" if i % 2 == 1 else "light", "media_query": q_base, "media_kind": "video", "headline": hl})
-            shots.append({"act": i, "type": "bespoke_2d" if i == 2 else "quote_spotlight", "mode": "dark", "headline": mid_hl, "canvas_layers": [{"kind": "radar_scan", "x": 450, "y": 310, "r": 195, "speed": 2.0, "color": "accent", "label": "KEY FACT"}]})
+            shots.append({"act": i, "type": "media_card", "mode": "dark", "media_query": f"{q_base} action", "media_kind": "video", "headline": p1})
+            shots.append({"act": i, "type": "bespoke_2d", "mode": "dark", "headline": p2, "canvas_layers": [{"kind": "radar_scan" if i == 1 else "vortex", "x": 450, "y": 310, "r": 195, "speed": 2.2, "color": "accent", "label": "TWIST" if i == 2 else "LIVE"}]})
+            shots.append({"act": i, "type": "quote_spotlight", "mode": "light", "headline": p3})
         elif i == max_act - 1:
-            shots.append({
-                "act": i, "type": "bespoke_2d", "mode": "dark", "transition": "whip-up", "weight": 1.1,
-                "badge": "GIGNILO NETWORK", "headline": hl,
-                "canvas_layers": [{"kind": "orbit_hub", "x": 450, "y": 320, "r": 205, "speed": 1.7, "color": "accent", "label": "GIGNILO", "items": ["Remote Jobs", "Video Editing", "Graphic Design", "Web Dev"]}],
-            })
-            shots.append({"act": i, "type": "quote_spotlight", "mode": "light", "transition": "whip-left", "weight": 0.9, "headline": mid_hl})
+            shots.append({"act": i, "type": "quote_spotlight", "mode": "light", "headline": p1})
+            shots.append({"act": i, "type": "bespoke_2d", "mode": "dark", "badge": "GIGNILO", "headline": p2, "canvas_layers": [{"kind": "orbit_hub", "x": 450, "y": 320, "r": 205, "speed": 2.0, "color": "accent", "label": "GIGNILO", "items": ["Remote Jobs", "Video Editing", "Graphic Design", "Web Dev"]}]})
+            shots.append({"act": i, "type": "bespoke_2d", "mode": "dark", "headline": p3, "canvas_layers": [{"kind": "badge_burst", "x": 450, "y": 320, "color": "accent", "label": "NO SKILL? OK!", "items": ["Remote Jobs", "Freelance", "Tasks", "Bounties"]}]})
         else:
-            shots.append({
-                "act": i, "type": "bespoke_2d", "mode": "dark", "transition": "flash", "weight": 1.05,
-                "spoken_anchor": "24/7", "badge": "GIGNILO 24/7",
-                "headline": "24/7ම Scam-Screen කරපු වැඩ" if lang == "si" else ("24/7 Scam-Screened Kaam" if lang == "hi" else "24/7 Scam-Screened Jobs & Tasks"),
-                "canvas_layers": [{"kind": "clock", "x": 450, "y": 295, "r": 168, "speed": 2.8, "color": "accent", "label": "24/7", "sublabel": "@GigniloBot"}],
-            })
-            shots.append({
-                "act": i, "type": "brand_outro", "mode": "dark", "transition": "zoom-punch", "weight": 0.65,
-                "spoken_anchor": "@GigniloBot", "bg_word": "GIGNILO", "outro_pill": "NEVER PAY TO APPLY",
-                "outro_handle": "@GigniloBot • Link in Bio",
-                "outro_sub": "Telegram Bot & Channels • 24/7 Jobs, Freelance & Bounties",
-            })
+            shots.append({"act": i, "type": "bespoke_2d", "mode": "dark", "spoken_anchor": "24/7", "badge": "24/7 LIVE", "headline": p1, "canvas_layers": [{"kind": "clock", "x": 450, "y": 295, "r": 168, "speed": 3.0, "color": "accent", "label": "24/7", "sublabel": "@GigniloBot"}]})
+            shots.append({"act": i, "type": "shield_filter", "mode": "dark", "headline": p2})
+            shots.append({"act": i, "type": "brand_outro", "mode": "dark", "spoken_anchor": "@GigniloBot", "bg_word": "GIGNILO", "outro_pill": "NEVER PAY TO APPLY", "outro_handle": "@GigniloBot • Link in Bio", "outro_sub": "Telegram Bot & Channels • 24/7 Jobs, Freelance & Bounties"})
     return shots
+
+
+def _call_director_chunk(router: RelayRouter, stage: str, prompt: str) -> dict:
+    payload: dict = {}
+    try:
+        res = router.complete_messages(
+            stage,
+            [{"role": "system", "content": DIRECTOR_SYSTEM}, {"role": "user", "content": prompt}],
+            expect_json=True,
+            temperature=0.45,
+            use_cache=False,
+        )
+        if isinstance(res.get("json"), dict):
+            payload = res["json"]
+        else:
+            payload = _parse_and_repair_director_json(str(res.get("text") or res.get("content") or ""))
+    except Exception as e1:
+        log.warning("Director chunk strict JSON retry (%s)", str(e1)[:140])
+
+    if len(payload.get("shots") or payload.get("scenes") or []) < 4:
+        try:
+            res2 = router.complete_messages(
+                stage,
+                [{"role": "system", "content": DIRECTOR_SYSTEM}, {"role": "user", "content": prompt + "\n\nReturn COMPACT single-line valid JSON only. Zero unescaped quotes."}],
+                expect_json=False,
+                temperature=0.28,
+                use_cache=False,
+            )
+            raw_txt = str(res2.get("text") or res2.get("content") or "")
+            payload = res2["json"] if (isinstance(res2.get("json"), dict) and res2["json"]) else _parse_and_repair_director_json(raw_txt)
+        except Exception as e2:
+            log.warning("Director chunk fallback (%s)", str(e2)[:140])
+    return payload
 
 
 def plan_studio_shots(
@@ -441,72 +472,66 @@ def plan_studio_shots(
     region: str,
     format_id: str = "cinema_vox",
 ) -> tuple[list[dict], dict]:
+    """
+    V22 2-Pass Fast-Cut Director:
+      Pass A plans Beats 0-2 (10-12 rapid cuts, ~2.2-3.0s each — ZERO 14s static holds!)
+      Pass B plans Beats 3-5 (10-12 rapid cuts, ~2.2-3.0s each — including bespoke 2D clock/orbit_hub/badge_burst!)
+    Each JSON payload stays small (<4KB) so JSON truncation NEVER happens while achieving 20-24 brisk viral cuts!
+    """
     acts = script.get("acts") or []
-    acts_txt = "\n".join(f"BEAT {i} ({a.get('mood','story')}): {a.get('display','')}" for i, a in enumerate(acts))
     has_wiki = "wikipedia.org/wiki/" in str(script.get("source_url") or "")
     story_topic = str(script.get("source_title") or script.get("primary_entity") or "")
+    stage = "script_si" if lang == "si" else "storyboard"
 
-    prompt = (
-        f"VISUAL MOOD SEED: `{format_id}` / `{style_id}` (subtle inspiration only — invent a UNIQUE shot sequence & custom color palette!)\n"
-        f"LANGUAGE: `{lang}` | REGION: `{region.upper()}` | HAS_WIKI_PHOTO: {has_wiki}\n"
-        f"SOURCE STORY: {story_topic}\n\n"
-        f"{acts_txt}\n\n"
-        f"REAL REGION-SAFE JOBS: {json.dumps(jobs, ensure_ascii=False)}\n\n"
-        f"Design a fresh, 100% custom visual storyboard (**13 to 15 crisp cuts** across all {len(acts)} beats — keep JSON compact and strictly valid!):\n"
-        "1) Include 3–4 custom `bespoke_2d` animated scenes (1–2 layers each!) matching the exact spoken words: e.g. `orbit_hub` or `badge_burst` when Beat 4 lists skills (`Video Editing`, `Graphic Design`, `Web Dev`, `Remote Jobs`), and fast-spinning `clock` (`speed: 2.8`, `label: \"24/7\"`) anchored to `\"24/7\"` in Beat 5, plus 1–2 story-specific `bespoke_2d` animations in Beats 0–3 (`vortex`, `radar_scan`, `counter_dial`, `wave`, `bolt`)!\n"
-        "2) Include 2 bespoke AI art scenes (`art_prompt`, concise <=16 words) + real Wikimedia photos/HD videos!\n"
-        "3) Put exact `spoken_anchor` (2–3 exact words from that beat) on EVERY shot.\n"
-        "4) Keep every string concise (no double quotes inside strings, no trailing commas!). End Beat 5 with a crisp `brand_outro`."
+    acts_a = "\n".join(f"BEAT {i} ({a.get('mood','story')}): {a.get('display','')}" for i, a in enumerate(acts[:3]))
+    acts_b = "\n".join(f"BEAT {i+3} ({a.get('mood','story')}): {a.get('display','')}" for i, a in enumerate(acts[3:]))
+
+    prompt_a = (
+        f"PART 1 OF 2 — PLAN FAST VIRAL CUTS FOR BEATS 0, 1, 2 ONLY!\n"
+        f"LANGUAGE: `{lang}` | REGION: `{region.upper()}` | HAS_WIKI_PHOTO: {has_wiki} | STORY: {story_topic}\n\n"
+        f"{acts_a}\n\n"
+        "FAST-CUT ENTERTAINMENT RULES (NO BORING LONG HOLDS!):\n"
+        "- Output **10 to 12 rapid, visually distinct cuts** across Beat 0 (2 cuts), Beat 1 (4 cuts), and Beat 2 (4-5 cuts) — every cut lasts ONLY 2.0–3.2 seconds!\n"
+        "- EVERY shot MUST use a DIFFERENT visual (`full_broll`, `dual_video_split`, `media_card`, `bespoke_2d`, `polaroid_stack`, `stat_slam`, `quote_spotlight`, `kinetic_marquee`, `media_mosaic`) with UNIQUE `media_query` or `art_prompt` (2 bespoke AI art scenes in Part 1!).\n"
+        "- Include 1–2 story-specific `bespoke_2d` animations (`radar_scan`, `vortex`, `counter_dial`, `wave`, `bolt`).\n"
+        "- Invent a vivid, story-matched `custom_palette` and put exact `spoken_anchor` (2-3 words from that beat) on every shot!\n"
+        "- Return compact valid JSON with `anim_style`, `custom_palette`, and `shots` (with `act` strictly 0, 1, or 2)."
     )
 
-    stage = "script_si" if lang == "si" else "storyboard"
-    payload: dict = {}
+    p1 = _call_director_chunk(router, stage, prompt_a)
+    shots_a = [s for s in (p1.get("shots") or p1.get("scenes") or []) if isinstance(s, dict)]
+    for s in shots_a:
+        s["act"] = max(0, min(2, int(s.get("act", 0))))
 
-    # Attempt 1: Structured JSON mode (compact 13-15 shots, clean temperature 0.42)
-    try:
-        res = router.complete_messages(
-            stage,
-            [{"role": "system", "content": DIRECTOR_SYSTEM}, {"role": "user", "content": prompt}],
-            expect_json=True,
-            temperature=0.42,
-            use_cache=False,
-        )
-        if isinstance(res.get("json"), dict):
-            payload = res["json"]
-        else:
-            payload = _parse_and_repair_director_json(str(res.get("text") or res.get("content") or ""))
-    except Exception as e1:
-        log.warning("Director attempt 1 (strict JSON) hit parse/API error (%s) — retrying with tolerant JSON repair!", str(e1)[:160])
+    prompt_b = (
+        f"PART 2 OF 2 — PLAN FAST VIRAL CUTS FOR BEATS 3, 4, 5 ONLY!\n"
+        f"LANGUAGE: `{lang}` | REGION: `{region.upper()}` | STORY: {story_topic}\n"
+        f"REAL JOBS: {json.dumps(jobs, ensure_ascii=False)}\n\n"
+        f"{acts_b}\n\n"
+        "FAST-CUT ENTERTAINMENT RULES (NO BORING 10s HOLDS!):\n"
+        "- Output **10 to 12 rapid, visually distinct cuts** across Beat 3 (3-4 cuts), Beat 4 (3-4 cuts), and Beat 5 (3 cuts) — every cut lasts ONLY 2.0–3.2 seconds!\n"
+        "- Beat 3 (Story Twist/Payoff): dramatic visual reveal (`full_broll` with `art_prompt`, `stat_slam`, `bespoke_2d`, `quote_spotlight`).\n"
+        "- Beat 4 (GIGNILO Bridge): DO NOT hold 1 shot for 13 seconds! Cut rapidly across 3-4 shots: e.g. `quote_spotlight` -> `bespoke_2d` (`orbit_hub` with `Video Editing`, `Graphic Design`, `Web Dev`, `Remote Jobs`) -> `bespoke_2d` (`badge_burst` for `NO SKILL? OK!`) -> dynamic `media_card`!\n"
+        "- Beat 5 (CTA): Cut cleanly from `bespoke_2d` fast-spinning `clock` (`speed: 3.0`, `label: \"24/7\"`, `spoken_anchor: \"24/7\"`) -> `shield_filter` or `kinetic_marquee` -> crisp `brand_outro` (`spoken_anchor: \"@GigniloBot\"`)!\n"
+        "- Put exact `spoken_anchor` on every shot. Return compact valid JSON with `shots` (with `act` strictly 3, 4, or 5)."
+    )
 
-    # Attempt 2: Tolerant raw-text mode + JSON repair / truncated-shot recovery!
-    if len(payload.get("shots") or payload.get("scenes") or []) < 6:
-        try:
-            compact_hint = "\n\nIMPORTANT: Return COMPACT single-line JSON with 12 to 14 shots ONLY. Do NOT include any markdown or unescaped quotes inside strings."
-            res2 = router.complete_messages(
-                stage,
-                [{"role": "system", "content": DIRECTOR_SYSTEM}, {"role": "user", "content": prompt + compact_hint}],
-                expect_json=False,
-                temperature=0.28,
-                use_cache=False,
-            )
-            raw_txt = str(res2.get("text") or res2.get("content") or "")
-            if isinstance(res2.get("json"), dict) and res2["json"]:
-                payload = res2["json"]
-            else:
-                payload = _parse_and_repair_director_json(raw_txt)
-            log.info("Director attempt 2 recovered %d shots cleanly!", len(payload.get("shots") or payload.get("scenes") or []))
-        except Exception as e2:
-            log.warning("Director attempt 2 failed (%s) — using bespoke deterministic fallback!", str(e2)[:160])
+    p2 = _call_director_chunk(router, stage, prompt_b)
+    shots_b = [s for s in (p2.get("shots") or p2.get("scenes") or []) if isinstance(s, dict)]
+    for s in shots_b:
+        raw_a = int(s.get("act", 3))
+        s["act"] = raw_a if 3 <= raw_a <= 5 else max(3, min(5, raw_a + 3))
 
-    raw = payload.get("shots") or payload.get("scenes") or []
-    if len(raw) < 6:
-        log.warning("Using bespoke 2D fallback storyboard (recovered only %d shots)", len(raw))
+    raw = shots_a + shots_b
+    if len(raw) < 10:
+        log.warning("2-Pass Director recovered only %d shots — blending with fast-cut bespoke fallback!", len(raw))
         raw = _fallback_bespoke_storyboard(acts, lang=lang, region=region, story_topic=story_topic)
 
     shots = normalize_studio_shots(raw, acts, jobs, lang=lang, region=region)
+    log.info("V22 2-Pass Fast-Cut Director planned %d brisk shots (Part1=%d, Part2=%d)!", len(shots), len(shots_a), len(shots_b))
     meta = {
         "format_id": format_id,
-        "anim_style": str(payload.get("anim_style") or "snappy_whip"),
-        "custom_palette": payload.get("custom_palette") if isinstance(payload.get("custom_palette"), dict) else None,
+        "anim_style": str(p1.get("anim_style") or p2.get("anim_style") or "snappy_whip"),
+        "custom_palette": p1.get("custom_palette") if isinstance(p1.get("custom_palette"), dict) else None,
     }
     return shots, meta
