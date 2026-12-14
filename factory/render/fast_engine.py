@@ -250,7 +250,9 @@ def _draw_centered_text_block(
     return y
 
 
-def _fit_cover(img: Image.Image, tw: int, th: int) -> Image.Image:
+def _fit_cover(img: Image.Image | None, tw: int, th: int) -> Image.Image:
+    if img is None:
+        return Image.new("RGB", (tw, th), (12, 18, 30))
     iw, ih = img.size
     scale = max(tw / max(1, iw), th / max(1, ih))
     nw, nh = max(tw, int(round(iw * scale))), max(th, int(round(ih * scale)))
@@ -260,8 +262,10 @@ def _fit_cover(img: Image.Image, tw: int, th: int) -> Image.Image:
     return resized.crop((left, top, left + tw, top + th))
 
 
-def _ken_burns_frame(src_rgb: Image.Image, tw: int, th: int, prog: float, zoom_in: bool = True, pan_dir: int = 0) -> Image.Image:
+def _ken_burns_frame(src_rgb: Image.Image | None, tw: int, th: int, prog: float, zoom_in: bool = True, pan_dir: int = 0) -> Image.Image:
     """Fast smooth Ken Burns zoom + subtle pan on any real photo / AI artwork."""
+    if src_rgb is None:
+        return Image.new("RGB", (tw, th), (12, 18, 30))
     p = max(0.0, min(1.0, prog))
     sc = (1.0 + 0.11 * p) if zoom_in else (1.11 - 0.11 * p)
     iw, ih = src_rgb.size
@@ -718,19 +722,32 @@ def _render_single_shot_clip(task: dict) -> dict:
     m_file = shot.get("media_file")
     m_type = str(shot.get("media_type") or "image")
     m_file2 = shot.get("media_file_2")
+    m_type2 = str(shot.get("media_type_2") or "image")
     m_file3 = shot.get("media_file_3")
 
     vid_frames_1: list[Image.Image] = []
+    vid_frames_2: list[Image.Image] = []
     img_1: Image.Image | None = None
     if m_file:
         p1 = cache_dir / m_file
-        if m_type == "video" and p1.exists():
+        if (m_type == "video" or str(m_file).lower().endswith(".mp4")) and p1.exists():
             tw_v, th_v = (W, H) if st == "full_broll" else ((W, H // 2) if st == "dual_video_split" else (940, 720))
             vid_frames_1 = _decode_video_frames(p1, tw_v, th_v, n_frames, fps)
+            if vid_frames_1:
+                img_1 = vid_frames_1[0]
         else:
             img_1 = _load_media_image(cache_dir, m_file)
 
-    img_2 = _load_media_image(cache_dir, m_file2)
+    img_2: Image.Image | None = None
+    if m_file2:
+        p2 = cache_dir / m_file2
+        if (m_type2 == "video" or str(m_file2).lower().endswith(".mp4")) and p2.exists():
+            vid_frames_2 = _decode_video_frames(p2, W, H // 2, n_frames, fps)
+            if vid_frames_2:
+                img_2 = vid_frames_2[0]
+        else:
+            img_2 = _load_media_image(cache_dir, m_file2)
+
     img_3 = _load_media_image(cache_dir, m_file3)
 
     # Pre-build reusable background & static graphic layers for blazing speed!
@@ -838,17 +855,17 @@ def _render_single_shot_clip(task: dict) -> dict:
             # ---- RENDER SHOT VISUAL ----
             if st == "full_broll" and (vid_frames_1 or img_1):
                 if vid_frames_1:
-                    frame = vid_frames_1[f].copy()
+                    frame = vid_frames_1[f % len(vid_frames_1)].copy()
                 else:
                     frame = _ken_burns_frame(img_1, W, H, prog, zoom_in=zoom_in, pan_dir=pan_dir)
                 frame.paste(vig, (0, 0), vig)
                 frame.paste(static_text_ov, (0, 0), static_text_ov)
 
-            elif st == "entity_spotlight" and img_1:
+            elif st == "entity_spotlight" and (vid_frames_1 or img_1):
                 frame = ambient_bg.copy()
-                hero = _ken_burns_frame(img_1, 780, 860, prog, zoom_in=True, pan_dir=0)
+                src_ent = vid_frames_1[f % len(vid_frames_1)] if vid_frames_1 else img_1
+                hero = _ken_burns_frame(src_ent, 780, 860, prog, zoom_in=True, pan_dir=0)
                 y_off = int((1.0 - enter) * 70)
-                # Glowing frame border
                 bd = ImageDraw.Draw(frame)
                 bd.rounded_rectangle([142, 242 + y_off, 938, 1118 + y_off], radius=46, outline=acc, width=8)
                 frame.paste(hero, (150, 250 + y_off), hero_mask_780)
@@ -856,22 +873,28 @@ def _render_single_shot_clip(task: dict) -> dict:
 
             elif st == "dual_video_split" and (vid_frames_1 or img_1):
                 frame = Image.new("RGB", (W, H), theme["darkBg"])
-                top_f = vid_frames_1[f] if vid_frames_1 else _ken_burns_frame(img_1, W, H // 2, prog, zoom_in=True, pan_dir=1)
-                bot_src = img_2 or img_1
-                bot_f = _ken_burns_frame(bot_src, W, H // 2, prog, zoom_in=False, pan_dir=-1)
+                top_f = vid_frames_1[f % len(vid_frames_1)] if vid_frames_1 else _ken_burns_frame(img_1, W, H // 2, prog, zoom_in=True, pan_dir=1)
+                if vid_frames_2:
+                    bot_f = vid_frames_2[f % len(vid_frames_2)]
+                elif img_2 is not None:
+                    bot_f = _ken_burns_frame(img_2, W, H // 2, prog, zoom_in=False, pan_dir=-1)
+                else:
+                    bot_src = vid_frames_1[(f + max(1, len(vid_frames_1) // 2)) % len(vid_frames_1)] if vid_frames_1 else img_1
+                    bot_f = _ken_burns_frame(bot_src, W, H // 2, prog, zoom_in=False, pan_dir=-1)
                 frame.paste(top_f, (0, 0))
                 frame.paste(bot_f, (0, H // 2))
                 frame.paste(vig, (0, 0), vig)
                 frame.paste(static_text_ov, (0, 0), static_text_ov)
 
-            elif st == "polaroid_stack" and img_1:
+            elif st == "polaroid_stack" and (vid_frames_1 or img_1):
                 frame = ambient_bg.copy()
-                p1_img = _ken_burns_frame(img_1, 680, 520, prog, zoom_in=True)
+                p1_src = vid_frames_1[f % len(vid_frames_1)] if vid_frames_1 else img_1
+                p1_img = _ken_burns_frame(p1_src, 680, 520, prog, zoom_in=True)
                 pol1 = Image.new("RGBA", (730, 620), (250, 248, 244, 255))
                 pol1.paste(p1_img, (25, 25))
                 pol1 = pol1.rotate(-4, expand=True, resample=Image.Resampling.BILINEAR)
                 frame.paste(pol1, (65, 360 + int((1.0 - enter) * 80)), pol1)
-                p2_src = img_2 or img_1
+                p2_src = (vid_frames_2[f % len(vid_frames_2)] if vid_frames_2 else None) or img_2 or p1_src
                 p2_img = _ken_burns_frame(p2_src, 640, 480, prog, zoom_in=False)
                 pol2 = Image.new("RGBA", (690, 580), (250, 248, 244, 255))
                 pol2.paste(p2_img, (25, 25))
@@ -880,11 +903,14 @@ def _render_single_shot_clip(task: dict) -> dict:
                 frame.paste(pol2, (310, 670 + int((1.0 - e2) * 90)), pol2)
                 frame.paste(static_text_ov, (0, 0), static_text_ov)
 
-            elif st == "media_mosaic" and img_1:
+            elif st == "media_mosaic" and (vid_frames_1 or img_1):
                 frame = stage_bg.copy()
-                m1 = _ken_burns_frame(img_1, 940, 440, prog, zoom_in=True)
-                m2 = _ken_burns_frame(img_2 or img_1, 455, 420, prog, zoom_in=False)
-                m3 = _ken_burns_frame(img_3 or img_2 or img_1, 455, 420, prog, zoom_in=True)
+                s1 = vid_frames_1[f % len(vid_frames_1)] if vid_frames_1 else img_1
+                s2 = (vid_frames_2[f % len(vid_frames_2)] if vid_frames_2 else None) or img_2 or s1
+                s3 = img_3 or s2
+                m1 = _ken_burns_frame(s1, 940, 440, prog, zoom_in=True)
+                m2 = _ken_burns_frame(s2, 455, 420, prog, zoom_in=False)
+                m3 = _ken_burns_frame(s3, 455, 420, prog, zoom_in=True)
                 frame.paste(m1, (70, 390), mosaic_top_mask)
                 frame.paste(m2, (70, 855), mosaic_sub_mask)
                 frame.paste(m3, (555, 855), mosaic_sub_mask)
@@ -892,7 +918,7 @@ def _render_single_shot_clip(task: dict) -> dict:
 
             elif st == "media_card" and (vid_frames_1 or img_1):
                 frame = ambient_bg.copy()
-                card_img = vid_frames_1[f] if vid_frames_1 else _ken_burns_frame(img_1, 940, 720, prog, zoom_in=zoom_in, pan_dir=pan_dir)
+                card_img = vid_frames_1[f % len(vid_frames_1)] if vid_frames_1 else _ken_burns_frame(img_1, 940, 720, prog, zoom_in=zoom_in, pan_dir=pan_dir)
                 y_off = int((1.0 - enter) * 65)
                 bd = ImageDraw.Draw(frame)
                 bd.rounded_rectangle([62, 432 + y_off, 1018, 1168 + y_off], radius=36, outline=acc, width=7)

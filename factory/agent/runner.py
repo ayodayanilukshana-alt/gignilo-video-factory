@@ -297,7 +297,10 @@ def run_smoke_agent(db: TursoDB, lang: str = "si", style: str = "tactile_editori
         style_id=style_id, script=sample, jobs=[], work=OUT / f"smoke_v24_{lang}", out_name=out_name,
         fps=fps, voice=voice, allow_edge_fallback=allow_edge_fallback,
     )
-    up = upload_to_media_release(res["mp4_path"], f"smoke-{tdate}", cover_path=res["sheet_path"])
+    tag = f"v-{tdate.replace('-', '')}"
+    up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)
+    if res["sheet_path"].exists():
+        upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"qc_v24_{lang}.jpg")
     print(f"✅ V24 LIGHTNING SMOKE COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
 
 
@@ -442,32 +445,36 @@ def run_autonomous_agent_episode(
     )
     creative_meta = res["creative_meta"]
 
-    # 3. Upload MP4 + cover + save Turso pack!
-    tag = f"slate-{tdate}"
-    up = upload_to_media_release(res["mp4_path"], tag, cover_path=res["sheet_path"])
-    social = generate_video_social_pack(router, chosen_script, slot=slot, lang=lang, region=region)
-    cover_url = up.get("cover_api_url") or up.get("cover_url") or ""
+    # 3. Upload MP4 + Cover to private `gignilo-media` Releases + save exact Turso schema!
+    tag = f"v-{tdate.replace('-', '')}"
+    up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)
+    cover_url = ""
+    if res["sheet_path"].exists():
+        cup = upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"cover_{slot}_{tdate}.jpg")
+        cover_url = cup.get("api_url") or cup.get("download_url") or ""
+
+    pack = generate_video_social_pack(router, chosen_script, slot_key=slot, lang=lang, link_code=f"{slot}_01")
 
     if db.enabled:
+        th = compute_topic_hash(f"{lang}|{chosen_script.get('primary_entity', chosen_fact['title'])}|{chosen_script.get('story_angle','')}", chosen_script.get("era_or_year", ""))
+        db.execute(
+            "INSERT OR IGNORE INTO story_memory (topic_hash, entity_keys, genre, hook_archetype, hook_text, hook_sig, source_id, account, lang, featured_job_ids, status, used_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'rendered', ?)",
+            [th, json.dumps(chosen_script.get("entity_keys") or []), genre, hook_arch, chosen_script.get("hook_line", ""), compute_simhash64(chosen_script.get("hook_line", "")), chosen_fact["id"], slot, lang, json.dumps([j["id"] for j in jobs]), tdate],
+        )
         db.execute("UPDATE vf_source_facts SET used = CASE WHEN used < 0 THEN 1 ELSE used + 1 END WHERE id = ?", [chosen_fact["id"]])
+        db.execute("UPDATE vf_videos SET status='voided' WHERE slot_key=? AND target_date=? AND status NOT IN ('voided','failed')", [slot, tdate])
         script_meta = dict(chosen_script)
-        script_meta["style_id"] = style_id
-        script_meta["format_id"] = creative_meta["format_id"]
-        script_meta["anim_style"] = creative_meta["anim_style"]
+        script_meta["_studio"] = {"format_id": creative_meta["format_id"], "style_id": style_id, "cuts": res["cuts"]}
         db.execute(
             "INSERT INTO vf_videos (slot_key, target_date, status, genre, script_json, voice_engine, qc_score, mp4_url, release_tag, asset_name, cover_url, duration_s, size_bytes, ready_at) VALUES (?, ?, 'ready', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))",
             [slot, tdate, f"{genre} • {creative_meta['format_id']}", json.dumps(script_meta, ensure_ascii=False), res["voice_engine"], res["qc_score"], up.get("api_url") or up.get("download_url") or "", tag, out_name, cover_url, res["duration_s"], res["size_bytes"]],
         )
-        vrows = db.execute("SELECT id FROM vf_videos WHERE slot_key = ? AND target_date = ? ORDER BY id DESC LIMIT 1", [slot, tdate])
-        vid_id = vrows[0]["id"] if vrows else None
-        th = compute_topic_hash(f"{lang}|{chosen_script.get('primary_entity', chosen_fact['title'])}|{chosen_script.get('story_angle','')}", chosen_script.get("era_or_year", ""))
+        vrows = db.execute("SELECT id FROM vf_videos WHERE slot_key=? AND target_date=? AND status='ready' ORDER BY id DESC LIMIT 1", [slot, tdate])
+        vid_id = int(vrows[0]["id"]) if vrows else None
+        db.execute("UPDATE vf_posts SET status='void' WHERE slot_key=? AND target_date=?", [slot, tdate])
         db.execute(
-            "INSERT OR IGNORE INTO vf_story_memory (topic_hash, primary_entity, era_or_year, entity_keys, hook_simhash, slot_key, video_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [th, chosen_script.get("primary_entity", chosen_fact["title"]), chosen_script.get("era_or_year", ""), json.dumps(chosen_script.get("entity_keys") or []), compute_simhash64(chosen_script.get("hook_line") or ""), slot, vid_id],
-        )
-        db.execute(
-            "INSERT INTO vf_posts (slot_key, target_date, video_id, title, caption, hashtags, pinned_comment, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'ready')",
-            [slot, tdate, vid_id, social.get("title", ""), social.get("caption", ""), social.get("hashtags", ""), social.get("pinned_comment", "")],
+            "INSERT INTO vf_posts (video_id, slot_key, target_date, kind, title, caption, pinned_comment, hashtags, tracked_url, status) VALUES (?, ?, ?, 'video_post', ?, ?, ?, ?, ?, 'ready')",
+            [vid_id, slot, tdate, pack["title"], pack["caption"], pack["pinned_comment"], pack["hashtags"], pack["tracked_url"]],
         )
 
     print(f"⚡ V24 LIGHTNING STUDIO COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
