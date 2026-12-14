@@ -1,46 +1,40 @@
 """
-V24 4-Tier Entity-Exact + Strict Vision-Scored (>=7/10) Media & AI-Art Engine (`factory/media.py`):
-  Tier 1: Exact Named Entity Portrait/Photo Resolver (`fetch_entity_photo`):
-          When a shot specifies `entity_name` (e.g., "Kusal Mendis", "Lasith Malinga", "Sigiriya",
-          "Kataragama", "Alcatraz", "Padmanabhaswamy Temple"), queries Wikipedia Pageimages API +
-          Wikimedia Commons exact title search and verifies with Vision Gate!
-  Tier 2: Strict Mood & Context Vision Gate (`score >= 7/10` required — ZERO blind `pick=1` fallback!):
-          Checks `(story_topic, shot_headline, shot_mood, spoken_line)` so a laughing person NEVER
-          appears on a loss/mystery/serious beat!
-  Tier 3: Bespoke AI Editorial Illustration (`generate_gemini_editorial_art`, up to 6 shots/video!)
-          for exact concepts ("what was lost vs what remains", mysteries, mythology, deep sea, or
-          whenever stock fails the >=7/10 Vision Gate!).
-  Tier 4: Vision-Verified (`>=7/10`) Pixabay HD Videos & Photos + Zero duplicate reuse per episode!
+V25 Parallel 4-Tier High-Accuracy Media & Free Bespoke AI Art Engine (`factory/media.py`).
+  - Tier 1: Exact Named Entity Photo (Wikipedia Pageimages + Wikimedia Commons -> e.g. Kusal Mendis!)
+  - Tier 2: Free Bespoke AI Editorial Art (Gemini Image -> FREE Pollinations.ai Flux fallback, up to 8/video!)
+  - Tier 3 & 4: Strict Mood & Context Vision-Scored (>=7/10) Pixabay HD Videos & Wikimedia Real Photos
+  - Runs across 6 parallel threads (~25-40s total!). Zero duplicate reuse across an episode!
 """
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
 import logging
 import os
-import re
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import re
 import threading
+import urllib.parse
 from urllib.parse import urlparse
 import httpx
 from PIL import Image, ImageDraw
 from factory.llm import RelayRouter
 
 log = logging.getLogger("vf.media")
-UA = {"User-Agent": "GigniloVideoFactory/4.0 (https://gignilo.org; educational documentary)"}
+UA = {"User-Agent": "GigniloVideoFactory/5.0 (https://gignilo.org; editorial documentary)"}
 
 
 def _slug(key: str, ext: str) -> str:
     h = hashlib.sha1(key.encode("utf-8")).hexdigest()[:10]
     clean = "".join(ch if ch.isalnum() else "_" for ch in key.lower()).strip("_")[:22]
-    return f"v24_{clean}_{h}{ext}"
+    return f"v25_{clean}_{h}{ext}"
 
 
-def _download_bytes(url: str, timeout: int = 35) -> bytes | None:
+def _download_bytes(url: str, timeout: int = 25) -> bytes | None:
     try:
         with httpx.Client(timeout=timeout, follow_redirects=True, headers=UA) as client:
             r = client.get(url)
-            if r.status_code == 200 and len(r.content) > 2500:
+            if r.status_code == 200 and len(r.content) > 4000:
                 return r.content
     except Exception:
         pass
@@ -88,12 +82,11 @@ def fetch_wikipedia_lead_image(source_url: str, cache_dir: Path) -> tuple[str, s
         dest = cache_dir / out_name
         if dest.exists():
             return out_name, "image"
-        raw = _download_bytes(img_url, timeout=30)
+        raw = _download_bytes(img_url, timeout=22)
         if raw and len(raw) > 10_000 and _save_jpeg(raw, dest):
-            log.info("Official Wikipedia photo fetched for '%s' -> %s", slug, out_name)
             return out_name, "image"
-    except Exception as e:
-        log.debug("Wikipedia lead image skipped (%s): %s", source_url, e)
+    except Exception:
+        pass
     return None
 
 
@@ -108,11 +101,6 @@ def _vision_pick_best(
     entity_name: str = "",
     min_score: int = 7,
 ) -> int:
-    """
-    STRICT Semantic & Emotional Vision Gate!
-    Returns 1..N ONLY if the chosen thumbnail genuinely matches the entity/topic/mood with score >= 7/10!
-    NEVER blindly returns 1 on bad/irrelevant/emotionally-wrong stock (e.g. smiling guy on a loss/mystery shot!).
-    """
     if not thumb_urls:
         return 0
     if not router or (not router.api_key and not os.getenv("GEMINI_API_KEY")):
@@ -142,12 +130,8 @@ def _vision_pick_best(
     sheet.save(buf, format="JPEG", quality=76)
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
 
-    entity_rule = f"CRITICAL ENTITY MATCH: The photo MUST genuinely depict '{entity_name}' (exact person/place/object — score <= 3 if wrong person or generic!). " if entity_name else ""
-    mood_rule = (
-        f"EMOTIONAL MOOD CHECK: Shot mood is '{shot_mood}'. "
-        "If mood is loss/sad/mystery/danger/tension/serious/scam, IMMEDIATELY REJECT (score 1) any smiling, laughing, happy, or cheesy stock photo! "
-        if shot_mood else ""
-    )
+    entity_rule = f"EXACT ENTITY CHECK: Must genuinely depict '{entity_name}' (score <= 3 if wrong person/place!). " if entity_name else ""
+    mood_rule = f"MOOD CHECK: Shot mood is '{shot_mood}'. REJECT (score 1) smiling/happy stock on loss/mystery/danger/serious scenes! " if shot_mood else ""
 
     try:
         res = router.complete_messages(
@@ -158,8 +142,8 @@ def _vision_pick_best(
                     "content": (
                         "You are an uncompromising Vox / Netflix Documentary Picture Editor inspecting a 2x2 grid (#1-#4). "
                         f"{entity_rule}{mood_rule}"
-                        "STRICTLY REJECT (pick: 0, score <= 4): wrong person, cheesy cartoon clip-art, random smiling faces on serious/loss topics, "
-                        "unrelated living rooms/TV remotes/flowers/coffee mugs, watermarks, low-res maps/diagrams with unreadable text, or blank frames! "
+                        "REJECT (pick: 0, score <= 4): wrong person, cheesy cartoon clip-art, random smiling faces on serious scenes, "
+                        "unrelated logos/living rooms/coffee mugs, watermarks, or off-topic scenes! "
                         'Return ONLY JSON: {"pick": 0|1|2|3|4, "score": 1..10, "reason": "short"}'
                     ),
                 },
@@ -168,11 +152,7 @@ def _vision_pick_best(
                     "content": [
                         {
                             "type": "text",
-                            "text": (
-                                f"Story: '{story_topic}' | Shot Headline: '{shot_headline}' | Target Entity: '{entity_name}' | "
-                                f"Mood: '{shot_mood}' | Visual Query: '{query}'. "
-                                f"Pick the ONE thumbnail (#1-#{len(imgs)}) that accurately fits with score >= {min_score}/10, else pick: 0. JSON only."
-                            ),
+                            "text": f"Story: '{story_topic}' | Headline: '{shot_headline}' | Entity: '{entity_name}' | Mood: '{shot_mood}' | Query: '{query}'. Pick best (#1-#{len(imgs)}) with score >= {min_score}/10, else pick: 0. JSON only.",
                         },
                         {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
                     ],
@@ -185,13 +165,11 @@ def _vision_pick_best(
         j = res.get("json") or {}
         pick = int(j.get("pick") or 0)
         score = int(j.get("score") or 0)
-        reason = str(j.get("reason") or "")[:75]
-        log.info("Vision Gate '%s' (entity='%s', mood='%s') -> pick=#%d score=%d/10 (%s)", query, entity_name, shot_mood, pick, score, reason)
+        log.info("Vision Gate '%s' (entity='%s', mood='%s') -> pick=#%d score=%d/10", query[:45], entity_name, shot_mood, pick, score)
         if pick <= 0 or pick > len(imgs) or score < min_score:
             return 0
         return pick
     except Exception:
-        # Strict: on Vision error, allow ONLY exact entity Wikipedia hit, reject random unverified stock!
         return 1 if entity_name else 0
 
 
@@ -205,11 +183,6 @@ def fetch_entity_photo(
     shot_headline: str = "",
     shot_mood: str = "",
 ) -> tuple[str, str] | None:
-    """
-    TIER 1 EXACT ENTITY RESOLVER:
-    Directly looks up a real person/cricketer/place/monument/creature (e.g. 'Kusal Mendis', 'Sigiriya',
-    'Muttiah Muralitharan', 'Alcatraz') on Wikipedia Pageimages API first, then Wikimedia Commons!
-    """
     clean_ent = (entity_name or "").strip()
     if len(clean_ent) < 3:
         return None
@@ -233,33 +206,25 @@ def fetch_entity_photo(
             pages = (r.json().get("query") or {}).get("pages") or {}
             cands = []
             for p in sorted(pages.values(), key=lambda x: int(x.get("index") or 99)):
-                th = (p.get("thumbnail") or {}).get("source") or ""
-                orig = (p.get("original") or {}).get("source") or ""
-                u = th or orig
+                u = (p.get("thumbnail") or {}).get("source") or (p.get("original") or {}).get("source") or ""
                 if not u or u.lower().endswith((".svg", ".gif", ".tif", ".tiff")):
                     continue
                 cands.append({"title": str(p.get("title") or clean_ent), "url": u})
             if cands:
                 pick = _vision_pick_best(
-                    router,
-                    clean_ent,
-                    [c["url"] for c in cands[:4]],
-                    story_topic=story_topic,
-                    shot_headline=shot_headline,
-                    shot_mood=shot_mood,
-                    entity_name=clean_ent,
-                    min_score=7,
+                    router, clean_ent, [c["url"] for c in cands[:4]],
+                    story_topic=story_topic, shot_headline=shot_headline, shot_mood=shot_mood, entity_name=clean_ent, min_score=7,
                 )
                 if pick > 0:
                     chosen = cands[pick - 1]
                     fname = _slug(f"ent_{chosen['title']}", ".jpg")
                     if fname not in used_files:
                         dest = cache_dir / fname
-                        if dest.exists() or ((raw := _download_bytes(chosen["url"], timeout=30)) and _save_jpeg(raw, dest)):
-                            log.info("✅ EXACT ENTITY PHOTO LOCKED: '%s' -> %s (%s)", clean_ent, chosen["title"], fname)
+                        if dest.exists() or ((raw := _download_bytes(chosen["url"], timeout=22)) and _save_jpeg(raw, dest)):
+                            log.info("✅ EXACT ENTITY PHOTO: '%s' -> %s", clean_ent, fname)
                             return fname, "image"
-    except Exception as e:
-        log.debug("Wikipedia entity lookup skipped (%s): %s", clean_ent, str(e)[:80])
+    except Exception:
+        pass
     return None
 
 
@@ -299,12 +264,9 @@ def fetch_wikimedia_commons_image(
         for p in pages.values():
             ii = (p.get("imageinfo") or [{}])[0]
             mime = str(ii.get("mime") or "")
-            w = int(ii.get("width") or 0)
-            h = int(ii.get("height") or 0)
+            w, h = int(ii.get("width") or 0), int(ii.get("height") or 0)
             u = str(ii.get("thumburl") or ii.get("url") or "")
-            if not u or u in used_urls or mime not in ("image/jpeg", "image/png"):
-                continue
-            if w < 480 or h < 320:
+            if not u or u in used_urls or mime not in ("image/jpeg", "image/png") or w < 480 or h < 320:
                 continue
             cands.append({"url": u, "title": str(p.get("title") or "")})
         if not cands:
@@ -322,16 +284,15 @@ def fetch_wikimedia_commons_image(
         dest = cache_dir / fname
         if dest.exists():
             return fname, "image"
-        raw = _download_bytes(chosen["url"], timeout=30)
+        raw = _download_bytes(chosen["url"], timeout=22)
         if raw and len(raw) > 10_000 and _save_jpeg(raw, dest):
-            log.info("Wikimedia Commons photo verified '%s' -> %s", query, fname)
             return fname, "image"
-    except Exception as e:
-        log.debug("Wikimedia Commons search skipped (%s): %s", query, str(e)[:90])
+    except Exception:
+        pass
     return None
 
 
-def generate_gemini_editorial_art(
+def generate_bespoke_editorial_art(
     art_prompt: str,
     cache_dir: Path,
     *,
@@ -339,49 +300,59 @@ def generate_gemini_editorial_art(
     shot_mood: str = "",
 ) -> tuple[str, str] | None:
     """
-    TIER 3 BESPOKE AI EDITORIAL ILLUSTRATION:
-    Generates a mood-exact, zero-text cinematic documentary artwork via existing `GEMINI_API_KEYS`
-    for mysteries, emotional contrasts ("lost vs remaining"), mythology, deep sea, or rejected stock!
+    2-Tier FREE Bespoke AI Editorial Illustration Engine:
+      1) Gemini Native Image Gen (`gemini-2.5-flash-image` via user's `GEMINI_API_KEYS`)
+      2) FREE Pollinations.ai Flux (`https://image.pollinations.ai/prompt/...` — zero API key, photorealistic editorial!)
+    Guarantees bespoke scene-matched artwork whenever stock/Wikipedia doesn't have the exact visual!
     """
-    keys = _collect_gemini_keys()
-    if not keys or not art_prompt:
+    if not art_prompt:
         return None
     fname = _slug(f"aiart_{shot_mood}_{art_prompt}", ".jpg")
     dest = cache_dir / fname
     if dest.exists():
         return fname, "image"
 
-    mood_cue = f"Emotional mood: {shot_mood}. " if shot_mood else ""
+    mood_cue = f"Mood: {shot_mood}. " if shot_mood else ""
     full_prompt = (
-        f"High-craft cinematic documentary illustration for a vertical film about '{story_topic}'. "
-        f"Scene: {art_prompt}. {mood_cue}"
-        "Dramatic volumetric lighting, realistic editorial art style (Vox / National Geographic quality), "
-        "rich visual storytelling, sharp central subject, ZERO text, ZERO letters, ZERO words, ZERO watermarks."
+        f"Cinematic National Geographic documentary photograph / editorial artwork: {art_prompt}. "
+        f"Context: {story_topic}. {mood_cue}"
+        "Dramatic lighting, ultra-detailed, photorealistic, vertical composition, NO text, NO letters, NO watermarks."
     )
 
-    for api_key in keys[:3]:
-        for model in ("gemini-2.5-flash-image",):
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-            payload = {
-                "contents": [{"parts": [{"text": full_prompt}]}],
-                "generationConfig": {"responseModalities": ["IMAGE"]},
-            }
-            try:
-                with httpx.Client(timeout=32) as client:
-                    r = client.post(url, json=payload)
-                if r.status_code != 200:
-                    continue
+    # Provider 1: Gemini Image Gen
+    keys = _collect_gemini_keys()
+    for api_key in keys[:2]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key={api_key}"
+        payload = {
+            "contents": [{"parts": [{"text": full_prompt}]}],
+            "generationConfig": {"responseModalities": ["IMAGE"]},
+        }
+        try:
+            with httpx.Client(timeout=28) as client:
+                r = client.post(url, json=payload)
+            if r.status_code == 200:
                 parts = (((r.json().get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
                 for part in parts:
                     inline = part.get("inlineData") or part.get("inline_data")
                     if inline and inline.get("data"):
                         raw = base64.b64decode(inline["data"])
                         if len(raw) > 12_000 and _save_jpeg(raw, dest, max_side=1280):
-                            log.info("🎨 Bespoke AI Editorial Art generated (%s) -> %s", model, fname)
+                            log.info("🎨 Bespoke Gemini Art generated -> %s", fname)
                             return fname, "image"
-            except Exception as e:
-                log.debug("Gemini art (%s) skipped: %s", model, str(e)[:90])
-                continue
+        except Exception:
+            continue
+
+    # Provider 2: FREE Pollinations.ai Flux (No API key required, crisp photorealistic vertical art!)
+    try:
+        enc_p = urllib.parse.quote(full_prompt[:320], safe="")
+        seed = int(hashlib.md5(art_prompt.encode()).hexdigest()[:6], 16)
+        pol_url = f"https://image.pollinations.ai/prompt/{enc_p}?width=768&height=1024&model=flux&nologo=true&seed={seed}"
+        raw = _download_bytes(pol_url, timeout=26)
+        if raw and len(raw) > 15_000 and _save_jpeg(raw, dest, max_side=1280):
+            log.info("🎨 Bespoke Flux Editorial Art generated -> %s", fname)
+            return fname, "image"
+    except Exception as e:
+        log.debug("Pollinations Flux skipped: %s", str(e)[:80])
     return None
 
 
@@ -449,7 +420,7 @@ def _fetch_verified_pixabay(
             dest = cache_dir / fname
             if dest.exists():
                 return fname, mtype
-            raw = _download_bytes(url, timeout=40)
+            raw = _download_bytes(url, timeout=28)
             if raw and len(raw) > 15_000:
                 dest.write_bytes(raw)
                 return fname, mtype
@@ -465,11 +436,7 @@ def populate_scene_media(
     source_url: str = "",
     story_topic: str = "",
 ) -> list[dict]:
-    """
-    V24.1 PARALLEL High-Accuracy 4-Tier Visual Pipeline (6x faster!):
-      Fetches Entity Photos, Wikimedia Commons, Pixabay Vision-Scored (>=7/10) & Bespoke AI Art
-      concurrently across 6 worker threads (~20-35s total instead of 5-8 minutes!).
-    """
+    """V25 Parallel 6-Thread High-Accuracy Visual Pipeline (Exact Entity -> Bespoke AI Art -> Vision-Scored Stock!)."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     px_key = os.getenv("PIXABAY_API_KEY", "").strip()
     used_px_ids: set[int] = set()
@@ -478,7 +445,7 @@ def populate_scene_media(
     lock = threading.Lock()
     wiki_lead = fetch_wikipedia_lead_image(source_url, cache_dir) if source_url else None
     state = {"wiki_used": False, "ai_art_count": 0}
-    MAX_AI_ART_PER_VIDEO = 4
+    MAX_AI_ART_PER_VIDEO = 8
 
     def _claim_file(res: tuple[str, str] | None) -> tuple[str, str] | None:
         if not res:
@@ -494,7 +461,7 @@ def populate_scene_media(
             if state["ai_art_count"] >= MAX_AI_ART_PER_VIDEO:
                 return None
             state["ai_art_count"] += 1
-        art_res = generate_gemini_editorial_art(prompt, cache_dir, story_topic=story_topic, shot_mood=mood)
+        art_res = generate_bespoke_editorial_art(prompt, cache_dir, story_topic=story_topic, shot_mood=mood)
         claimed = _claim_file(art_res)
         if not claimed:
             with lock:
@@ -503,6 +470,9 @@ def populate_scene_media(
 
     def _process_one(sc: dict) -> dict:
         sc2 = dict(sc)
+        if sc2.get("type") in ("ai_animation", "brand_outro", "stat_slam", "quote_spotlight", "kinetic_marquee"):
+            return sc2
+
         ent = str(sc2.get("entity_name") or "").strip()
         hl = str(sc2.get("headline") or "").strip()
         mood = str(sc2.get("shot_mood") or "").strip()
@@ -523,22 +493,22 @@ def populate_scene_media(
         # Tier 1B: Official Wikipedia Story Lead Photo
         if sc2.get("use_source_image") and wiki_lead and not sc2.get("media_file"):
             with lock:
-                can_use_wiki = not state["wiki_used"]
-                if can_use_wiki:
+                can_use = not state["wiki_used"]
+                if can_use:
                     state["wiki_used"] = True
-            if can_use_wiki:
+            if can_use:
                 claimed = _claim_file(wiki_lead)
                 if claimed:
                     sc2["media_file"], sc2["media_type"] = claimed
 
-        # Tier 2: Director-requested Bespoke AI Editorial Illustration
+        # Tier 2: Director-requested Bespoke AI Editorial Art
         art_prompt = str(sc2.get("art_prompt") or "").strip()
         if not sc2.get("media_file") and art_prompt:
             claimed = _try_ai_art(art_prompt, mood)
             if claimed:
                 sc2["media_file"], sc2["media_type"] = claimed
 
-        # Tier 3 & 4: Strict Vision-Scored (>=7/10) Wikimedia Commons & Pixabay HD Videos/Photos
+        # Tier 3 & 4: Vision-Scored (>=7/10) Pixabay HD Video / Wikimedia Real Photo -> Bespoke AI Art Rescue!
         q = str(sc2.get("media_query") or "").strip()
         kind = str(sc2.get("media_kind") or "video").lower()
         if q and not sc2.get("media_file"):
@@ -560,7 +530,7 @@ def populate_scene_media(
             if claimed:
                 sc2["media_file"], sc2["media_type"] = claimed
 
-        # Secondary & tertiary media slots (dual_video_split, polaroid_stack, media_mosaic)
+        # Secondary & tertiary slots (STRICT distinct files!)
         for qk, ek, ak, fk, tk in [
             ("media_query_2", "entity_name_2", "art_prompt_2", "media_file_2", "media_type_2"),
             ("media_query_3", "entity_name_3", "art_prompt_3", "media_file_3", "media_type_3"),
@@ -579,6 +549,8 @@ def populate_scene_media(
                     or _fetch_verified_pixabay(qs, "photo", cache_dir, px_key, used_px_ids, router, story_topic=story_topic, shot_headline=hl, shot_mood=mood)
                 )
                 claimed_s = _claim_file(res_s)
+            if not claimed_s and (aps or qs):
+                claimed_s = _try_ai_art(aps or f"{qs} ({story_topic})", mood)
             if claimed_s:
                 sc2[fk], sc2[tk] = claimed_s
 

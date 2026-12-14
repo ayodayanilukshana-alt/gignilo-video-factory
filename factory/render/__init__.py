@@ -1,1 +1,1 @@
-"""GIGNILO V24 Pure Python + FFmpeg Lightning Render Engine."""
+"""GIGNILO V25 Zero-Template Ad-Agency Lightning Render Suite."""

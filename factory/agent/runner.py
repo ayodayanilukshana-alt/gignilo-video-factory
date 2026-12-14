@@ -215,12 +215,10 @@ def _render_lightning_bundle(
     shots_ready = populate_scene_media(
         shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic
     )
-    # Anti-Empty-Box Guard: if a media shot still has no verified asset, convert cleanly to bespoke_2d or quote_spotlight!
+    # Clean Anti-Empty-Box Guard: convert missing-media shots cleanly to kinetic typography (zero hardcoded graphics!)
     for i_m, sh in enumerate(shots_ready):
         if sh.get("type") in MEDIA_SHOT_TYPES and not sh.get("media_file"):
-            sh["type"] = "bespoke_2d" if i_m % 2 == 0 else "quote_spotlight"
-            if sh["type"] == "bespoke_2d" and not sh.get("canvas_layers"):
-                sh["canvas_layers"] = [{"kind": "radar_scan" if i_m % 3 == 0 else "vortex", "speed": 2.2, "label": "KEY FACT"}]
+            sh["type"] = "quote_spotlight" if i_m % 2 == 0 else "kinetic_marquee"
 
     # 5. Bind shots strictly onto exact spoken phrase timestamps + unclipped outro tail!
     timed_shots, total_dur = bind_shots_to_phrases(
@@ -254,6 +252,7 @@ def _render_lightning_bundle(
         words=aligned_words,
         style_id=style_id,
         custom_palette=creative_meta.get("custom_palette"),
+        visual_identity=creative_meta.get("visual_identity"),
         lang=lang,
         fps=fps,
         total_dur=total_dur,
@@ -368,6 +367,9 @@ def run_autonomous_agent_episode(
         pool: list[dict] = []
         for row in (local_trends[:3] + local_stories[:3] + genre_stories[:5]):
             if row["id"] in seen_ids:
+                continue
+            ext_lo = str(row.get("extract") or "")[:900].lower()
+            if any(bad in ext_lo for bad in ("fx on hulu", "television miniseries", "rotten tomatoes", "sag-aftra", "metacritic", "streaming series")):
                 continue
             seen_ids.add(row["id"])
             ok_ang, ang_hint = _check_trend_angle_policy(row, recent_hist, slot)

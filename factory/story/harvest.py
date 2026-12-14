@@ -168,7 +168,11 @@ TREND_RSS_FEEDS: dict[str, list[tuple[str, str, str]]] = {
 }
 
 SKIP_TITLE_RE = re.compile(
-    r"^(list of|outline of|index of|category:|timeline of|portal:|history of the world|deaths in \d{4}|glossary of)",
+    r"^(list of|outline of|index of|category:|timeline of|portal:|history of the world|deaths in \d{4}|glossary of|season \d)",
+    re.I,
+)
+BORING_EXTRACT_RE = re.compile(
+    r"\b(television miniseries|FX on Hulu|Netflix series|streaming television|SAG-AFTRA strike|Rotten Tomatoes|Metacritic|box office gross|film directed by|album by American|discography)\b",
     re.I,
 )
 SKIP_TREND_RE = re.compile(
@@ -266,7 +270,7 @@ def _fetch_wiki_extract_by_title(title: str) -> dict | None:
             if not pg_title or SKIP_TITLE_RE.match(pg_title) or "(disambiguation)" in pg_title.lower():
                 continue
             extract = re.split(r"\n==\s*(?:See also|References|External links|Further reading)\s*==", extract, maxsplit=1)[0].strip()
-            if len(extract) < 520 or not fullurl:
+            if len(extract) < 560 or not fullurl or BORING_EXTRACT_RE.search(extract[:1200]):
                 continue
             return {
                 "title": pg_title,
@@ -383,7 +387,8 @@ def harvest_live_regional_trends(
                         f"TRENDING DETAILS: {desc[:700]}\n\n"
                         + (f"VERIFIED FACTUAL BACKGROUND ({wiki_titles[0]}): {wiki_ctx}" if wiki_ctx else "")
                     ).strip()
-                    if len(combined_extract) < 480:
+                    # Require rich verified factual background (>= 700 chars) so LLM NEVER hallucinates fake scores/dates!
+                    if len(combined_extract) < 700 or not wiki_ctx or BORING_EXTRACT_RE.search(combined_extract[:1200]):
                         continue
 
                     ok = _insert_fact(

@@ -10,6 +10,7 @@ V23 Natural Spoken Storyteller (`factory/script/writer.py`):
     connected story where EVERY sentence builds smoothly on the previous sentence — ZERO confusing
     jumps or mashing unrelated topics together!
 """
+import datetime
 import json
 import logging
 import re
@@ -67,7 +68,12 @@ Sri Lankans DO NOT speak pure textbook/dictionary Sinhala! NEVER translate every
   `online jobs`, `remote job`, `freelance tasks`, `video editing`, `graphic design`, `web development`, `bounties`, `skill`, `qualification`, `sites`, `Telegram bot`, `channels`, `bio link`, `join වෙන්න`, `search කරන්න`, `apply කරන්න`, `scam-screen කරපු`, `24/7ම`, `match`, `team`, `video`, `phone`, `internet`, `company`, `record`.
 - Write BOTH `display` and `spoken` in this exact natural spoken Colombo Sinhala! Keep exact `GIGNILO` and `@GigniloBot` in `spoken`.
 
-RULE #2 — CONNECTED STORY FLOW (NO RANDOM JUMPS! ONE COMPLETE STORY!):
+RULE #0 — ZERO HALLUCINATION & ZERO FAKE "TODAY/YESTERDAY" CLAIMS (HARD FACT LOCK!):
+- NEVER invent match scores, runs, wickets, overs, dates, or claim "අද පාන්දර / ඊයේ / today morning / yesterday" UNLESS that EXACT date AND exact score literally appear verbatim inside `<SOURCE_EXTRACT>`!
+- Every single number, year, name, and event MUST come 100% truthfully from `<SOURCE_EXTRACT>`. If `<SOURCE_EXTRACT>` does not state a specific score or event, DO NOT make one up!
+
+RULE #2 — VARIED NON-TEMPLATE STORYTELLING (ZERO REPEATED OPENERS OR ROBOTIC BRIDGES!):
+- NEVER reuse robotic templates like `"It all started when..."` or `"Just like that..."` on every video! Vary your narrative voice naturally (Cold Open Mystery, Shocking Fact, Human Underdog Story, Myth Buster, Countdown Twist).
 - Take comfortable time (**68 to 82 seconds total, ~170 to 205 words**) so the story NEVER feels rushed or choppy!
 - Focus on **ONE single clear story** from <SOURCE_EXTRACT>. NEVER mash two unrelated things together (e.g., never randomly talk about a football match inside a mythology story!).
 - Introduce WHO / WHERE / WHEN clearly BEFORE saying what happened to them!
@@ -162,8 +168,9 @@ def write_and_verify_script(
         "\nDO NOT REPEAT THESE ALREADY-COVERED ANGLES/VIDEOS: " + "; ".join((avoid_recent_titles or [])[:8])
         if avoid_recent_titles else ""
     )
+    today_str = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
     base_prompt = (
-        f"LANGUAGE: {lang} | TARGET COUNTRY: {region.upper()} | GENRE: {genre} | HOOK: {hook_archetype}{trend_note}{angle_note}{avoid_note}\n"
+        f"TODAY_IST_DATE: {today_str} | LANGUAGE: {lang} | TARGET COUNTRY: {region.upper()} | GENRE: {genre} | HOOK: {hook_archetype}{trend_note}{angle_note}{avoid_note}\n"
         "TARGET LENGTH: 68–82 seconds (**170–200 natural everyday spoken words**). Take comfortable time to tell ONE complete, smoothly connected story!\n\n"
         f"<SOURCE_EXTRACT title=\"{fact['title']}\">\n{fact['extract']}\n</SOURCE_EXTRACT>\n\n"
         f"<REAL_JOBS>\n{jobs_text}\n</REAL_JOBS>\n\n"
@@ -223,7 +230,10 @@ def write_and_verify_script(
             log.warning("Fact-check skipped (%s)", str(e)[:120])
 
     script["linter"] = last_lint
-    script["fact_check"] = {"unsupported": unsupported, "details": fc_report}
+    contradicted = sum(1 for r in fc_report if str(r.get("verdict")).lower() == "contradicted")
+    if contradicted > 0 or unsupported >= 2:
+        raise RuntimeError(f"Hallucination Guard REJECTED script (contradicted={contradicted}, unsupported={unsupported})")
+    script["fact_check"] = {"unsupported": unsupported, "contradicted": contradicted, "details": fc_report}
     script["source_title"] = fact["title"]
     script["source_url"] = fact["url"]
     script["source_host"] = fact.get("host") or ""
