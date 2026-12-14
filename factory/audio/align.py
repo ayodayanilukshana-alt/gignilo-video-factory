@@ -174,7 +174,7 @@ def _listen_sentence_timestamps_gemini(
     }
 
     for api_key in keys[:3]:
-        for model in ("gemini-2.5-flash", "gemini-3.8-flash", "gemini-3.5-flash"):
+        for model in ("gemini-3.8-flash", "gemini-3.5-flash"):
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
             try:
                 with httpx.Client(timeout=75) as client:

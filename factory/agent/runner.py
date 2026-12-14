@@ -53,6 +53,8 @@ from factory.story.memory import check_story_collision, compute_simhash64, compu
 from factory.turso import TursoDB
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 log = logging.getLogger("vf.studio.v15")
 
 ROOT = Path(__file__).resolve().parent.parent.parent
