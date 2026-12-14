@@ -49,7 +49,7 @@ CHIRP3_VOICES = {
 
 UNIFIED_STYLES = {
     "si": (
-        "Consistent, sharp, intelligent Colombo Sri Lankan documentary narrator like Vox or Johnny Harris. "
+        "Warm, calm, unhurried, crystal-clear Colombo Sri Lankan storyteller speaking like explaining a fascinating story to a friend — NEVER rushed, gentle clear pauses between sentences. "
         "Maintain ONE steady, warm, grounded human voice and smooth natural rhythm from start to finish. "
         "Crisp everyday Sri Lankan pronunciation, brief natural pauses between paragraphs, ZERO stiff newsreader tone, ZERO shouting."
     ),

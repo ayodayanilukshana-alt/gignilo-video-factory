@@ -346,21 +346,53 @@ def align_acts_zero_drift(
                     aligned_words.append({"disp": w, "act": act_idx, "start": round(wc, 3), "end": round(wc + seg, 3)})
                     wc += seg
 
+    def _find_anchor_time(act_words: list[dict], anchor: str, min_t: float, max_t: float) -> float | None:
+        if not anchor or not act_words:
+            return None
+        tokens = [re.sub(r"[^\w@/+\-]", "", t.lower()) for t in anchor.split() if len(re.sub(r"[^\w@/+\-]", "", t)) >= 2]
+        if not tokens:
+            return None
+        for idx_w, wobj in enumerate(act_words):
+            wt = float(wobj.get("start", 0.0))
+            if wt < min_t or wt > max_t:
+                continue
+            wclean = re.sub(r"[^\w@/+\-]", "", str(wobj.get("disp", "")).lower())
+            if tokens[0] in wclean or wclean in tokens[0]:
+                # Bonus check next word if multi-word anchor
+                if len(tokens) == 1:
+                    return wt
+                if idx_w + 1 < len(act_words):
+                    w2 = re.sub(r"[^\w@/+\-]", "", str(act_words[idx_w + 1].get("disp", "")).lower())
+                    if tokens[1] in w2 or w2 in tokens[1]:
+                        return wt
+                return wt
+        return None
+
     for act_idx in range(len(acts)):
         b_st = beat_bounds[act_idx]
         b_en = beat_bounds[act_idx + 1] if act_idx + 1 < len(beat_bounds) else b_st + 6.5
         b_dur = max(0.8, b_en - b_st)
         act_scenes = [dict(s) for s in scenes if int(s.get("act", 0)) == act_idx]
+        act_words = [w for w in aligned_words if int(w.get("act", -1)) == act_idx]
         if act_scenes:
             w_sum = sum(float(s.get("weight") or 1.0) for s in act_scenes)
             split_pts = [b_st]
             local_pauses = [p for p in all_pauses if b_st + 1.0 <= p <= b_en - 1.0]
             acc_w = 0.0
-            for sc in act_scenes[:-1]:
+            for idx_sc, sc in enumerate(act_scenes[:-1]):
                 acc_w += float(sc.get("weight") or 1.0)
                 exp_t = b_st + b_dur * (acc_w / max(0.1, w_sum))
-                cands = [p for p in local_pauses if p > split_pts[-1] + 0.95 and abs(p - exp_t) <= 0.65]
-                pt = min(cands, key=lambda p: abs(p - exp_t)) if cands else exp_t
+                next_sc = act_scenes[idx_sc + 1]
+                remaining = len(act_scenes) - 1 - idx_sc
+                min_allowed = split_pts[-1] + 1.15
+                max_allowed = b_en - (remaining * 1.15)
+                # First try exact spoken_anchor lock on the NEXT shot (so it appears right when its phrase is spoken!)
+                anc_t = _find_anchor_time(act_words, str(next_sc.get("spoken_anchor") or ""), min_allowed, max_allowed)
+                if anc_t is not None:
+                    pt = max(min_allowed, min(max_allowed, anc_t - 0.12))
+                else:
+                    cands = [p for p in local_pauses if p > min_allowed and p < max_allowed and abs(p - exp_t) <= 0.75]
+                    pt = min(cands, key=lambda p: abs(p - exp_t)) if cands else max(min_allowed, min(max_allowed, exp_t))
                 split_pts.append(round(pt, 3))
             split_pts.append(round(b_en, 3))
 

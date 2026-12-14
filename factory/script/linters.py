@@ -62,7 +62,7 @@ def estimate_spoken_seconds(acts: list[dict], lang: str) -> float:
     return round((tot_syl / sps) + max(0, len(acts) - 1) * 0.15 + 0.55, 2)
 
 
-def lint_script(script: dict, lang: str, *, min_sec: float = 28.0, max_sec: float = 96.0) -> dict:
+def lint_script(script: dict, lang: str, *, min_sec: float = 28.0, max_sec: float = 102.0) -> dict:
     """
     Runs all Phase A2 pre-TTS linters.
     Returns {"ok": bool, "errors": list[str], "warnings": list[str], "est_sec": float}.

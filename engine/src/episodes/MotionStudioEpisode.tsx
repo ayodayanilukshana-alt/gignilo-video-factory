@@ -30,6 +30,7 @@ import {
   type CutTransitionType,
   type KitWord,
 } from "../kit/MotionKit";
+import { Bespoke2DStage, type Bespoke2DLayer } from "../kit/Bespoke2DStage";
 import {
   DualVideoSplitShot,
   FormatBrandOutro,
@@ -69,6 +70,7 @@ export type StudioShotType =
   | "phone_notification"
   | "quote_spotlight"
   | "kinetic_marquee"
+  | "bespoke_2d"
   | "bot_card"
   | "brand_outro";
 
@@ -150,6 +152,9 @@ export interface StudioShot {
   caption_2?: string;
   app_name?: string;
   bubble_text?: string;
+  // V21 AI-Designed Bespoke 2D Motion Graphics Scene Graph
+  canvas_layers?: Bespoke2DLayer[];
+  spoken_anchor?: string;
 }
 
 export interface MotionStudioProps {
@@ -528,6 +533,22 @@ const StudioShotRenderer: React.FC<{
             headline={shot.headline || ""}
             highlight={shot.highlight}
             subtext={shot.subtext}
+            theme={theme}
+            isDark={isDark}
+            lang={lang}
+          />
+        )}
+
+        {/* 17E. V21 AI-DESIGNED BESPOKE 2D MOTION GRAPHICS SCENE */}
+        {shot.type === "bespoke_2d" && (
+          <Bespoke2DStage
+            config={{
+              badge: shot.badge,
+              headline: shot.headline,
+              highlight: shot.highlight,
+              subtext: shot.subtext,
+              layers: shot.canvas_layers,
+            }}
             theme={theme}
             isDark={isDark}
             lang={lang}
