@@ -138,14 +138,13 @@ def _collect_gemini_keys() -> list[str]:
 
 
 def _polish_continuous_wav(in_path: Path, out_wav: Path, lang: str) -> None:
-    tempo = TEMPO_BOOST.get(lang, 1.05)
+    # V24 Zero-Clip Audio Polish: NEVER use aggressive agate or areverse+silenceremove
+    # (which clipped soft Sinhala final syllables!). Trim ONLY leading dead air & pad +0.85s clean tail!
+    tempo = min(1.04, TEMPO_BOOST.get(lang, 1.04))
     af = (
-        f"highpass=f=80,"
-        f"agate=threshold=0.009:ratio=2.2:attack=10:release=150,"
-        f"silenceremove=start_periods=1:start_silence=0.02:start_threshold=-40dB:"
-        f"stop_periods=-1:stop_duration=0.65:stop_threshold=-40dB,"
-        f"areverse,silenceremove=start_periods=1:start_silence=0.03:start_threshold=-40dB,areverse,"
-        f"atempo={tempo:.2f},apad=pad_dur=0.50"
+        f"highpass=f=75,"
+        f"silenceremove=start_periods=1:start_silence=0.03:start_threshold=-46dB,"
+        f"atempo={tempo:.2f},apad=pad_dur=0.85"
     )
     subprocess.run(
         ["ffmpeg", "-y", "-i", str(in_path), "-af", af, "-ar", "48000", "-ac", "1", str(out_wav)],

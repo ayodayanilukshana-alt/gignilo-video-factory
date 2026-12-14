@@ -99,6 +99,7 @@ RETURN ONLY VALID JSON:
   "primary_entity": "short English slug",
   "era_or_year": "exact year or 2026",
   "entity_keys": ["entity1", "entity2", "entity3"],
+  "story_angle": "short angle slug e.g. current_match_breakdown|historic_rivalry_flashback|player_backstory|mystery_reveal|weird_history|scam_anatomy",
   "promise_ledger": "what the listener clearly learns and how Beat 3 satisfies it",
   "hook_line": "exact Beat 0 display sentence",
   "acts": [
@@ -144,6 +145,8 @@ def write_and_verify_script(
     region: str,
     genre: str,
     hook_archetype: str,
+    angle_instruction: str = "",
+    avoid_recent_titles: list[str] | None = None,
 ) -> dict:
     stage = {"si": "script_si", "hi": "script_hi", "en": "script_en"}.get(lang, "script_en")
     jobs_text = json.dumps(jobs, ensure_ascii=False) if jobs else "[]"
@@ -154,8 +157,13 @@ def write_and_verify_script(
         else ""
     )
 
+    angle_note = f"\nREQUIRED STORY ANGLE: {angle_instruction}" if angle_instruction else ""
+    avoid_note = (
+        "\nDO NOT REPEAT THESE ALREADY-COVERED ANGLES/VIDEOS: " + "; ".join((avoid_recent_titles or [])[:8])
+        if avoid_recent_titles else ""
+    )
     base_prompt = (
-        f"LANGUAGE: {lang} | TARGET COUNTRY: {region.upper()} | GENRE: {genre} | HOOK: {hook_archetype}{trend_note}\n"
+        f"LANGUAGE: {lang} | TARGET COUNTRY: {region.upper()} | GENRE: {genre} | HOOK: {hook_archetype}{trend_note}{angle_note}{avoid_note}\n"
         "TARGET LENGTH: 68–82 seconds (**170–200 natural everyday spoken words**). Take comfortable time to tell ONE complete, smoothly connected story!\n\n"
         f"<SOURCE_EXTRACT title=\"{fact['title']}\">\n{fact['extract']}\n</SOURCE_EXTRACT>\n\n"
         f"<REAL_JOBS>\n{jobs_text}\n</REAL_JOBS>\n\n"

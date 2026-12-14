@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "smoke_agent (built-in 7-style tactile showcase) | produce_agent (full live Turso AI video!)"
+        description: "produce_agent (Live) | smoke_agent (Sample)"
         required: true
         default: "produce_agent"
         type: choice
@@ -12,60 +12,30 @@ on:
           - produce_agent
           - smoke_agent
       slot:
-        description: "Slot (tt_lk=Sinhala SL | yt_in=India Hinglish | yt_gl=Global EN | tt_gl=Global TikTok EN)"
+        description: "Target slot"
         required: true
         default: "tt_lk"
         type: choice
         options:
           - tt_lk
+          - tt_lk_pm
           - yt_in
+          - yt_in_pm
           - yt_gl
           - tt_gl
+          - ig_in
       format:
-        description: "Video Structure & Visual Format (auto rotates 6 completely different formats!)"
+        description: "Format seed (auto rotates)"
         required: false
         default: "auto"
-        type: choice
-        options:
-          - auto
-          - cinema_vox
-          - editorial_zine
-          - swiss_poster
-          - tech_terminal
-          - archival_casefile
-          - vibrant_creator
       style:
-        description: "Color World Seed (auto rotates 120 styles + AI custom story palette!)"
+        description: "Style seed (auto rotates 120 styles)"
         required: false
         default: "auto"
-        type: choice
-        options:
-          - auto
-          - tactile_editorial
-          - cinema_documentary
-          - swiss_kinetic
-          - archival_dossier
-          - dark_tech_3d
-          - cursor_blueprint
-          - royal_collage
-      voice:
-        description: "Narrator Voice (Orus SI / Puck HI / Charon EN)"
-        required: false
-        default: "auto"
-        type: choice
-        options:
-          - auto
-          - Orus
-          - Puck
-          - Charon
       fps:
         description: "Frame rate"
-        required: true
+        required: false
         default: "30"
-        type: choice
-        options:
-          - "30"
-          - "60"
 
 permissions:
   contents: read
@@ -73,7 +43,7 @@ permissions:
 jobs:
   studio:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
     env:
       TURSO_URL: ${{ secrets.TURSO_URL }}
       TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
@@ -89,39 +59,43 @@ jobs:
       MEDIA_REPO: ${{ secrets.MEDIA_REPO }}
       MEDIA_REPO_PAT: ${{ secrets.MEDIA_REPO_PAT }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      ADMIN_TG_BOT_TOKEN: ${{ secrets.ADMIN_TG_BOT_TOKEN }}
+      ADMIN_TG_CHAT_ID: ${{ secrets.ADMIN_TG_CHAT_ID }}
+      STUDIO_PANEL_URL: ${{ secrets.STUDIO_PANEL_URL }}
+      GIGNILO_GO_BASE: ${{ secrets.GIGNILO_GO_BASE }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Restore TTS Voice Cache
+      - name: Restore TTS & Font Cache
         uses: actions/cache@v4
         with:
-          path: out/_tts_cache
-          key: gignilo-tts-cache-${{ github.run_id }}
+          path: |
+            out/_tts_cache
+            out/_fonts
+          key: gignilo-v24-studio-${{ github.run_id }}
           restore-keys: |
-            gignilo-tts-cache-
-      - name: Install FFmpeg, Python deps & Remotion
+            gignilo-v24-studio-
+            gignilo-v24-cache-
+      - name: Install FFmpeg, HarfBuzz/RAQM, Noto Sinhala/Devanagari Fonts & Python deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          sudo apt-get install -y --no-install-recommends ffmpeg libraqm0 fonts-noto-core fonts-dejavu-core
           pip install -r requirements.txt
-          cd engine && npm install
-      - name: Run V15 Permanent Tactile Motion Studio
+      - name: Run V24 Lightning Pure Python + FFmpeg Studio
         run: |
+          SLOT="${{ inputs.slot }}"
           LANG_CODE="si"
-          if [ "${{ inputs.slot }}" = "yt_in" ]; then LANG_CODE="hi"; fi
-          if [ "${{ inputs.slot }}" = "yt_gl" ] || [ "${{ inputs.slot }}" = "tt_gl" ]; then LANG_CODE="en"; fi
-          python -m factory.agent.runner --mode "${{ inputs.mode }}" --slot "${{ inputs.slot }}" --lang "$LANG_CODE" --style "${{ inputs.style }}" --format "${{ inputs.format }}" --voice "${{ inputs.voice }}" --fps "${{ inputs.fps }}"
+          if [[ "$SLOT" == *"in"* ]]; then LANG_CODE="hi"; fi
+          if [[ "$SLOT" == *"gl"* ]]; then LANG_CODE="en"; fi
+          python -m factory.agent.runner --mode "${{ inputs.mode }}" --slot "$SLOT" --lang "$LANG_CODE" --format "${{ inputs.format }}" --style "${{ inputs.style }}" --fps "${{ inputs.fps }}"
       - name: Upload backup artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v15-studio-${{ inputs.mode }}-${{ inputs.slot }}-${{ github.run_id }}
+          name: studio-v24-${{ github.run_id }}
           path: out/
           retention-days: 3
           if-no-files-found: ignore

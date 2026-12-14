@@ -2,12 +2,12 @@ name: daily-autopilot
 
 on:
   schedule:
-    # Runs automatically every day at 20:00 UTC = 01:30 AM IST (ready for morning upload!)
+    # Runs automatically every day at 20:00 UTC = 01:30 AM IST
     - cron: "0 20 * * *"
   workflow_dispatch:
     inputs:
       slate:
-        description: "wave1 (4 videos parallel + IG/FB/WA packs) | wave1_plus_pm (6 videos parallel) | text_and_package"
+        description: "wave1 (4 videos parallel in ~2m!) | wave1_plus_pm (6 videos parallel) | text_and_package"
         required: true
         default: "wave1"
         type: choice
@@ -27,7 +27,7 @@ on:
         type: choice
         options:
           - "30"
-          - "60"
+          - "24"
 
 permissions:
   contents: read
@@ -57,7 +57,6 @@ env:
   GIGNILO_GO_BASE: ${{ secrets.GIGNILO_GO_BASE }}
 
 jobs:
-  # JOB 1 (~35s): Run DB migrations, check vault & compute parallel video slot matrix
   prepare:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -104,12 +103,12 @@ jobs:
           echo "slots_json=$SLOTS" >> "$GITHUB_OUTPUT"
           echo "has_videos=$HAS" >> "$GITHUB_OUTPUT"
 
-  # JOB 2 (PARALLEL! ALL 4-6 VIDEOS RENDER SIMULTANEOUSLY IN ~10-14 MINS TOTAL!)
+  # PARALLEL LIGHTNING RENDER (Pure Python + FFmpeg — ZERO Chromium! ~25s render per slot!)
   render_slot:
     needs: prepare
     if: needs.prepare.outputs.has_videos == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -120,26 +119,22 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: engine/package-lock.json
-      - name: Restore TTS Voice Cache
+      - name: Restore TTS & Font Cache
         uses: actions/cache@v4
         with:
-          path: out/_tts_cache
-          key: gignilo-tts-${{ matrix.slot }}-${{ github.run_id }}
+          path: |
+            out/_tts_cache
+            out/_fonts
+          key: gignilo-v24-cache-${{ matrix.slot }}-${{ github.run_id }}
           restore-keys: |
-            gignilo-tts-${{ matrix.slot }}-
-            gignilo-tts-
-      - name: Install FFmpeg, Python deps & Remotion
+            gignilo-v24-cache-${{ matrix.slot }}-
+            gignilo-v24-cache-
+      - name: Install FFmpeg, HarfBuzz/RAQM, Noto Sinhala/Devanagari Fonts & Python deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          sudo apt-get install -y --no-install-recommends ffmpeg libraqm0 fonts-noto-core fonts-dejavu-core
           pip install -r requirements.txt
-          cd engine && npm install
-      - name: Render ${{ matrix.slot }} Video (4-Core Accelerated)
+      - name: Lightning Render ${{ matrix.slot }} (Pure Python + FFmpeg)
         run: |
           SLOT="${{ matrix.slot }}"
           LANG_CODE="si"
@@ -157,7 +152,6 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
-  # JOB 3 (~45s): Repackage IG/FB + Generate WhatsApp/FB Group Digests + Send Telegram Summary
   finalize:
     needs: [prepare, render_slot]
     if: always() && needs.prepare.result == 'success'

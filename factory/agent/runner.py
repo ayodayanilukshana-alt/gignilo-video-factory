@@ -1,23 +1,20 @@
 """
-GIGNILO V15 Permanent Tactile Motion Studio Runner.
-Zero fragile raw-TSX crashes! Zero robotic edge-tts voice!
-Runs end-to-end on GitHub Actions or local CLI:
-  1) Picks grounded story from Turso + region-safe real jobs + atomic 7-style archetype rotation.
-  2) Writes & Pre-TTS lints the 6-beat high-retention script (`writer.py` + `linters.py`).
-  3) Synthesizes 1 SINGLE continuous HUMAN voice WAV (Gemini Multi-Key Pool -> Chirp 3 HD -> ElevenLabs;
-     NEVER silently ships robotic edge-tts!).
-  4) Plans 14–16 fast tactile cuts via `studio_director.py` (with Sinhala Lock & Semantic Guard).
-  5) Fetches official Wikipedia archival photo + Vision-screened Pixabay HD videos & photos.
-  6) Aligns single continuous human WAV cleanly via FFmpeg `silencedetect` + spoken syllable weights.
-  7) Renders `MotionStudio` at 1080x1920 H.264, mixes `-14 LUFS` audio + SFX, FFprobe + Vision QC,
-     uploads MP4 + cover to private `gignilo-media` Releases, and saves Turso upload pack!
+GIGNILO V24 Lightning Broadcast Studio Runner (`factory/agent/runner.py`).
+  1) Multi-Angle Trend Anti-Spam Guard + Genre Diversity (reads last 25 videos from Turso so we NEVER
+     repeat the same trend/angle back-to-back — allows max 1 distinct follow-up angle like historic flashback!).
+  2) Natural Everyday Storytelling Writer (ZERO Amu Sinhala, connected 66-82s stories).
+  3) Single Continuous Human Voice WAV (ZERO tail clipping!).
+  4) FLIPPED ZERO-DELAY ORDER: True Audio Phrase Alignment runs FIRST -> Exact Beat Durations ->
+     Visual-First 2-Pass AI Director (22-28 cuts, 75%+ real entity photos/HD videos/AI art/2D animations) ->
+     4-Tier Entity-Exact & Strict Vision-Scored (>=7/10) Media Fetcher -> Exact Spoken-Anchor Binding!
+  5) PURE PYTHON + PARALLEL FFMPEG LIGHTNING RENDER ENGINE (~20-35 seconds! ZERO Remotion/Chromium!).
 """
 import argparse
 import datetime
 import json
 import logging
 from pathlib import Path
-import subprocess
+import re
 import sys
 from dotenv import load_dotenv
 
@@ -35,27 +32,30 @@ NAMED_STYLE_ALIASES = {
 
 def ist_today() -> str:
     return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
-from factory.audio.align import align_acts_zero_drift
+
+
+from factory.audio.align import align_audio_phrases_first, bind_shots_to_phrases
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_acts_voice
-from factory.director.studio_director import FORMAT_ARCHETYPES, plan_studio_shots
+from factory.director.studio_director import FORMAT_ARCHETYPES, MEDIA_SHOT_TYPES, plan_studio_shots
 from factory.llm import RelayRouter
 from factory.media import populate_scene_media
 from factory.package.social import generate_video_social_pack
 from factory.qc.ffcheck import check_rendered_mp4
 from factory.qc.vision import run_vision_qc
+from factory.render.fast_engine import render_fast_video
 from factory.script.writer import write_and_verify_script
 from factory.storage import upload_to_media_release
 from factory.story.harvest import harvest_facts
 from factory.story.jobs import select_and_reserve_jobs
-from factory.story.matrix import pick_genre_and_lane, pick_hook_archetype
+from factory.story.matrix import ALL_GENRES, pick_genre_and_lane, pick_hook_archetype
 from factory.story.memory import check_story_collision, compute_simhash64, compute_topic_hash
 from factory.turso import TursoDB
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
-log = logging.getLogger("vf.studio.v15")
+log = logging.getLogger("vf.studio.v24")
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 ENGINE = ROOT / "engine"
@@ -63,11 +63,6 @@ OUT = ROOT / "out"
 
 
 def _pick_rotated_style(db: TursoDB, requested: str, slot: str, tdate: str) -> str:
-    """
-    120-Style Non-Repeating Rotator!
-    Uses a prime stride (37 is coprime to 120!) across (video_count + date + slot) so EVERY single
-    video gets a visibly different Color World + Surface Texture + Card Personality for 120 consecutive renders!
-    """
     if requested and requested != "auto":
         if requested in STYLE_ARCHETYPES:
             return requested
@@ -89,100 +84,190 @@ def _pick_rotated_style(db: TursoDB, requested: str, slot: str, tdate: str) -> s
     return chosen
 
 
-def _render_motion_studio_bundle(
+def _load_recent_video_history(db: TursoDB, slot: str, limit: int = 25) -> list[dict]:
+    """Reads recent video history from Turso to enforce genre diversity & multi-angle trend anti-spam!"""
+    if not db or not db.enabled:
+        return []
+    try:
+        rows = db.execute(
+            "SELECT slot_key, target_date, genre, script_json FROM vf_videos WHERE status != 'voided' ORDER BY id DESC LIMIT ?",
+            [limit],
+        )
+    except Exception:
+        return []
+    hist: list[dict] = []
+    for r in rows:
+        meta = {}
+        try:
+            meta = json.loads(str(r.get("script_json") or "{}"))
+        except Exception:
+            pass
+        g_raw = str(r.get("genre") or "").split("•")[0].strip().lower()
+        hist.append({
+            "slot_key": str(r.get("slot_key") or ""),
+            "target_date": str(r.get("target_date") or ""),
+            "genre": g_raw,
+            "title": str(meta.get("source_title") or ""),
+            "primary_entity": str(meta.get("primary_entity") or "").lower(),
+            "story_angle": str(meta.get("story_angle") or ""),
+            "tokens": set(re.findall(r"[a-z0-9]{4,}", f"{meta.get('source_title','')} {meta.get('primary_entity','')}".lower())),
+        })
+    return hist
+
+
+def _check_trend_angle_policy(cand: dict, recent_hist: list[dict], slot: str) -> tuple[bool, str]:
+    """
+    Anti-Repetition & Multi-Angle Trend Guard:
+      - If a trending event (e.g. 'SL vs India') was NEVER covered -> OK (default angle).
+      - If covered ONCE recently -> ALLOW ONLY a completely different angle (historic flashback /
+        untold player backstory / obscure rule) — NEVER re-explain the same match!
+      - If covered >= 2 times recently -> HARD SKIP so we NEVER beat the same trend to death!
+    """
+    cand_title = str(cand.get("title") or "")
+    cand_tokens = set(re.findall(r"[a-z0-9]{4,}", cand_title.lower())) - {"trend", "sri", "lanka", "india", "world", "history", "story", "news"}
+    if not cand_tokens:
+        return True, ""
+    slot_hist = [h for h in recent_hist if h["slot_key"] == slot or h["slot_key"][:5] == slot[:5]]
+    matches = []
+    for h in slot_hist[:14]:
+        overlap = cand_tokens & h["tokens"]
+        if len(overlap) >= 2 or (cand_title.lower() == h["title"].lower() and cand_title):
+            matches.append(h)
+
+    if len(matches) == 0:
+        return True, ""
+    if len(matches) >= 2:
+        log.info("🚫 Trend Anti-Spam Guard skipped '%s' (already covered %dx recently!)", cand_title[:60], len(matches))
+        return False, ""
+
+    # Covered once -> ONLY allow a distinct fresh angle (e.g. historic flashback / player untold story)
+    prev_angle = matches[0].get("story_angle") or "current_event_explainer"
+    return True, (
+        f"IMPORTANT: We ALREADY covered '{matches[0].get('title')}' using angle '{prev_angle}'. "
+        "DO NOT repeat or re-explain the same event/match! Tell a COMPLETELY DIFFERENT angle — such as a "
+        "historic past flashback, an untold personal player backstory, or an unbelievable hidden record related to it!"
+    )
+
+
+def _render_lightning_bundle(
     db: TursoDB,
     router: RelayRouter,
     *,
     lang: str,
+    region: str,
     style_id: str,
-    acts: list[dict],
-    shots: list[dict],
+    script: dict,
+    jobs: list[dict],
     work: Path,
     out_name: str,
     fps: int = 30,
     voice: str = "auto",
-    source_url: str = "",
-    story_topic: str = "",
     allow_edge_fallback: bool | None = None,
     format_id: str = "cinema_vox",
-    anim_style: str = "snappy_whip",
-    custom_palette: dict | None = None,
+    prebuilt_shots: list[dict] | None = None,
 ) -> dict:
+    """
+    V24 Flipped Zero-Delay Pipeline + Pure Python/FFmpeg Lightning Renderer (~20-35 seconds!):
+      1) Synthesize Human Voice WAV (ZERO tail clipping!).
+      2) Run TRUE Audio Phrase Alignment FIRST -> exact `beat_bounds`, `beat_durations`, `aligned_words`!
+      3) Run Visual-First 2-Pass AI Director with EXACT beat durations (22-28 cuts, 75%+ images/videos/2D!).
+      4) Run 4-Tier Entity-Exact + Strict Vision-Scored (>=7/10) Media Fetcher!
+      5) Bind shots strictly to exact spoken anchor timestamps!
+      6) Render 1080x1920 @ 30fps via Pure Python (Pillow+RAQM) + Parallel FFmpeg (~20-35s)!
+      7) Mix `-14 LUFS` audio + SFX -> FFprobe QC + Vision QC!
+    """
     work.mkdir(parents=True, exist_ok=True)
+    acts = script.get("acts") or []
+    source_url = str(script.get("source_url") or "")
+    story_topic = str(script.get("source_title") or script.get("primary_entity") or "")
 
-    # 1. Single Continuous HUMAN Voice WAV (Multi-Key Gemini -> Chirp 3 HD -> ElevenLabs!)
+    # 1. Single Continuous HUMAN Voice WAV (Zero Tail-Clipping!)
     voice_wav = work / "voice.wav"
     tts_res = synthesize_acts_voice(
-        acts,
-        lang,
-        voice_wav,
-        db=db,
-        voice_override=voice,
-        allow_edge_fallback=allow_edge_fallback,
+        acts, lang, voice_wav, db=db, voice_override=voice, allow_edge_fallback=allow_edge_fallback
     )
     log.info("HUMAN TTS OK: engine=%s voice=%s total=%.2fs", tts_res["engine"], tts_res["voice"], tts_res["total_duration_s"])
 
-    # 2. Fetch Official Wikipedia Archival Photo + Vision-Screened Pixabay HD Videos & Photos
-    shots_ready = populate_scene_media(
-        shots,
-        ENGINE / "public" / "cache",
-        router=router,
-        source_url=source_url,
-        story_topic=story_topic,
-    )
-    # Anti-Empty-Box Guard: NEVER render a blank dark rectangle if Pixabay Vision Gate rejected all clips!
-    for i_m, sh in enumerate(shots_ready):
-        st = sh.get("type")
-        if st in ("media_card", "full_broll", "media_mosaic", "dual_video_split", "polaroid_stack") and not sh.get("media_file"):
-            sh["type"] = "quote_spotlight" if i_m % 2 == 0 else "kinetic_marquee"
-            log.info("Anti-Empty-Box Guard [%s]: no verified media -> cleanly converted %s to %s", sh.get("id"), st, sh["type"])
-
-    # 3. Continuous-WAV Acoustic-Pause Alignment (zero cumulative drift!)
-    aligned_words, timed_shots, total_dur = align_acts_zero_drift(
+    # 2. TRUE Audio Phrase Alignment FIRST (eliminates Sinhala subtitle & video-to-voice lag!)
+    align_info = align_audio_phrases_first(
         acts,
-        tts_res.get("act_durations") or [],
-        shots_ready,
         single_wav=tts_res.get("single_wav"),
         total_audio_dur=tts_res["total_duration_s"],
+        act_durations=tts_res.get("act_durations") or None,
+    )
+    aligned_words = align_info["aligned_words"]
+    beat_bounds = align_info["beat_bounds"]
+    beat_durations = align_info["beat_durations"]
+    pauses = align_info["pauses"]
+    log.info("Beat durations measured from audio: %s (true_audio_aligned=%s)", beat_durations, align_info["true_audio_aligned"])
+
+    # 3. Visual-First 2-Pass AI Director using REAL beat durations!
+    if prebuilt_shots:
+        shots = prebuilt_shots
+        creative_meta = {"format_id": format_id, "anim_style": "snappy_whip", "custom_palette": None}
+    else:
+        shots, creative_meta = plan_studio_shots(
+            router, script, style_id, jobs, lang=lang, region=region, format_id=format_id, beat_durations=beat_durations
+        )
+
+    # 4. 4-Tier Entity-Exact + Strict Vision-Scored (>=7/10) Media & Bespoke AI Art Fetch!
+    cache_dir = OUT / "_media_cache"
+    shots_ready = populate_scene_media(
+        shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic
+    )
+    # Anti-Empty-Box Guard: if a media shot still has no verified asset, convert cleanly to bespoke_2d or quote_spotlight!
+    for i_m, sh in enumerate(shots_ready):
+        if sh.get("type") in MEDIA_SHOT_TYPES and not sh.get("media_file"):
+            sh["type"] = "bespoke_2d" if i_m % 2 == 0 else "quote_spotlight"
+            if sh["type"] == "bespoke_2d" and not sh.get("canvas_layers"):
+                sh["canvas_layers"] = [{"kind": "radar_scan" if i_m % 3 == 0 else "vortex", "speed": 2.2, "label": "KEY FACT"}]
+
+    # 5. Bind shots strictly onto exact spoken phrase timestamps + unclipped outro tail!
+    timed_shots, total_dur = bind_shots_to_phrases(
+        shots_ready, acts, aligned_words, beat_bounds, pauses, tts_res["total_duration_s"]
     )
 
     cut_events: list[tuple[float, str]] = [(0.04, "boom")]
     for idx, sh in enumerate(timed_shots):
         if idx > 0:
-            sfx = sh.get("sfx") or ("click" if sh["type"] in ("browser_compare", "doc_highlight", "brand_outro") else "pop" if idx % 2 == 0 else "whoosh")
+            sfx = sh.get("sfx") or ("click" if sh["type"] in ("bespoke_2d", "brand_outro") else "pop" if idx % 2 == 0 else "whoosh")
             if sfx != "none":
                 cut_events.append((round(float(sh.get("start_s", 0.0)), 2), sfx))
 
     props = {
         "styleId": style_id,
-        "formatId": format_id,
-        "animStyle": anim_style,
-        "customPalette": custom_palette,
+        "formatId": creative_meta["format_id"],
+        "animStyle": creative_meta["anim_style"],
+        "customPalette": creative_meta.get("custom_palette"),
         "lang": lang,
         "fps": fps,
         "totalDurationSec": total_dur,
         "shots": timed_shots,
         "words": aligned_words,
-        "footer": "Pay & eligibility vary • Never pay to apply",
     }
-    props_path = work / "studio_props.json"
-    props_path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
+    (work / "studio_props.json").write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    # 6. PURE PYTHON + PARALLEL FFMPEG LIGHTNING RENDER (~20-35 seconds! ZERO Chromium!)
     silent_mp4 = work / "silent.mp4"
-    import os as _os
-    conc = str(max(2, min(4, _os.cpu_count() or 4)))
-    npx = "npx.cmd" if sys.platform == "win32" else "npx"
-    subprocess.run(
-        [npx, "remotion", "render", "src/index.ts", "MotionStudio", str(silent_mp4), f"--props={props_path}", "--codec=h264", "--crf=20", f"--concurrency={conc}", "--pixel-format=yuv420p", "--muted"],
-        cwd=str(ENGINE),
-        check=True,
-        shell=(sys.platform == "win32"),
+    render_fast_video(
+        shots=timed_shots,
+        words=aligned_words,
+        style_id=style_id,
+        custom_palette=creative_meta.get("custom_palette"),
+        lang=lang,
+        fps=fps,
+        total_dur=total_dur,
+        cache_dir=cache_dir,
+        work_dir=work,
+        out_silent_mp4=silent_mp4,
+        footer="Pay & eligibility vary • Never pay to apply",
     )
 
+    # 7. Mix `-14 LUFS` Audio + SFX -> FFprobe + Vision QC!
     final_mp4 = work / out_name
     mix_and_mux(silent_mp4, voice_wav, final_mp4, work / "mix_tmp", cut_events=cut_events)
 
-    ff = check_rendered_mp4(final_mp4, min_dur=18.0, max_dur=96.0)
+    ff = check_rendered_mp4(final_mp4, min_dur=18.0, max_dur=115.0)
     if not ff["ok"]:
         raise RuntimeError(f"FFprobe QC failed: {ff['defects']}")
 
@@ -197,57 +282,35 @@ def _render_motion_studio_bundle(
         "voice_engine": f"{tts_res['engine']}:{tts_res['voice']}",
         "qc_score": vqc["score"],
         "cuts": len(timed_shots),
+        "creative_meta": creative_meta,
     }
-
-
-def _build_smoke_shots(lang: str) -> list[dict]:
-    is_si = lang == "si"
-    is_hi = lang == "hi"
-    return [
-        {"id": "s01", "act": 0, "weight": 0.9, "type": "sticker_hook", "mode": "light", "transition": "hard", "sfx": "boom", "bg_word": "ONE LETTER", "badge": "FEB 2016", "headline": "ONE WRONG LETTER", "subtext": "ඩොලර් මිලියන 20ක් බේරුණා!" if is_si else ("Ek typo ne $20M bachaye!" if is_hi else "$20M saved by one typo!")},
-        {"id": "s02", "act": 0, "weight": 1.1, "type": "stat_slam", "mode": "dark", "transition": "zoom-punch", "sfx": "pop", "bg_word": "$20 MILLION", "badge": "SAVED", "stat_value": "$20M", "stat_label": "එක වැරදි අකුරකින් බේරුණු මුදල" if is_si else ("Ek galat spelling se bache paise" if is_hi else "Saved by a single wrong letter")},
-        {"id": "s03", "act": 1, "weight": 1.0, "type": "media_card", "mode": "light", "transition": "whip-left", "sfx": "whoosh", "bg_word": "SWIFT HACK", "badge": "FEB 2016 • HEIST", "media_query": "central bank architecture building", "media_kind": "photo", "headline": "බංග්ලාදේශ බැංකු SWIFT හැක් එක" if is_si else ("Bangladesh Bank SWIFT Hack" if is_hi else "Bangladesh Bank SWIFT Breach"), "highlight": "SWIFT"},
-        {"id": "s04", "act": 1, "weight": 1.0, "type": "route_map", "mode": "dark", "transition": "flash", "sfx": "pop", "bg_word": "$81M ROUTE", "route_title": "FEB 2016 • WIRE ROUTE", "headline": "ඩොලර් මිලියන 81ක් ඇද්ද හැටි" if is_si else ("$81M kaise transfer hue" if is_hi else "How $81M Moved Overnight"), "nodes": [{"label": "DHAKA", "sub": "Origin", "tone": "neutral"}, {"label": "NEW YORK", "sub": "Fed Reserve", "tone": "neutral"}, {"label": "MANILA", "sub": "$81M Lost", "tone": "danger"}, {"label": "COLOMBO", "sub": "$20M Stopped", "tone": "accent"}]},
-        {"id": "s05", "act": 2, "weight": 1.0, "type": "full_broll", "mode": "dark", "transition": "whip-up", "sfx": "whoosh", "badge": "NEXT TARGET", "media_query": "colombo city night skyline", "media_kind": "video", "headline": "ලංකාවේ NGO එකකට $20M" if is_si else ("Agla target $20M NGO transfer" if is_hi else "Next Target: $20M Wire to Sri Lanka"), "highlight": "$20M"},
-        {"id": "s06", "act": 2, "weight": 0.9, "type": "split_impact", "mode": "light", "transition": "whip-right", "sfx": "boom", "headline": "ONE TINY ERROR", "subtext": "ඒත් එක පොඩි දෙයක් වැරදුණා" if is_si else ("Lekin ek chhoti galti ho gayi" if is_hi else "Then one tiny mistake hit")},
-        {"id": "s07", "act": 3, "weight": 1.15, "type": "magnifier_scan", "clue": "Shalika Fandation", "mode": "light", "transition": "whip-left", "sfx": "click", "bg_word": "FANDATION", "doc_header": "SWIFT WIRE INSTRUCTION", "doc_excerpt": "Beneficiary: Shalika Fandation — Wire halted for manual review.", "doc_highlight": "Fandation", "subtext": "Foundation → Fandation අකුරෙන් transfer එකම නැවතුණා!" if is_si else ("Foundation ki jagah Fandation type hua!" if is_hi else "Misspelling Foundation as Fandation froze the transfer.")},
-        {"id": "s08", "act": 3, "weight": 0.85, "type": "sticker_hook", "mode": "dark", "transition": "zoom-punch", "sfx": "pop", "bg_word": "HALTED", "badge": "1-SECOND CHECK", "headline": "TRANSFER HALTED", "subtext": "තත්පරයක Check එකක්!" if is_si else ("Ek second ka check!" if is_hi else "One second saved $20M!")},
-        {"id": "s09", "act": 4, "weight": 1.1, "type": "browser_compare", "mode": "alert", "transition": "whip-up", "sfx": "click", "bg_word": "SCAM CHECK"},
-        {"id": "s10", "act": 4, "weight": 1.0, "type": "shield_filter", "mode": "dark", "transition": "whip-left", "sfx": "boom", "bg_word": "GIGNILO", "badge": "GIGNILO • FREE JOB NETWORK"},
-        {"id": "s11", "act": 5, "weight": 1.05, "type": "bot_card", "mode": "dark", "transition": "flash", "sfx": "pop", "bg_word": "@GIGNILOBOT"},
-        {"id": "s12", "act": 5, "weight": 0.95, "type": "brand_outro", "mode": "dark", "transition": "zoom-punch", "sfx": "click", "bg_word": "GIGNILO"},
-    ]
 
 
 def run_smoke_agent(db: TursoDB, lang: str = "si", style: str = "tactile_editorial", fps: int = 30, voice: str = "auto", allow_edge_fallback: bool | None = None) -> None:
     router = RelayRouter(db)
     sample = json.loads((ROOT / "factory" / "samples" / f"phase1_{lang}.json").read_text(encoding="utf-8"))
-    style_id = _pick_rotated_style(db, style, f"smoke_{lang}", ist_today())
-    work = OUT / f"v15_smoke_{lang}_{style_id}"
-    out_name = f"gignilo_v15_smoke_{lang}.mp4"
-
-    res = _render_motion_studio_bundle(
-        db,
-        router,
-        lang=lang,
-        style_id=style_id,
-        acts=sample["acts"],
-        shots=_build_smoke_shots(lang),
-        work=work,
-        out_name=out_name,
-        fps=fps,
-        voice=voice,
-        story_topic="2016 Bangladesh Bank SWIFT Heist",
-        allow_edge_fallback=allow_edge_fallback,
+    tdate = ist_today()
+    style_id = _pick_rotated_style(db, style, f"smoke_{lang}", tdate)
+    out_name = f"gignilo_v24_smoke_{lang}.mp4"
+    res = _render_lightning_bundle(
+        db, router, lang=lang, region=("lk" if lang == "si" else ("in" if lang == "hi" else "ww")),
+        style_id=style_id, script=sample, jobs=[], work=OUT / f"smoke_v24_{lang}", out_name=out_name,
+        fps=fps, voice=voice, allow_edge_fallback=allow_edge_fallback,
     )
-    tag = f"v-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}"
-    up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)
-    if res["sheet_path"].exists():
-        upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"qc_v15_{lang}.jpg")
-    print(f"✅ V15 STUDIO SMOKE COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Style={style_id} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
+    up = upload_to_media_release(res["mp4_path"], f"smoke-{tdate}", cover_path=res["sheet_path"])
+    print(f"✅ V24 LIGHTNING SMOKE COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
 
 
-def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fps: int = 30, voice: str = "auto", allow_edge_fallback: bool | None = None, fmt: str = "auto", skip_if_ready: bool = False) -> dict:
+def run_autonomous_agent_episode(
+    db: TursoDB,
+    slot: str,
+    style: str = "auto",
+    fps: int = 30,
+    voice: str = "auto",
+    allow_edge_fallback: bool | None = None,
+    fmt: str = "auto",
+    skip_if_ready: bool = False,
+) -> dict:
     if slot == "tt_in":
         slot = "yt_in"
     router = RelayRouter(db)
@@ -257,27 +320,29 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
         if existing:
             log.info("Slot '%s' already ready/uploaded for %s (video #%s) — skipping!", slot, tdate, existing[0]["id"])
             return {"slot": slot, "skipped": True, "video_id": existing[0]["id"], "asset_name": existing[0].get("asset_name", "")}
+
     region = "lk" if "lk" in slot else ("in" if "in" in slot else "ww")
     lang = "si" if region == "lk" else ("hi" if region == "in" else "en")
+
+    # Enforce category diversity across recent renders so we NEVER repeat the same genre back-to-back!
+    recent_hist = _load_recent_video_history(db, slot, limit=25)
+    recent_slot_genres = [h["genre"] for h in recent_hist if h["slot_key"] == slot][:3]
     genre, lane = pick_genre_and_lane(slot, tdate)
+    if genre in recent_slot_genres:
+        alt_genres = [g for g in ALL_GENRES if g not in recent_slot_genres]
+        if alt_genres:
+            genre = alt_genres[len(recent_hist) % len(alt_genres)]
+            log.info("Category Diversity Switch: rotated genre -> '%s' (avoiding recent %s)", genre, recent_slot_genres)
+
     hook_arch = pick_hook_archetype(db, slot, genre)
     style_id = _pick_rotated_style(db, style, slot, tdate)
-    # Rotate across all 6 completely different structural Video Formats (prime-stride over total renders + slot)!
-    tot_v = 0
-    if db.enabled:
-        try:
-            rr = db.execute("SELECT COUNT(*) AS c FROM vf_videos")
-            tot_v = int(rr[0]["c"] or 0) if rr else 0
-        except Exception:
-            pass
+    tot_v = len(recent_hist)
     slot_f_off = {"tt_lk": 0, "tt_lk_pm": 2, "yt_in": 1, "yt_in_pm": 4, "yt_gl": 3, "tt_gl": 5, "ig_in": 2}.get(slot, 0)
     format_id = fmt if fmt in FORMAT_ARCHETYPES else FORMAT_ARCHETYPES[(tot_v + slot_f_off) % len(FORMAT_ARCHETYPES)]
-    log.info("V17 Creative Direction: format=%s | base_style=%s | slot=%s", format_id, style_id, slot)
 
-    # 1. V22 Country-Matched Live Trends + AI Viral Entertainment Story Selector!
+    # 1. Country-Matched Live Trends + Anti-Spam Multi-Angle Viral Selector!
     facts = []
     if db.enabled:
-        # Step A: Pull fresh LIVE REGIONAL TRENDS strictly for THIS country first (SL -> LK, India -> IN, Global -> WW)!
         local_trends = db.execute(
             "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 4",
             [region],
@@ -291,34 +356,30 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
             [genre, region, region],
         )
         if len(local_trends) == 0 or len(genre_stories) < 3:
-            log.info("V22 Trend Radar: discovering fresh live %s trends & '%s' viral stories...", region.upper(), genre)
             harvest_facts(db, limit_wiki=16, region=region, genre_hint=genre, include_trends=(len(local_trends) == 0))
-            local_trends = db.execute(
-                "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 4",
-                [region],
-            )
-            local_stories = db.execute(
-                "SELECT * FROM vf_source_facts WHERE region = ? AND used < 30 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 4",
-                [region],
-            )
-            genre_stories = db.execute(
-                "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 5",
-                [genre, region, region],
-            )
+            local_trends = db.execute("SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 4", [region])
+            local_stories = db.execute("SELECT * FROM vf_source_facts WHERE region = ? AND used < 30 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 4", [region])
+            genre_stories = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 5", [genre, region, region])
 
         seen_ids: set = set()
         pool: list[dict] = []
         for row in (local_trends[:3] + local_stories[:3] + genre_stories[:5]):
-            if row["id"] not in seen_ids:
-                seen_ids.add(row["id"])
-                pool.append(row)
+            if row["id"] in seen_ids:
+                continue
+            seen_ids.add(row["id"])
+            ok_ang, ang_hint = _check_trend_angle_policy(row, recent_hist, slot)
+            if ok_ang:
+                r2 = dict(row)
+                r2["_angle_hint"] = ang_hint
+                pool.append(r2)
 
-        # Step B: AI Viral Entertainment Gate — pick the #1 MOST VIRAL, ENTERTAINING, RELATABLE story for THIS country!
+        # AI Viral Selector (explicitly avoids repeating recent video topics!)
+        recent_titles = [h["title"] for h in recent_hist[:10] if h["title"]]
         if len(pool) >= 2:
             try:
-                country_name = {"lk": "Sri Lanka (TikTok/Shorts audience)", "in": "India (YouTube Shorts/Reels audience)", "ww": "Global English (TikTok/Shorts audience)"}[region]
+                country_name = {"lk": "Sri Lanka (TikTok/Shorts)", "in": "India (YouTube Shorts/Reels)", "ww": "Global English (TikTok/Shorts)"}[region]
                 cand_lines = "\n".join(
-                    f"{idx}: [{c.get('region','ww').upper()} | {c.get('genre','')}] {c.get('title','')} — {str(c.get('extract',''))[:140]}"
+                    f"{idx}: [{c.get('region','ww').upper()} | {c.get('genre','')}] {c.get('title','')} — {str(c.get('extract',''))[:135]}"
                     for idx, c in enumerate(pool[:8])
                 )
                 pick_res = router.complete_messages(
@@ -328,14 +389,14 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
                             "role": "system",
                             "content": (
                                 "You are a Viral TikTok/Shorts Programming Director. Pick the ONE candidate index that will get the "
-                                "HIGHEST views, shares, and watch-time for the target country RIGHT NOW. "
-                                "STRONGLY PREFER: fresh [TREND] topics matching the country, exciting cricket/sports moments, shocking mysteries, "
-                                "bizarre true history, mind-blowing science/nature, true crime, or local heritage/temples. "
-                                "REJECT dry textbook genealogy, obscure academic articles, or boring mythology nobody cares about! "
+                                "HIGHEST watch-time & shares for the target country RIGHT NOW. "
+                                "STRONGLY PREFER fresh non-repeated [TREND] topics, exciting cricket/sports, shocking mysteries, "
+                                "bizarre history, mind-blowing science/nature, true crime, or iconic heritage/temples. "
+                                "NEVER pick a topic already covered in RECENT VIDEOS unless it offers a totally fresh historic/backstory angle! "
                                 'Return ONLY JSON: {"best_idx": 0, "reason": "short"}'
                             ),
                         },
-                        {"role": "user", "content": f"TARGET AUDIENCE: {country_name}\n\nCANDIDATES:\n{cand_lines}\n\nWhich single index (0..{min(7, len(pool)-1)}) is MOST viral & entertaining? JSON only."},
+                        {"role": "user", "content": f"TARGET: {country_name}\nRECENT VIDEOS TO AVOID REPEATING: {recent_titles}\n\nCANDIDATES:\n{cand_lines}\n\nPick best_idx (0..{min(7, len(pool)-1)}). JSON only."},
                     ],
                     expect_json=True,
                     temperature=0.2,
@@ -345,101 +406,87 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
                 if 0 <= b_idx < len(pool):
                     best = pool.pop(b_idx)
                     pool.insert(0, best)
-                    log.info("V22 AI Viral Selector picked [%s]: '%s' (%s)", region.upper(), best.get("title"), str((pick_res.get("json") or {}).get("reason", ""))[:70])
+                    log.info("V24 AI Viral Selector picked [%s]: '%s'", region.upper(), best.get("title"))
             except Exception as e:
                 log.debug("AI Viral Selector skipped: %s", str(e)[:90])
-        facts = pool
-        if not facts:
-            facts = db.execute("SELECT * FROM vf_source_facts WHERE used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6")
+        facts = pool or db.execute("SELECT * FROM vf_source_facts WHERE used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6")
+
     jobs = select_and_reserve_jobs(db, region, lane, slot, limit=2) if db.enabled else []
+    recent_titles = [h["title"] for h in recent_hist[:8] if h["title"]]
 
     chosen_script, chosen_fact = None, None
-    for cand in facts[:4]:
+    for cand in facts[:5]:
         try:
-            sc = write_and_verify_script(router, cand, jobs, lang=lang, region=region, genre=genre, hook_archetype=hook_arch)
+            sc = write_and_verify_script(
+                router, cand, jobs, lang=lang, region=region, genre=genre, hook_archetype=hook_arch,
+                angle_instruction=str(cand.get("_angle_hint") or ""),
+                avoid_recent_titles=recent_titles,
+            )
         except Exception as e:
             log.warning("Candidate '%s' skipped: %s", cand.get("title"), str(e)[:120])
             continue
-        th = compute_topic_hash(f"{lang}|{sc.get('primary_entity', cand['title'])}", sc.get("era_or_year", ""))
+        th = compute_topic_hash(f"{lang}|{sc.get('primary_entity', cand['title'])}|{sc.get('story_angle','')}", sc.get("era_or_year", ""))
         ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "")
         if ok_mem:
             chosen_script, chosen_fact = sc, cand
             break
     if not chosen_script or not chosen_fact:
-        raise RuntimeError(f"No valid script produced for {slot}")
+        raise RuntimeError(f"No valid non-duplicate script produced for {slot}")
 
-    # 2. AI Creative Director plans unique Format + Story-Matched Palette + 15-17 diverse cuts!
-    shots, creative_meta = plan_studio_shots(router, chosen_script, style_id, jobs, lang=lang, region=region, format_id=format_id)
-
-    work = OUT / f"v15_{tdate}_{slot}"
+    # 2. Flipped Zero-Delay Pipeline + Pure Python/FFmpeg Lightning Render (~25s!)
     out_name = f"gignilo_{slot}_{tdate}.mp4"
-    res = _render_motion_studio_bundle(
-        db,
-        router,
-        lang=lang,
-        style_id=style_id,
-        acts=chosen_script["acts"],
-        shots=shots,
-        work=work,
-        out_name=out_name,
-        fps=fps,
-        voice=voice,
-        source_url=str(chosen_fact.get("url") or ""),
-        story_topic=str(chosen_fact.get("title") or ""),
-        allow_edge_fallback=allow_edge_fallback,
-        format_id=creative_meta["format_id"],
-        anim_style=creative_meta["anim_style"],
-        custom_palette=creative_meta.get("custom_palette"),
+    work = OUT / f"v24_{slot}_{tdate}"
+    res = _render_lightning_bundle(
+        db, router, lang=lang, region=region, style_id=style_id, script=chosen_script, jobs=jobs,
+        work=work, out_name=out_name, fps=fps, voice=voice, allow_edge_fallback=allow_edge_fallback, format_id=format_id,
     )
+    creative_meta = res["creative_meta"]
 
-    tag = f"v-{tdate.replace('-', '')}"
-    up = upload_to_media_release(res["mp4_path"], tag=tag, asset_name=out_name)
-    cover_url = ""
-    if res["sheet_path"].exists():
-        cup = upload_to_media_release(res["sheet_path"], tag=tag, asset_name=f"cover_{slot}_{tdate}.jpg")
-        cover_url = cup.get("download_url") or ""
+    # 3. Upload MP4 + cover + save Turso pack!
+    tag = f"slate-{tdate}"
+    up = upload_to_media_release(res["mp4_path"], tag, cover_path=res["sheet_path"])
+    social = generate_video_social_pack(router, chosen_script, slot=slot, lang=lang, region=region)
+    cover_url = up.get("cover_api_url") or up.get("cover_url") or ""
 
-    pack = generate_video_social_pack(router, chosen_script, slot_key=slot, lang=lang, link_code=f"{slot}_01")
     if db.enabled:
-        th = compute_topic_hash(f"{lang}|{chosen_script.get('primary_entity', chosen_fact['title'])}", chosen_script.get("era_or_year", ""))
-        db.execute(
-            "INSERT OR IGNORE INTO story_memory (topic_hash, entity_keys, genre, hook_archetype, hook_text, hook_sig, source_id, account, lang, featured_job_ids, status, used_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'rendered', ?)",
-            [th, json.dumps(chosen_script.get("entity_keys") or []), genre, hook_arch, chosen_script.get("hook_line", ""), compute_simhash64(chosen_script.get("hook_line", "")), chosen_fact["id"], slot, lang, json.dumps([j["id"] for j in jobs]), tdate],
-        )
         db.execute("UPDATE vf_source_facts SET used = CASE WHEN used < 0 THEN 1 ELSE used + 1 END WHERE id = ?", [chosen_fact["id"]])
-        db.execute("UPDATE vf_videos SET status='voided' WHERE slot_key=? AND target_date=? AND status NOT IN ('voided','failed')", [slot, tdate])
         script_meta = dict(chosen_script)
-        script_meta["_studio"] = {"format_id": creative_meta["format_id"], "style_id": style_id, "cuts": res["cuts"]}
+        script_meta["style_id"] = style_id
+        script_meta["format_id"] = creative_meta["format_id"]
+        script_meta["anim_style"] = creative_meta["anim_style"]
         db.execute(
             "INSERT INTO vf_videos (slot_key, target_date, status, genre, script_json, voice_engine, qc_score, mp4_url, release_tag, asset_name, cover_url, duration_s, size_bytes, ready_at) VALUES (?, ?, 'ready', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))",
             [slot, tdate, f"{genre} • {creative_meta['format_id']}", json.dumps(script_meta, ensure_ascii=False), res["voice_engine"], res["qc_score"], up.get("api_url") or up.get("download_url") or "", tag, out_name, cover_url, res["duration_s"], res["size_bytes"]],
         )
-        vrows = db.execute("SELECT id FROM vf_videos WHERE slot_key=? AND target_date=? AND status='ready' ORDER BY id DESC LIMIT 1", [slot, tdate])
-        vid_id = int(vrows[0]["id"]) if vrows else None
-        db.execute("UPDATE vf_posts SET status='void' WHERE slot_key=? AND target_date=?", [slot, tdate])
+        vrows = db.execute("SELECT id FROM vf_videos WHERE slot_key = ? AND target_date = ? ORDER BY id DESC LIMIT 1", [slot, tdate])
+        vid_id = vrows[0]["id"] if vrows else None
+        th = compute_topic_hash(f"{lang}|{chosen_script.get('primary_entity', chosen_fact['title'])}|{chosen_script.get('story_angle','')}", chosen_script.get("era_or_year", ""))
         db.execute(
-            "INSERT INTO vf_posts (video_id, slot_key, target_date, kind, title, caption, pinned_comment, hashtags, tracked_url, status) VALUES (?, ?, ?, 'video_post', ?, ?, ?, ?, ?, 'ready')",
-            [vid_id, slot, tdate, pack["title"], pack["caption"], pack["pinned_comment"], pack["hashtags"], pack["tracked_url"]],
+            "INSERT OR IGNORE INTO vf_story_memory (topic_hash, primary_entity, era_or_year, entity_keys, hook_simhash, slot_key, video_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [th, chosen_script.get("primary_entity", chosen_fact["title"]), chosen_script.get("era_or_year", ""), json.dumps(chosen_script.get("entity_keys") or []), compute_simhash64(chosen_script.get("hook_line") or ""), slot, vid_id],
+        )
+        db.execute(
+            "INSERT INTO vf_posts (slot_key, target_date, video_id, title, caption, hashtags, pinned_comment, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'ready')",
+            [slot, tdate, vid_id, social.get("title", ""), social.get("caption", ""), social.get("hashtags", ""), social.get("pinned_comment", "")],
         )
 
-    print(f"✅ V19 STUDIO LIVE COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Format={creative_meta['format_id']} | Style={style_id} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
+    print(f"⚡ V24 LIGHTNING STUDIO COMPLETE: {out_name} | {res['duration_s']}s | Cuts={res['cuts']} | Voice={res['voice_engine']} | QC={res['qc_score']} | Uploaded={up.get('uploaded')}")
     return {"slot": slot, "skipped": False, "asset_name": out_name, "duration_s": res["duration_s"], "format_id": creative_meta["format_id"], "style_id": style_id, "qc_score": res["qc_score"]}
 
 
 def main() -> None:
     load_dotenv()
-    p = argparse.ArgumentParser(description="GIGNILO V15 Permanent Tactile Motion Studio")
+    p = argparse.ArgumentParser(description="GIGNILO V24 Pure Python + FFmpeg Lightning Studio Runner")
     p.add_argument("--mode", choices=["smoke_agent", "produce_agent"], default="smoke_agent")
-    p.add_argument("--slot", default="tt_lk")
     p.add_argument("--lang", choices=["si", "hi", "en"], default="si")
+    p.add_argument("--slot", default="tt_lk")
     p.add_argument("--style", default="auto")
     p.add_argument("--format", default="auto")
-    p.add_argument("--voice", default="auto")
     p.add_argument("--fps", type=int, default=30)
-    p.add_argument("--allow-edge-fallback", action="store_true")
+    p.add_argument("--voice", default="auto")
     p.add_argument("--skip-if-ready", action="store_true")
+    p.add_argument("--allow-edge-fallback", action="store_true")
     args = p.parse_args()
-
     db = TursoDB()
     allow_edge = True if args.allow_edge_fallback else None
     if args.mode == "smoke_agent":
