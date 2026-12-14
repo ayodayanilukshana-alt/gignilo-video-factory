@@ -49,7 +49,7 @@ CHIRP3_VOICES = {
 
 UNIFIED_STYLES = {
     "si": (
-        "Engaging, energetic, charismatic young Colombo Sri Lankan viral storyteller (like a top YouTube Shorts/TikTok creator) — crystal-clear pronunciation, lively expressive tone, brisk fun pacing, NEVER sleepy or monotonous. "
+        "Engaging, friendly, natural young Colombo Sri Lankan storyteller (like chatting with a close friend on YouTube/TikTok) — pronounce everyday English loanwords (remote jobs, video editing, graphic design, web development, freelance tasks, bounties, Telegram, channels, bio link, apply, @GigniloBot, 24/7) smoothly in natural Sri Lankan conversational style, lively clear pacing, NEVER stiff newsreader Sinhala. "
         "Maintain ONE steady, warm, grounded human voice and smooth natural rhythm from start to finish. "
         "Crisp everyday Sri Lankan pronunciation, brief natural pauses between paragraphs, ZERO stiff newsreader tone, ZERO shouting."
     ),

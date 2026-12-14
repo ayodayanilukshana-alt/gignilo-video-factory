@@ -131,6 +131,11 @@ def _si_ratio(text: str) -> float:
 def _clean_text(val: str, lang: str) -> str:
     txt = BEAT_LEAK_RE.sub("", CHECK_SYM_RE.sub("", str(val or ""))).strip()
     txt = BANNED_TXT_RE.sub("scam-screened" if lang != "si" else "scam-screen කරපු", txt)
+    if lang == "si":
+        from factory.script.writer import AMU_TO_NATURAL_SI
+        for amu, nat in AMU_TO_NATURAL_SI:
+            if amu in txt:
+                txt = txt.replace(amu, nat)
     return txt
 
 
@@ -254,7 +259,7 @@ def normalize_studio_shots(
             if st == "stat_slam" and not str(sh.get("stat_value") or "").strip():
                 sh["stat_value"] = _phrase_from_beat(beat_disp, 2)
                 sh["stat_label"] = sh.get("stat_label") or sh["headline"]
-            elif lang == "si" and hl and st not in ("sticker_hook", "stat_slam", "bespoke_2d") and _si_ratio(hl) < 0.22 and _si_ratio(beat_disp) >= 0.35:
+            elif lang == "si" and hl and act_i < 4 and st not in ("sticker_hook", "stat_slam", "bespoke_2d", "kinetic_marquee") and _si_ratio(hl) < 0.05 and _si_ratio(beat_disp) >= 0.35:
                 sh["headline"] = _phrase_from_beat(beat_disp, 5)
                 sh["highlight"] = ""
 
@@ -511,7 +516,7 @@ def plan_studio_shots(
         "FAST-CUT ENTERTAINMENT RULES (NO BORING 10s HOLDS!):\n"
         "- Output **10 to 12 rapid, visually distinct cuts** across Beat 3 (3-4 cuts), Beat 4 (3-4 cuts), and Beat 5 (3 cuts) — every cut lasts ONLY 2.0–3.2 seconds!\n"
         "- Beat 3 (Story Twist/Payoff): dramatic visual reveal (`full_broll` with `art_prompt`, `stat_slam`, `bespoke_2d`, `quote_spotlight`).\n"
-        "- Beat 4 (GIGNILO Bridge): DO NOT hold 1 shot for 13 seconds! Cut rapidly across 3-4 shots: e.g. `quote_spotlight` -> `bespoke_2d` (`orbit_hub` with `Video Editing`, `Graphic Design`, `Web Dev`, `Remote Jobs`) -> `bespoke_2d` (`badge_burst` for `NO SKILL? OK!`) -> dynamic `media_card`!\n"
+        "- Beat 4 (GIGNILO Bridge): Cut rapidly across 3-4 crisp shots using ONLY purposeful visuals (NEVER random living-room or TV-remote stock!): e.g. `quote_spotlight` -> `bespoke_2d` (`orbit_hub` with `Video Editing`, `Graphic Design`, `Web Dev`, `Remote Jobs`) -> `bespoke_2d` (`badge_burst` for `NO SKILL? OK!`) -> `media_card` with `media_query: 'freelancer laptop coffee desk workspace'`! Keep ALL Sinhala headlines in natural everyday Colombo Sinhala (NEVER translate Remote Jobs, Video Editing, Telegram, Bio Link into bookish Sinhala!).\n"
         "- Beat 5 (CTA): Cut cleanly from `bespoke_2d` fast-spinning `clock` (`speed: 3.0`, `label: \"24/7\"`, `spoken_anchor: \"24/7\"`) -> `shield_filter` or `kinetic_marquee` -> crisp `brand_outro` (`spoken_anchor: \"@GigniloBot\"`)!\n"
         "- Put exact `spoken_anchor` on every shot. Return compact valid JSON with `shots` (with `act` strictly 3, 4, or 5)."
     )
