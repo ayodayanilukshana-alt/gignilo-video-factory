@@ -47,13 +47,13 @@ def ensure_migrations_and_vault(db: TursoDB) -> None:
             except Exception as e:
                 log.debug("Migration %s note: %s", mig, str(e)[:120])
 
-    # Auto-replenish vault if unused high-quality stories drop below 15
+    # Always scan live regional trends (SL / India / Global / Cricket) overnight + auto-replenish 14-category vault!
     try:
         rows = db.execute("SELECT COUNT(*) AS c FROM vf_source_facts WHERE used = 0 AND length(extract) >= 450")
         unused = int(rows[0]["c"] or 0) if rows else 0
-        if unused < 15:
-            log.info("Unused story vault low (%d < 15) — running automatic harvest!", unused)
-            harvest_facts(db, limit_wiki=42)
+        wiki_batch = 36 if unused < 25 else 8
+        log.info("V20 Auto-Discovery: unused=%d -> scanning live SL/IN/WW trends + +%d fresh Wikipedia stories", unused, wiki_batch)
+        harvest_facts(db, limit_wiki=wiki_batch, include_trends=True)
     except Exception as e:
         log.warning("Auto-harvest check skipped: %s", str(e)[:120])
 

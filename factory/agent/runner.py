@@ -272,11 +272,36 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
     format_id = fmt if fmt in FORMAT_ARCHETYPES else FORMAT_ARCHETYPES[(tot_v + slot_f_off) % len(FORMAT_ARCHETYPES)]
     log.info("V17 Creative Direction: format=%s | base_style=%s | slot=%s", format_id, style_id, slot)
 
-    # 1. Story & Region-Safe Real Jobs
-    facts = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6", [genre, region]) if db.enabled else []
-    if not facts and db.enabled:
-        harvest_facts(db, limit_wiki=42)
-        facts = db.execute("SELECT * FROM vf_source_facts WHERE used < 50 ORDER BY used ASC, RANDOM() LIMIT 6")
+    # 1. V20 Live Regional Trends + Infinite 13-Pillar Auto-Discovery Story Picker!
+    facts = []
+    if db.enabled:
+        # First check for fresh LIVE REGIONAL TRENDS (`used < 0`) matching this region (e.g., SL vs IND cricket this week!)
+        trend_facts = db.execute(
+            "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND (region = ? OR region = 'ww') AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 3",
+            [region],
+        )
+        genre_facts = db.execute(
+            "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6",
+            [genre, region],
+        )
+        if len(genre_facts) < 3:
+            log.info("Auto-discovering fresh '%s' stories & '%s' live trends...", genre, region.upper())
+            harvest_facts(db, limit_wiki=18, region=region, genre_hint=genre, include_trends=(len(trend_facts) == 0))
+            trend_facts = db.execute(
+                "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND (region = ? OR region = 'ww') AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 3",
+                [region],
+            )
+            genre_facts = db.execute(
+                "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6",
+                [genre, region],
+            )
+        # Prioritize a fresh regional trend on alternating runs, otherwise blend trend + genre candidates!
+        if trend_facts and (tot_v % 3 == 0):
+            facts = trend_facts[:2] + genre_facts[:4]
+        else:
+            facts = genre_facts[:5] + trend_facts[:1]
+        if not facts:
+            facts = db.execute("SELECT * FROM vf_source_facts WHERE used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6")
     jobs = select_and_reserve_jobs(db, region, lane, slot, limit=2) if db.enabled else []
 
     chosen_script, chosen_fact = None, None
@@ -332,7 +357,7 @@ def run_autonomous_agent_episode(db: TursoDB, slot: str, style: str = "auto", fp
             "INSERT OR IGNORE INTO story_memory (topic_hash, entity_keys, genre, hook_archetype, hook_text, hook_sig, source_id, account, lang, featured_job_ids, status, used_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'rendered', ?)",
             [th, json.dumps(chosen_script.get("entity_keys") or []), genre, hook_arch, chosen_script.get("hook_line", ""), compute_simhash64(chosen_script.get("hook_line", "")), chosen_fact["id"], slot, lang, json.dumps([j["id"] for j in jobs]), tdate],
         )
-        db.execute("UPDATE vf_source_facts SET used = used + 1 WHERE id = ?", [chosen_fact["id"]])
+        db.execute("UPDATE vf_source_facts SET used = CASE WHEN used < 0 THEN 1 ELSE used + 1 END WHERE id = ?", [chosen_fact["id"]])
         db.execute("UPDATE vf_videos SET status='voided' WHERE slot_key=? AND target_date=? AND status NOT IN ('voided','failed')", [slot, tdate])
         script_meta = dict(chosen_script)
         script_meta["_studio"] = {"format_id": creative_meta["format_id"], "style_id": style_id, "cuts": res["cuts"]}

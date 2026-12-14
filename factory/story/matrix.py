@@ -1,87 +1,97 @@
 """
-Phase 2 — 7-Genre Rotation Matrix & 8 Hook Archetypes (Blueprint Section 6.2 & 6.3).
-Guarantees:
-  - Friday = Documented scam on all 3 accounts (region-matched!)
-  - Mon-Sun rotate the 6 remaining genres with isoWeek % 6 shift and account offsets (lk=0, in=2, gl=4)
-  - 45-day (genre, archetype) cooldown + 3-video per-account archetype cooldown
+V20 Viral Curiosity & Regional Trend Matrix (`factory/story/matrix.py`).
+Covers ALL 14 user-defined high-retention pillars across Mysteries, Bizarre History,
+Nature, Psychology/Mind, Science/Space, Mythology, True Crime, Geography, Medicine,
+Food/Art/Sri Lanka Heritage, Temples/Astrology/Occult, Sports, and Cricket!
 """
 import datetime
+import hashlib
 from factory.turso import TursoDB
 
-ROTATING_GENRES = [
-    "History twist",
-    "Psychology quirk",
-    "Science",
-    "Tech shift",
-    "Work and money history",
-    "Unsolved mystery",
+ALL_GENRES = [
+    "mystery",        # Unsolved mysteries, missing ships/planes, UFOs, ghost towns, forbidden places, ciphers
+    "history",        # Weird wars (Emu War), unusual deaths, eccentric rulers, hoaxes, dancing plague, blunders
+    "nature",         # Deep sea creatures, extinct megafauna, deadliest species, extreme weather, weird lakes
+    "psychology",     # Rare syndromes, optical/auditory illusions, lucid dreaming, cognitive biases, dopamine, mind
+    "science",        # Weird exoplanets, black holes, accidental/failed inventions, megastructures, AI history
+    "mythology",      # Greek/Norse/Egyptian/Japanese Yokai/Asian myths, cryptids, cursed objects, urban legends
+    "crime",          # Cold War spies, bank/art heists, prison escapes, impostors, cyberattacks, weird trials
+    "geography",      # Micronations, weird borders, remote islands, underground cities, uncontacted tribes
+    "medicine",       # Rare genetic conditions, miracle surgeries, poisons/medicines, anatomy secrets, pandemics
+    "culture_sl",     # Rare foods, painting secrets, Sri Lanka history/archaeology/folklore/endemics, disasters
+    "temples_occult", # Ancient/cliff temples, Sri Lanka temples, deity legends, astrology, zodiac, prophecies
+    "sports",         # Bizarre Olympic moments, greatest comebacks, biggest upsets, stadium histories, controversies
+    "cricket",        # Weird cricket records, iconic SL matches, 1996 World Cup, obscure laws, bizarre run-outs
 ]
 
-ACCOUNT_OFFSETS = {
-    "tt_lk": 0,
-    "tt_lk_pm": 3,
-    "yt_in": 2,
-    "yt_in_pm": 5,
-    "ig_in": 1,
-    "yt_gl": 4,
-    "tt_gl": 1,
+# Regional genre pools (weighted toward high-share local + global viral hooks!)
+SLOT_GENRE_POOLS: dict[str, list[tuple[str, int]]] = {
+    "tt_lk": [
+        ("cricket", 2), ("mystery", 1), ("temples_occult", 2), ("psychology", 2),
+        ("culture_sl", 2), ("history", 1), ("nature", 2), ("crime", 1),
+        ("science", 2), ("mythology", 1), ("medicine", 2), ("geography", 1), ("sports", 2),
+    ],
+    "tt_lk_pm": [
+        ("mystery", 1), ("culture_sl", 2), ("crime", 1), ("cricket", 2),
+        ("psychology", 2), ("temples_occult", 2), ("nature", 2), ("history", 1),
+        ("science", 2), ("sports", 2), ("medicine", 2), ("mythology", 1), ("geography", 1),
+    ],
+    "yt_in": [
+        ("cricket", 2), ("mystery", 1), ("temples_occult", 2), ("science", 2),
+        ("psychology", 2), ("crime", 1), ("history", 1), ("mythology", 2),
+        ("nature", 2), ("sports", 2), ("medicine", 2), ("geography", 1), ("culture_sl", 2),
+    ],
+    "yt_in_pm": [
+        ("psychology", 2), ("crime", 1), ("cricket", 2), ("mystery", 1),
+        ("science", 2), ("temples_occult", 2), ("history", 1), ("nature", 2),
+        ("mythology", 2), ("sports", 2), ("medicine", 2), ("geography", 1), ("culture_sl", 2),
+    ],
+    "ig_in": [
+        ("psychology", 2), ("mystery", 1), ("cricket", 2), ("science", 2),
+        ("temples_occult", 2), ("crime", 1), ("history", 1), ("nature", 2),
+    ],
+    "yt_gl": [
+        ("mystery", 1), ("history", 1), ("science", 2), ("crime", 1),
+        ("nature", 2), ("psychology", 2), ("geography", 1), ("medicine", 2),
+        ("mythology", 1), ("sports", 2), ("temples_occult", 2), ("cricket", 2), ("culture_sl", 2),
+    ],
+    "tt_gl": [
+        ("psychology", 2), ("crime", 1), ("mystery", 1), ("nature", 2),
+        ("history", 1), ("science", 2), ("medicine", 2), ("geography", 1),
+        ("sports", 2), ("mythology", 1), ("temples_occult", 2), ("culture_sl", 2), ("cricket", 2),
+    ],
 }
 
 HOOK_ARCHETYPES = [
-    "cold_open_question",
-    "contradiction",
-    "number_shock",
-    "in_the_middle",
-    "countdown",
-    "object_first",
-    "time_jump",
-    "consequence_first",
+    "shocking_number_twist",
+    "forbidden_secret_reveal",
+    "unbelievable_true_incident",
+    "mind_glitch_question",
+    "countdown_turning_point",
+    "hidden_detail_zoom",
+    "vs_contrast_shock",
 ]
-
-WEEKDAY_LANE_MAP = {
-    0: 3,  # Mon: Remote & tech roles
-    1: 1,  # Tue: Internships & student paths
-    2: 2,  # Wed: Freelance gigs
-    3: 2,  # Thu: Bounties & open-source
-    4: 1,  # Fri: Safety Friday (beginner-safe + scam check)
-    5: 2,  # Sat: Skills & AI tools
-    6: 4,  # Sun: Best-paid new roles
-}
 
 
 def pick_genre_and_lane(slot_key: str, target_date: str) -> tuple[str, int]:
-    dt = datetime.date.fromisoformat(target_date)
-    wd = dt.weekday()  # 0=Mon .. 4=Fri .. 6=Sun
-    lane = WEEKDAY_LANE_MAP.get(wd, 2)
-    if wd == 4:
-        return "Documented scam", lane
-    iso_week = dt.isocalendar().week
-    # Map non-Friday weekday to 0..5 cleanly
-    day_idx = wd if wd < 4 else wd - 1
-    offset = ACCOUNT_OFFSETS.get(slot_key, 0)
-    genre = ROTATING_GENRES[(day_idx + offset + (iso_week % 6)) % 6]
-    return genre, lane
+    pool = SLOT_GENRE_POOLS.get(slot_key) or SLOT_GENRE_POOLS["yt_gl"]
+    try:
+        dt = datetime.date.fromisoformat(target_date[:10])
+        day_ord = dt.toordinal()
+    except Exception:
+        day_ord = datetime.date.today().toordinal()
+    slot_salt = int(hashlib.sha1(slot_key.encode("utf-8")).hexdigest()[:6], 16)
+    idx = (day_ord + slot_salt) % len(pool)
+    return pool[idx]
 
 
-def pick_hook_archetype(db: TursoDB, account: str, genre: str) -> str:
-    recent_acc: set[str] = set()
-    recent_pair: set[str] = set()
-    if db.enabled:
-        rows = db.execute(
-            "SELECT hook_archetype FROM story_memory WHERE account = ? AND status != 'void' ORDER BY id DESC LIMIT 3",
-            [account],
-        )
-        recent_acc = {str(r["hook_archetype"]) for r in rows}
-        rows2 = db.execute(
-            "SELECT hook_archetype FROM story_memory WHERE genre = ? AND status != 'void' AND created_at >= datetime('now', '-45 days')",
-            [genre],
-        )
-        recent_pair = {str(r["hook_archetype"]) for r in rows2}
-
-    for arch in HOOK_ARCHETYPES:
-        if arch not in recent_acc and arch not in recent_pair:
-            return arch
-    for arch in HOOK_ARCHETYPES:
-        if arch not in recent_acc:
-            return arch
-    return HOOK_ARCHETYPES[0]
+def pick_hook_archetype(db: TursoDB | None, slot_key: str, genre: str) -> str:
+    offset = 0
+    if db and db.enabled:
+        try:
+            rows = db.execute("SELECT COUNT(*) AS c FROM vf_videos WHERE slot_key = ?", [slot_key])
+            offset = int(rows[0]["c"] or 0) if rows else 0
+        except Exception:
+            pass
+    salt = sum(ord(c) for c in f"{slot_key}:{genre}")
+    return HOOK_ARCHETYPES[(offset + salt) % len(HOOK_ARCHETYPES)]

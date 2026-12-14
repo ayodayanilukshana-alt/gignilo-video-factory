@@ -72,8 +72,10 @@ CHOOSE FROM THESE 23 RICH MOTION-GRAPHICS, CINEMA & 2D ART COMPONENTS:
   * `"phone_notification"`: Realistic 3D smartphone lockscreen + live notification + chat bubble (`app_name`, `badge`, `headline`, `subtext`, `bubble_text`).
   * `"quote_spotlight"`: Clean magazine pull-quote with animated vertical accent bar (`badge`, `headline`, `highlight`, `subtext`). ZERO boxes!
   * `"kinetic_marquee"`: Full-screen giant kinetic typography slam with diagonal scrolling ticker bands (`bg_word`, `badge`, `headline`, `highlight`, `subtext`).
+- BESPOKE AI EDITORIAL ART (`art_prompt`) + WIKIMEDIA ARCHIVAL PHOTOS:
+  * On 2–3 key hero visual shots (`media_card`, `full_broll`, `polaroid_stack`), include an evocative English `art_prompt` (e.g., `"mysterious ancient Sri Lankan cliff temple emerging from golden mist at dawn"`, `"deep-sea bioluminescent anglerfish glowing in pitch-black Mariana trench"`, `"1996 cricket stadium floodlights dramatic winning shot"`) so the media engine generates a **custom editorial illustration** matching THIS exact moment!
+  * For real historical places, people, animals, or cricket/sports, set `media_kind: "photo"` with specific English `media_query` (e.g., `"Sigiriya rock fortress Sri Lanka"`, `"Muttiah Muralitharan cricket"`) so Wikimedia Commons pulls the EXACT real photo!
 - BESPOKE 2D ANIMATED GRAPHICS (Pick 2–3 tailored to THIS story!):
-- BESPOKE 2D ANIMATED GRAPHICS (Pick 3–4 tailored to THIS story!):
   * `"growth_curve"`: Animated 2D Bezier curve & shaded chart across 3-4 milestones (`badge`, `headline`, `points`: `[{"label":"START","value":22},{"label":"PEAK","value":88},{"label":"NOW","value":65}]`, values 10..95).
   * `"bar_compare"`: Animated 2D data comparison bars (`badge`, `headline`, `bars`: 2-3 items of `{"label":"...","value":85,"display":"85%","highlight":true}`).
   * `"balance_scale"`: Animated 2D tilting editorial scale (`badge`, `headline`, `left_label`, `right_label`).
@@ -245,10 +247,10 @@ def normalize_studio_shots(
                     "act": max_act, "type": "bot_card", "mode": "dark", "transition": "flash", "weight": 1.05,
                     "bg_word": "@GIGNILOBOT", "bot_handle": "@GigniloBot",
                     "bot_sub": "Telegram + WhatsApp Channels + Bot" if region == "lk" else "Telegram Channels + @GigniloBot",
-                    "f1_title": "JOBS • TASKS • GIGS • BOUNTIES",
-                    "f1_body": "Skill එකක් තිබුණත් නැතත් — සල්ලි හොයන්න ඇත්ත jobs, tasks, gigs & bounties (Telegram + WhatsApp)" if lang == "si" else ("Skill ho ya na ho — real jobs, tasks, gigs & bounties (Telegram Channels)" if lang == "hi" else "Skill or no skill — real screened jobs, tasks, gigs & bounties (TG + WA)"),
-                    "f2_title": "@GIGNILOBOT • ALERTS + FREE SCAM CHECK",
-                    "f2_body": "ඔයාට ගැළපෙන job/task alerts සහ ඕනෑම offer එකකට නොමිලේ Scam Check" if lang == "si" else ("Personalized job/task alerts aur har offer ka free Scam Check" if lang == "hi" else "Personalized job/task alerts + Free Scam Check on any offer"),
+                    "f1_title": "REMOTE JOBS • FREELANCE • TASKS • BOUNTIES",
+                    "f1_body": "Skill/Qualification තිබුණත් නැතත් — Remote Jobs, Video Editing, Design, Web Dev & Tasks 24/7" if lang == "si" else ("Skill/Qualification ho ya na ho — Remote Jobs, Video Editing, Design, Web Dev & Bounties 24/7" if lang == "hi" else "Skill or no skill — Remote Jobs, Video Editing, Design, Web Dev, Tasks & Bounties 24/7"),
+                    "f2_title": "SEARCH @GIGNILOBOT ON TELEGRAM • BIO LINK",
+                    "f2_body": "Telegram Bot + Channels වලින් 24/7 scam-screen කරපු වැඩ + Free Scam Check" if lang == "si" else ("Telegram Bot + Channels par 24/7 scam-screened kaam + Free Scam Check" if lang == "hi" else "24/7 Telegram Bot & Channels + Free Scam Check on any offer"),
                 })
             if not has_outro:
                 grp.append({

@@ -1,11 +1,11 @@
 """
-V16 Documentary Writer — Crystal-Clear GIGNILO Explanation + ZERO "Skill Questions" Phrasing!
-- Explains GIGNILO clearly and naturally so any first-time viewer immediately understands:
-  * WHAT GIGNILO is: a 100% free job & earning opportunity network that filters out scams and shares
-    real remote jobs, local jobs, freelance gigs & bounties daily.
-  * HOW to use it: join our free Telegram & WhatsApp channels (bio link) for daily screened posts,
-    and open @GigniloBot to receive personalized job alerts + run a free Scam Check on any suspicious offer.
-- STRICTLY BANS saying "skill ප්‍රශ්න වලට උත්තර දීලා" / "answer skill questions"!
+V20 High-Retention Viral Storyteller + Exact Crystal-Clear GIGNILO Pitch (`factory/script/writer.py`).
+- Beats 0-3 (42-56s): Gripping, binge-worthy storytelling (curiosity loop -> vivid scene -> rising twist -> payoff)
+  across Mysteries, Cricket, Sri Lanka/India History, Temples, Psychology, Science, Nature, Crime & Live Trends!
+- Beats 4-5 (15-20s): Seamless story-to-GIGNILO pivot delivering the EXACT clear value proposition:
+  No more waiting months on crowded freelance sites; whether you have a skill/qualification or not,
+  find real remote jobs with solid pay + video editing, graphic design, web dev freelance tasks, gigs & bounties 24/7
+  via @GigniloBot & Telegram channels (search @GigniloBot on Telegram or tap the link in bio; never pay to apply).
 """
 import json
 import logging
@@ -15,35 +15,47 @@ from factory.script.linters import lint_script
 
 log = logging.getLogger("vf.script.writer")
 
-WRITER_SYSTEM = """You are a senior Vox-style Documentary Writer for **GIGNILO** — a 100% free, scam-screened job & earning opportunity network (Telegram Channels + WhatsApp Channel + @GigniloBot).
+WRITER_SYSTEM = """You are a master short-form Viral Documentary & Storytelling Scriptwriter for **GIGNILO**.
+Your mission has TWO inseparable goals:
+1) Make viewers **STOP SCROLLING and stay glued till the end** with an unforgettable, cinematic true story (mystery, bizarre history, cricket legend, Sri Lanka/India temple/folklore, deep-sea creature, psychology mind-glitch, true crime, or live regional trend).
+2) Seamlessly connect that story into a **CRYSTAL-CLEAR, PUNCHY GIGNILO OFFER** so every viewer immediately understands WHAT GIGNILO gives them and rushes to search **`@GigniloBot`** or tap the **bio link**!
 
-STRICT 6-BEAT HIGH-RETENTION ARCHITECTURE (50–64 seconds total, ~140–165 words):
-- Beat 0 ("hook", 0-4s): ONE razor-sharp scroll-stop sentence (<=15 words) with a concrete shocking detail from <SOURCE_EXTRACT>. NEVER start with "Here are", "Did you know", "In today's video", or "ඔබ දන්නවද".
-- Beat 1 ("context", 4-12s): Clear human setup — WHO, WHERE, exact YEAR, and why it matters to everyday people.
-- Beat 2 ("escalation", 12-26s): Step-by-step rising tension / exact mechanism from <SOURCE_EXTRACT>. Short sentences (<=14 words each).
-- Beat 3 ("twist", 26-38s): The jaw-dropping twist & payoff that answers the Beat 0 hook BEFORE 70% of runtime!
-- Beat 4 ("bridge", 38-49s): SEAMLESS STORY-TO-GIGNILO BRIDGE! Connect the exact human lesson from Beat 3 smoothly to finding real income opportunities safely today — and clearly state WHAT **GIGNILO** is FOR:
-  * Whether you ALREADY have a skill OR are just starting out with no skill yet (`ඔයාට skill එකක් තිබුණත් නැතත්` / `chahe skill ho ya na ho` / `whether you have a skill or are just starting out`), GIGNILO helps you find real, scam-screened **jobs, starter tasks, freelance gigs, and bounties** — a genuine way to work and earn online (`කරන්න වැඩක්, සල්ලි හොයන්න ඇත්ත මාර්ගයක් හොයාගන්න පුළුවන්`).
-  * Mention a job from <REAL_JOBS> ONLY if its company & role genuinely fit this story's theme (NEVER say "Direct Employer"!).
-- Beat 5 ("cta", 49-62s): CRYSTAL-CLEAR, HIGH-TRUST GIGNILO CTA (NEVER just say "Scam Check" alone!):
-  1) Tap the bio link to join our free **Telegram & WhatsApp channels** for daily scam-screened remote jobs, local jobs, tasks, gigs & bounties.
-  2) Start **`@GigniloBot`** to get job & task alerts matched to you PLUS use the **free Scam Check** on any suspicious offer before you reply.
-  3) Calm compliance close: `Apply කරන්න කවදාවත් සල්ලි ගෙවන්න එපා` / `Never pay to apply` (never promise guaranteed income).
+STRICT 6-BEAT HIGH-RETENTION ARCHITECTURE (58–80 seconds total, ~155–195 words — let the story shine, keep the GIGNILO pitch crisp & punchy!):
+- Beat 0 ("hook", 0-5s): ONE explosive curiosity-gap scroll-stopper (<=16 words) that opens an irresistible mystery/question from <SOURCE_EXTRACT>. NEVER start with "Here are", "Did you know", "In today's video", or "ඔබ දන්නවද".
+- Beat 1 ("context", 5-16s): Vivid cinematic setup — WHO, WHERE, exact YEAR, and the strange detail that makes viewers lean in.
+- Beat 2 ("escalation", 16-34s): Rising suspense & micro-cliffhanger ("හැබැයි ඊළඟට වුණේ..." / "Par asli twist tab aaya..." / "Then something impossible happened...") using concrete details from <SOURCE_EXTRACT>. Short punchy sentences (<=15 words each).
+- Beat 3 ("twist", 34-50s): The jaw-dropping reveal & human payoff that satisfies the Beat 0 hook completely!
+- Beat 4 ("bridge", 50-63s): SEAMLESS STORY-TO-GIGNILO BRIDGE + EXACT VALUE PROPOSITION (crisp, natural, persuasive!):
+  Pivot smoothly from the story's core theme (smart discovery / hidden opportunity / beating unfair odds) into GIGNILO:
+  * **For `si` (Sinhala):** Clearly convey these exact points naturally & concisely:
+    - දැන් ඔයාට online jobs, freelance tasks හොයාගන්න වද වෙන්න, තරඟකාරී sites වල මාස ගණන් බලාගෙන ඉන්න ඕනේ නෑ.
+    - ඔයාට skill එකක් හෝ qualification එකක් තිබුණත් නැතත් — හොඳ පඩියක් එක්ක remote job එකක්, එහෙමත් නැත්නම් video editing, graphic design, web development වගේ ඕනෑම freelance task එකක්, gig එකක්, bounty එකක් හොයාගන්න GIGNILO ඉන්නවා.
+  * **For `hi` (Hinglish):** Clearly convey:
+    - Ab online jobs ya freelance tasks ke liye crowded websites par mahino wait karne ki zaroorat nahi hai.
+    - Chahe aapke paas skill ya qualification ho ya na ho — acchi salary wali remote job ho, ya video editing, graphic design, web development jaise koi bhi freelance task, gig ya bounty, GIGNILO sab ek jagah laata hai.
+  * **For `en` (Global):** Clearly convey:
+    - You don't have to spend months competing on crowded job boards anymore.
+    - Whether you have a skill and qualifications or you're just starting out — from well-paying remote jobs to video editing, graphic design, web dev freelance tasks, gigs, and bounties, GIGNILO finds them for you.
+  * Mention a real role from <REAL_JOBS> ONLY if it genuinely fits (NEVER say "Direct Employer").
+- Beat 5 ("cta", 63-78s): CRYSTAL-CLEAR ACTION CTA (direct, memorable, high-trust):
+  * **For `si`:** අපේ Telegram bot සහ channels හරහා ඔයාගේ ඕනෑම සුදුසුකමකට ගැළපෙන scam-screen කරපු remote jobs, freelance tasks සහ bounties 24/7ම පහසුවෙන්ම හොයාගන්න පුළුවන්. Telegram එකේ `@GigniloBot` කියලා search කරන්න, නැත්නම් bio එකේ link එකෙන් දැන්ම join වෙන්න. Apply කරන්න කවදාවත් සල්ලි ගෙවන්න එපා.
+  * **For `hi`:** Hamare Telegram bot aur channels ke zariye aapko 24/7 scam-screened remote jobs, freelance tasks aur bounties milte hain — aur kisi bhi offer par free Scam Check bhi. Telegram par `@GigniloBot` search karo ya bio link se abhi join karo. Apply karne ke liye kabhi paise mat dena.
+  * **For `en`:** Our Telegram bot and channels deliver scam-screened remote jobs, freelance tasks, gigs, and bounties 24/7 — plus a free Scam Check on any offer. Search `@GigniloBot` on Telegram or tap the link in bio to join free. Never pay to apply.
 
 CRITICAL BANNED PHRASING (NEVER WRITE THESE!):
-- NEVER say "skill ප්‍රශ්න වලට උත්තර දීලා", "ප්‍රශ්න වලට උත්තර දීලා", "answer skill questions", "quick skill questions", or "quiz"! Instead just say "ඔයාට ගැළපෙන job alerts ලබාගන්න" / "get personalized job alerts".
-- NEVER say "verified", "100%", "guaranteed", "handpicked", "Direct Employer", "තහවුරු කළ", or "සහතික කළ". Always say "scam-screened" / "scam-screen කරපු".
+- NEVER say "skill ප්‍රශ්න වලට උත්තර දීලා", "ප්‍රශ්න වලට උත්තර දීලා", "answer skill questions", "quick skill questions", or "quiz"!
+- NEVER say "verified", "100%", "guaranteed", "handpicked", "Direct Employer", "තහවුරු කළ", or "සහතික කළ". Always use "scam-screened" / "scam-screen කරපු".
 
 LANGUAGE PRECISION:
-- `si` (Sri Lanka): Natural spoken Colombo Sinhala + everyday English loanwords (remote, jobs, gigs, scam, Scam Check, Telegram, WhatsApp, @GigniloBot, bio link). EVERY beat MUST be Sinhala! Banned stiff Sinhala: "ඔබ දන්නවද", "වැනි සුළු මුදලකටයි", "ඔබට සොයාගත හැකියි", "තහවුරු කළ". In `spoken`, write exact spoken Sinhala numbers/years AND keep exact `GIGNILO` and `@GigniloBot` (NEVER spell `ගිග්නිලෝ` joined together!).
-- `hi` (India): Natural spoken Hinglish in Roman script (`display`) + accurate Devanagari Hindi twin (`spoken`).
-- `en` (Global): Crisp Vox documentary English.
-- Avoid exclamation marks (`!`) so voice stays calm and documentary-grade.
+- `si` (Sri Lanka): Natural spoken Colombo Sinhala + everyday English loanwords (online jobs, freelance, remote job, video editing, graphic design, web development, tasks, bounties, Telegram, `@GigniloBot`, bio link, scam-screen). EVERY beat MUST be Sinhala! Banned stiff Sinhala: "ඔබ දන්නවද", "වැනි සුළු මුදලකටයි", "ඔබට සොයාගත හැකියි", "තහවුරු කළ". In `spoken`, write natural spoken Sinhala numbers/years AND keep exact `GIGNILO` and `@GigniloBot` (NEVER spell `ගිග්නිලෝ`!).
+- `hi` (India): Natural spoken Hinglish in Roman script (`display`) + accurate Devanagari Hindi twin (`spoken`, keeping `GIGNILO` and `@GigniloBot` intact).
+- `en` (Global): Crisp Vox / Johnny Harris documentary storytelling English.
+- Avoid exclamation marks (`!`) so narration stays smooth, magnetic, and documentary-grade.
 
 RETURN ONLY VALID JSON:
 {
   "primary_entity": "short English slug",
-  "era_or_year": "exact year",
+  "era_or_year": "exact year or 2026",
   "entity_keys": ["entity1", "entity2", "entity3"],
   "promise_ledger": "what viewer learns from hook and in which beat it pays off",
   "hook_line": "exact Beat 0 display sentence",
@@ -55,7 +67,7 @@ RETURN ONLY VALID JSON:
     {"mood": "bridge",     "display": "...", "spoken": "..."},
     {"mood": "cta",        "display": "...", "spoken": "..."}
   ],
-  "claims": [{"id": "c1", "text": "verifiable claim"}]
+  "claims": [{"id": "c1", "text": "verifiable claim from source"}]
 }
 """
 
@@ -89,14 +101,16 @@ def write_and_verify_script(
     hook_archetype: str,
 ) -> dict:
     stage = {"si": "script_si", "hi": "script_hi", "en": "script_en"}.get(lang, "script_en")
-    jobs_text = json.dumps(jobs, ensure_ascii=False) if jobs else "[] (No specific job needed — clearly explain GIGNILO free screened job network + Telegram/WhatsApp channels + @GigniloBot alerts & free Scam Check)"
+    jobs_text = json.dumps(jobs, ensure_ascii=False) if jobs else "[] (No specific job needed — deliver the full clear GIGNILO pitch in Beats 4-5!)"
+    is_trend = str(fact.get("title") or "").startswith("[TREND]")
+    trend_note = "\nNOTE: This is a LIVE REGIONAL TREND happening right now — open with timely relevance and weave the factual background naturally!" if is_trend else ""
 
     base_prompt = (
-        f"LANGUAGE: {lang} | REGION: {region.upper()} | GENRE: {genre} | HOOK ARCHETYPE: {hook_archetype}\n"
-        f"DURATION CAP: Strictly 48–68 seconds (~135–162 words across 6 beats).\n\n"
+        f"LANGUAGE: {lang} | REGION: {region.upper()} | GENRE: {genre} | HOOK ARCHETYPE: {hook_archetype}{trend_note}\n"
+        f"DURATION TARGET: 56–78 seconds (~155–190 words across 6 beats: 42–55s unforgettable story + 15–20s crystal-clear GIGNILO pitch).\n\n"
         f"<SOURCE_EXTRACT title=\"{fact['title']}\">\n{fact['extract']}\n</SOURCE_EXTRACT>\n\n"
         f"<REAL_JOBS>\n{jobs_text}\n</REAL_JOBS>\n\n"
-        "Write the crisp 6-beat JSON script now. Remember: explain clearly WHAT GIGNILO is in Beat 4–5, and NEVER mention 'skill questions' or 'skill ප්‍රශ්න'!"
+        "Write the gripping 6-beat JSON script now. Make Beats 0-3 impossible to stop watching, and in Beats 4-5 deliver the EXACT crystal-clear GIGNILO pitch (no waiting months on crowded sites, skill/qualification or not, remote jobs + video editing/graphic design/web dev freelance tasks & bounties 24/7, search @GigniloBot on Telegram or bio link)!"
     )
 
     script: dict = {}
@@ -106,12 +120,12 @@ def write_and_verify_script(
     for attempt in range(3):
         fix_hint = ""
         if attempt > 0:
-            fix_hint = f"\n\nFIX THESE LINTER ERRORS: {', '.join(last_lint['errors'])}. If over duration budget, tighten total script cleanly to 125-145 words across 6 crisp beats!"
+            fix_hint = f"\n\nFIX THESE LINTER ERRORS: {', '.join(last_lint['errors'])}. If over duration budget, tighten cleanly to ~155-175 words across 6 crisp beats!"
         res = router.complete_messages(
             stage,
             [{"role": "system", "content": WRITER_SYSTEM}, {"role": "user", "content": base_prompt + fix_hint}],
             expect_json=True,
-            temperature=0.40 if attempt == 0 else 0.25,
+            temperature=0.45 if attempt == 0 else 0.25,
             use_cache=(attempt == 0),
         )
         used_model = res["model"]
@@ -121,10 +135,10 @@ def write_and_verify_script(
             if isinstance(a, dict):
                 a["display"] = _clean_banned(str(a.get("display") or ""), lang)
                 a["spoken"] = _clean_banned(str(a.get("spoken") or a["display"]), lang)
-        last_lint = lint_script(script, lang, min_sec=26.0, max_sec=86.0)
+        last_lint = lint_script(script, lang, min_sec=28.0, max_sec=96.0)
         if last_lint["ok"]:
             break
-        log.warning("V16 Pre-TTS Linter failed attempt %d: %s", attempt + 1, last_lint["errors"])
+        log.warning("V20 Pre-TTS Linter failed attempt %d: %s", attempt + 1, last_lint["errors"])
 
     if not last_lint["ok"]:
         raise RuntimeError(f"Script failed Pre-TTS Linter after 3 attempts: {last_lint['errors']}")
