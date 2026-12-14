@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 import httpx
 
 log = logging.getLogger("vf.audio.align")
@@ -192,11 +193,16 @@ def _listen_phrase_timestamps_gemini(
         "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
     }
 
-    for api_key in keys[:3]:
-        for model in ("gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.0-flash"):
+    deadline = time.monotonic() + 55.0
+    attempts = 0
+    for api_key in keys[:2]:
+        for model in ("gemini-3.8-flash", "gemini-3.5-flash"):
+            if time.monotonic() > deadline or attempts >= 3:
+                break
+            attempts += 1
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
             try:
-                with httpx.Client(timeout=80) as client:
+                with httpx.Client(timeout=32) as client:
                     r = client.post(url, json=payload)
                 if r.status_code != 200:
                     continue
@@ -301,7 +307,7 @@ def align_audio_phrases_first(
     speech_start = active_spans[0][0] if active_spans else 0.02
     speech_end = active_spans[-1][1] if active_spans else max(1.0, tot_d - 0.85)
 
-    phrases = _split_act_into_phrases(acts, words_per_phrase=5)
+    phrases = _split_act_into_phrases(acts, words_per_phrase=8)
     heard_spans: list[tuple[float, float]] | None = None
     if wav_p and wav_p.exists() and not act_durations and phrases:
         heard_spans = _listen_phrase_timestamps_gemini(wav_p, phrases, speech_start, speech_end, tot_d)

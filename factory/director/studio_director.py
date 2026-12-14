@@ -311,7 +311,7 @@ def normalize_studio_shots(
         beat_disp = str(acts[a_i].get("display") or "")
         ws = [w for w in beat_disp.split() if w]
         b_dur = float(beat_durations[a_i]) if (beat_durations and a_i < len(beat_durations)) else (5.0 if a_i == 0 else 11.0)
-        target_cuts = max(2, min(6, int(math.ceil(b_dur / 2.85))))
+        target_cuts = max(2, min(4, int(math.ceil(b_dur / 3.6))))
 
         if a_i < max_act:
             if not grp:
@@ -404,7 +404,7 @@ def plan_studio_shots(
 
     def _beat_line(i: int) -> str:
         dur = bd[i] if i < len(bd) else 10.0
-        n_c = max(2, min(6, int(math.ceil(dur / 2.8))))
+        n_c = max(2, min(4, int(math.ceil(dur / 3.6))))
         return f"BEAT {i} ({acts[i].get('mood','story')} | {dur:.1f}s -> PLAN {n_c} FAST VISUAL CUTS): {acts[i].get('display','')}"
 
     acts_a = "\n".join(_beat_line(i) for i in range(min(3, len(acts))))
