@@ -1,56 +1,23 @@
 import React from "react";
-import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import {
-  BalanceScale2D,
-  BarCompare2D,
-  CompareCards2D,
-  GrowthCurve2D,
-  MagnifierScan2D,
-  RouteMap2D,
-  ShieldFilter2D,
-  type BarCompareItem,
-  type CurvePoint,
-  type RouteNode,
-} from "../kit/Editorial2DArts";
+  AbsoluteFill,
+  Img,
+  OffthreadVideo,
+  Sequence,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 import {
-  BrowserCard,
   CutTransition,
-  FramedMedia,
-  FullBleedBroll,
   KIT_FONT_UI,
-  KineticWords,
   SafeCaptionBar,
-  SplitImpactBg,
-  StageSurface,
-  StickerSlam,
-  TactileCard,
-  TelegramCard,
-  ViewfinderOverlay,
   kitFont,
   type CutTransitionType,
   type KitWord,
 } from "../kit/MotionKit";
-import { Bespoke2DStage, type Bespoke2DLayer } from "../kit/Bespoke2DStage";
-import {
-  CautionSlamShot,
-  ChatBubbleZoomShot,
-  ClapperFilmstripShot,
-  EchoWallShot,
-  NeonPillGridShot,
-  PlaylistCardShot,
-  SocialPostCardShot,
-  SparklePopShot,
-  StepChecklistShot,
-  TypingNotesShot,
-} from "../kit/ProMotionShots";
-import {
-  DualVideoSplitShot,
-  FormatBrandOutro,
-  KineticMarqueeShot,
-  PhoneNotificationShot,
-  PolaroidStackShot,
-  QuoteSpotlightShot,
-} from "../kit/FormatShots";
 import {
   resolveDynamicTheme,
   type AnimStyleId,
@@ -60,54 +27,15 @@ import {
 } from "../kit/styles";
 import { ensureVividAccent, inkOnColor } from "../utils/colorGuard";
 
-function detectMediaKind(file?: string, fallback?: "video" | "image"): "video" | "image" {
-  const f = (file || "").toLowerCase();
-  if (f.endsWith(".mp4") || f.endsWith(".webm") || f.endsWith(".mov")) return "video";
-  if (f.endsWith(".jpg") || f.endsWith(".jpeg") || f.endsWith(".png") || f.endsWith(".webp")) return "image";
-  return fallback || "image";
-}
-
-
 export type StudioShotType =
-  | "sticker_hook"
-  | "stat_slam"
-  | "media_card"
-  | "full_broll"
-  | "media_mosaic"
-  | "route_map"
-  | "bar_compare"
-  | "growth_curve"
-  | "balance_scale"
-  | "magnifier_scan"
-  | "shield_filter"
-  | "compare_cards"
-  | "doc_highlight"
-  | "split_impact"
-  | "browser_compare"
-  | "timeline_steps"
-  | "dual_video_split"
-  | "polaroid_stack"
-  | "phone_notification"
-  | "quote_spotlight"
-  | "kinetic_marquee"
-  | "bespoke_2d"
-  | "caution_slam"
-  | "playlist_card"
-  | "neon_pill_grid"
-  | "chat_bubble_zoom"
-  | "typing_notes"
-  | "step_checklist"
-  | "sparkle_pop"
-  | "echo_wall"
-  | "social_post_card"
-  | "clapper_filmstrip"
-  | "bot_card"
-  | "brand_outro";
-
-export interface TimelineStepItem {
-  title: string;
-  sub?: string;
-}
+  | "motion_photo_zoom"
+  | "motion_frame_3d"
+  | "motion_split_vs"
+  | "motion_polaroid_drop"
+  | "motion_filmstrip"
+  | "motion_social_card"
+  | "clean_brand_outro"
+  | string;
 
 export interface StudioShot {
   id: string;
@@ -120,75 +48,25 @@ export interface StudioShot {
   mode?: "light" | "dark" | "alert";
   transition?: CutTransitionType;
   sfx?: "boom" | "whoosh" | "pop" | "click" | "none";
-  bg_word?: string;
   badge?: string;
+  label?: string;
   headline?: string;
-  highlight?: string;
-  subtext?: string;
-  // Media slots
+  entity_name?: string;
+  shot_mood?: string;
+  spoken_anchor?: string;
+  spoken_line?: string;
   media_query?: string;
   media_kind?: "video" | "photo";
-  use_source_image?: boolean;
   media_file?: string;
   media_type?: "video" | "image";
   media_query_2?: string;
   media_file_2?: string;
   media_type_2?: "video" | "image";
-  media_query_3?: string;
-  media_file_3?: string;
-  media_type_3?: "video" | "image";
-  // Stat slam
-  stat_value?: string;
-  stat_label?: string;
-  // 2D Art payloads
-  route_title?: string;
-  nodes?: RouteNode[];
-  bars?: BarCompareItem[];
-  points?: CurvePoint[];
-  left_label?: string;
-  right_label?: string;
-  left_body?: string;
-  right_body?: string;
-  clue?: string;
-  // Document highlight
-  doc_header?: string;
-  doc_excerpt?: string;
-  doc_highlight?: string;
-  // Browser compare
-  bad_url?: string;
-  bad_title?: string;
-  bad_body?: string;
-  good_url?: string;
-  good_title?: string;
-  good_body?: string;
-  // Timeline steps
-  steps?: TimelineStepItem[];
-  // Bot card
-  bot_handle?: string;
-  bot_sub?: string;
-  f1_title?: string;
-  f1_body?: string;
-  f2_title?: string;
-  f2_body?: string;
-  // Outro
+  top_label?: string;
+  bottom_label?: string;
   outro_pill?: string;
   outro_handle?: string;
   outro_sub?: string;
-  // V17 FormatShot fields
-  top_label?: string;
-  bottom_label?: string;
-  center_badge?: string;
-  caption_1?: string;
-  caption_2?: string;
-  app_name?: string;
-  bubble_text?: string;
-  // V21 AI-Designed Bespoke 2D Motion Graphics Scene Graph
-  canvas_layers?: Bespoke2DLayer[];
-  spoken_anchor?: string;
-  // V26 ProMotionShots fields
-  items?: string[];
-  entity_name?: string;
-  shot_mood?: string;
 }
 
 export interface MotionStudioProps {
@@ -205,435 +83,295 @@ export interface MotionStudioProps {
   footer: string;
 }
 
-const StudioShotRenderer: React.FC<{
-  shot: StudioShot;
-  theme: StyleTheme;
-  formatId?: FormatArchetypeId;
-  lang: "si" | "hi" | "en";
-  idx: number;
-}> = ({ shot, theme, formatId, lang, idx }) => {
+function detectKind(file?: string, fallback?: "video" | "image"): "video" | "image" {
+  const f = (file || "").toLowerCase();
+  if (f.endsWith(".mp4") || f.endsWith(".webm") || f.endsWith(".mov")) return "video";
+  if (f.endsWith(".jpg") || f.endsWith(".jpeg") || f.endsWith(".png") || f.endsWith(".webp")) return "image";
+  return fallback || "image";
+}
+
+function shortTag(raw?: string): string {
+  const s = (raw || "").trim();
+  if (!s || s.includes("{") || s.includes("}")) return "";
+  return s.slice(0, 34);
+}
+
+const MediaSurface: React.FC<{
+  file?: string;
+  kind?: "video" | "image";
+  objectFit?: "cover" | "contain";
+  style?: React.CSSProperties;
+}> = ({ file, kind, objectFit = "cover", style }) => {
+  if (!file) return <AbsoluteFill style={{ background: "linear-gradient(155deg, #111827, #05070C)" }} />;
+  const src = staticFile(`cache/${file}`);
+  const k = detectKind(file, kind);
+  if (k === "video") {
+    return <OffthreadVideo src={src} muted style={{ width: "100%", height: "100%", objectFit, ...style }} />;
+  }
+  return <Img src={src} style={{ width: "100%", height: "100%", objectFit, objectPosition: "center 22%", ...style }} />;
+};
+
+const CornerTag: React.FC<{ text: string; acc: string; lang: string }> = ({ text, acc, lang }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-  const isSi = lang === "si";
-  const mode = shot.mode || (theme.preferDark ? (idx % 3 === 1 ? "light" : "dark") : idx % 2 === 1 ? "dark" : "light");
-  const isDark = mode === "dark";
-  const fg = isDark ? theme.inkDark : theme.inkLight;
-  const acc = ensureVividAccent(theme.accent);
-  const accInk = inkOnColor(acc);
-  const sp = spring({ frame, fps, config: { damping: 12, stiffness: 300, mass: 0.44 } });
+  const { fps } = useVideoConfig();
+  if (!text) return null;
+  const sp = spring({ frame, fps, config: { damping: 14, stiffness: 220 } });
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 108,
+        left: 48,
+        backgroundColor: "rgba(9, 13, 22, 0.74)",
+        backdropFilter: "blur(10px)",
+        borderLeft: `5px solid ${acc}`,
+        padding: "10px 22px",
+        borderRadius: "4px 14px 14px 4px",
+        fontFamily: kitFont(lang),
+        fontSize: 26,
+        fontWeight: 800,
+        color: "#FFFFFF",
+        letterSpacing: 0.4,
+        boxShadow: "0 12px 28px rgba(0,0,0,0.45)",
+        transform: `translateX(${interpolate(sp, [0, 1], [-40, 0])}px)`,
+        opacity: sp,
+        zIndex: 10,
+      }}
+    >
+      {text}
+    </div>
+  );
+};
 
-  const camScale =
-    idx % 2 === 0
-      ? interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.055], { extrapolateRight: "clamp" })
-      : interpolate(frame, [0, Math.max(1, durationInFrames)], [1.055, 1.0], { extrapolateRight: "clamp" });
-
-  // 0. V26 AFTER-EFFECTS PRO MOTION GRAPHICS SHOTS (Full-bleed dynamic scenes!)
-  if (shot.type === "caution_slam") {
-    return <CautionSlamShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} bgWord={shot.bg_word} theme={theme} lang={lang} />;
-  }
-  if (shot.type === "playlist_card") {
-    return <PlaylistCardShot badge={shot.badge} headline={shot.headline || ""} items={shot.items} theme={theme} lang={lang} />;
-  }
-  if (shot.type === "neon_pill_grid") {
-    return <NeonPillGridShot headline={shot.headline || ""} items={shot.items} theme={theme} lang={lang} />;
-  }
-  if (shot.type === "chat_bubble_zoom") {
-    return <ChatBubbleZoomShot appName={shot.app_name || shot.badge} headline={shot.headline || shot.bubble_text || ""} subtext={shot.subtext} theme={theme} lang={lang} />;
-  }
-  if (shot.type === "typing_notes") {
-    return <TypingNotesShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} theme={theme} lang={lang} />;
-  }
-  if (shot.type === "step_checklist") {
-    return <StepChecklistShot badge={shot.badge} headline={shot.headline} items={shot.items} theme={theme} lang={lang} />;
-  }
-  if (shot.type === "sparkle_pop") {
-    return <SparklePopShot headline={shot.headline || ""} subtext={shot.subtext} theme={theme} lang={lang} />;
-  }
-  if (shot.type === "echo_wall") {
-    return <EchoWallShot headline={shot.headline || ""} highlight={shot.highlight} theme={theme} lang={lang} />;
-  }
-  if (shot.type === "social_post_card") {
-    return <SocialPostCardShot badge={shot.badge} headline={shot.headline || ""} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} theme={theme} lang={lang} />;
-  }
-  if (shot.type === "clapper_filmstrip") {
-    return <ClapperFilmstripShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} mediaFile2={shot.media_file_2} mediaType2={detectMediaKind(shot.media_file_2, shot.media_type_2)} theme={theme} lang={lang} />;
-  }
-
-  // 1. FULL-BLEED CINEMA B-ROLL
-  if (shot.type === "full_broll") {
-    return (
-      <AbsoluteFill>
-        <FullBleedBroll file={shot.media_file} kind={detectMediaKind(shot.media_file, shot.media_type || "video")} darkness={0.48} seed={idx} />
-        <AbsoluteFill style={{ padding: "150px 56px 320px", justifyContent: "space-between" }}>
-          <div>
-            {shot.badge && (
-              <div style={{ display: "inline-block", backgroundColor: acc, color: accInk, fontFamily: KIT_FONT_UI, fontSize: 26, fontWeight: 900, padding: "10px 24px", borderRadius: 12 }}>
-                {shot.badge}
-              </div>
-            )}
-          </div>
-          <div style={{ textShadow: "0 8px 32px rgba(0,0,0,0.85)" }}>
-            <KineticWords text={shot.headline || ""} highlight={shot.highlight} size={isSi ? 58 : 66} color="#FFFFFF" hlBg={acc} hlFg={accInk} lang={lang} />
-            {shot.subtext && (
-              <div style={{ marginTop: 14, fontFamily: kitFont(lang), fontSize: isSi ? 34 : 36, fontWeight: 700, color: "#E2E8F0", lineHeight: 1.35 }}>
-                {shot.subtext}
-              </div>
-            )}
-          </div>
-        </AbsoluteFill>
-      </AbsoluteFill>
-    );
-  }
-
-  // 1B. DUAL 50/50 TOP-BOTTOM SPLIT VIDEO / PHOTO SCREEN (Full edge-to-edge!)
-  if (shot.type === "dual_video_split") {
-    return (
-      <DualVideoSplitShot
-        topFile={shot.media_file}
-        topKind={detectMediaKind(shot.media_file, shot.media_type || "video")}
-        topLabel={shot.top_label || shot.left_label || shot.headline}
-        bottomFile={shot.media_file_2 || shot.media_file}
-        bottomKind={detectMediaKind(shot.media_file_2 || shot.media_file, shot.media_type_2 || shot.media_type)}
-        bottomLabel={shot.bottom_label || shot.right_label || shot.subtext}
-        centerBadge={shot.center_badge || shot.badge || "VS"}
-        theme={theme}
-        lang={lang}
-      />
-    );
-  }
-
-  // 1C. HIGH-ENERGY SWISS KINETIC MARQUEE SLAM
-  if (shot.type === "kinetic_marquee") {
-    return (
-      <AbsoluteFill>
-        <StageSurface theme={theme} mode={mode} bgWord="" />
-        <KineticMarqueeShot
-          bgWord={shot.bg_word || "STORY"}
-          badge={shot.badge}
-          headline={shot.headline || ""}
-          highlight={shot.highlight}
-          subtext={shot.subtext}
-          theme={theme}
-          isDark={isDark}
-          lang={lang}
-        />
-      </AbsoluteFill>
-    );
-  }
-
-  // 2. 50/50 SPLIT IMPACT
-  if (shot.type === "split_impact") {
-    return (
-      <AbsoluteFill>
-        <SplitImpactBg leftColor={acc} rightColor={theme.lightBg} />
-        <AbsoluteFill style={{ padding: "180px 56px 320px", justifyContent: "center", alignItems: "center", transform: `scale(${camScale})` }}>
-          <StickerSlam text={shot.headline || "KEY TWIST"} subtext={shot.subtext} bg="#111317" fg={acc} subBg="#FFFFFF" subFg="#111317" lang={lang} />
-        </AbsoluteFill>
-      </AbsoluteFill>
-    );
-  }
+/* 1. FULL-BLEED MOTION PHOTO/VIDEO ZOOM (`motion_photo_zoom`) */
+const MotionPhotoZoomShot: React.FC<{ shot: StudioShot; acc: string; lang: string; idx: number }> = ({ shot, acc, lang, idx }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const dir = idx % 2 === 0;
+  const sc = dir
+    ? interpolate(frame, [0, Math.max(1, durationInFrames)], [1.02, 1.12], { extrapolateRight: "clamp" })
+    : interpolate(frame, [0, Math.max(1, durationInFrames)], [1.12, 1.02], { extrapolateRight: "clamp" });
+  const pan = idx % 3 === 0
+    ? interpolate(frame, [0, Math.max(1, durationInFrames)], [-22, 22], { extrapolateRight: "clamp" })
+    : interpolate(frame, [0, Math.max(1, durationInFrames)], [22, -22], { extrapolateRight: "clamp" });
 
   return (
-    <AbsoluteFill>
-      <StageSurface theme={theme} mode={mode} bgWord={shot.bg_word} />
-      <AbsoluteFill style={{ padding: "155px 56px 310px", justifyContent: "center", transform: `scale(${camScale})` }}>
-        {/* 3. STICKER HOOK SLAM */}
-        {shot.type === "sticker_hook" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 24 }}>
-            {shot.badge && (
-              <div style={{ backgroundColor: isDark ? acc : "#111317", color: isDark ? accInk : "#FFFFFF", fontFamily: KIT_FONT_UI, fontSize: 28, fontWeight: 900, padding: "10px 26px", borderRadius: 999 }}>
-                {shot.badge}
-              </div>
-            )}
-            <StickerSlam text={shot.headline || ""} subtext={shot.subtext} bg={idx === 0 ? theme.danger : "#111317"} fg={idx === 0 ? "#FFFFFF" : acc} subBg={acc} subFg={accInk} lang={lang} />
+    <AbsoluteFill style={{ backgroundColor: "#070A10", overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: `scale(${sc}) translateX(${pan}px)` }}>
+        <MediaSurface file={shot.media_file} kind={shot.media_type} objectFit="cover" />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.82) 100%)", pointerEvents: "none" }} />
+      <CornerTag text={shortTag(shot.label || shot.entity_name)} acc={acc} lang={lang} />
+    </AbsoluteFill>
+  );
+};
+
+/* 2. 3D FLOATING MOTION FRAME (`motion_frame_3d`) */
+const MotionFrame3DShot: React.FC<{ shot: StudioShot; acc: string; lang: string; idx: number }> = ({ shot, acc, lang, idx }) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const sp = spring({ frame, fps, config: { damping: 13, stiffness: 190 } });
+  const rotY = interpolate(frame, [0, Math.max(1, durationInFrames)], [idx % 2 === 0 ? -9 : 9, idx % 2 === 0 ? 4 : -4], { extrapolateRight: "clamp" });
+  const rotX = interpolate(frame, [0, Math.max(1, durationInFrames)], [6, -2], { extrapolateRight: "clamp" });
+  const isImg = detectKind(shot.media_file, shot.media_type) === "image";
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#070A10", overflow: "hidden" }}>
+      {shot.media_file && isImg && (
+        <AbsoluteFill style={{ transform: "scale(1.22)", filter: "blur(34px) brightness(0.30)" }}>
+          <MediaSurface file={shot.media_file} kind="image" objectFit="cover" />
+        </AbsoluteFill>
+      )}
+      <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: "140px 56px 390px" }}>
+        <div
+          style={{
+            width: "100%",
+            maxWidth: 940,
+            height: 1120,
+            borderRadius: 30,
+            overflow: "hidden",
+            border: `5px solid ${acc}`,
+            boxShadow: `0 38px 90px rgba(0,0,0,0.82), 0 0 42px ${acc}44`,
+            transform: `perspective(1200px) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(${interpolate(sp, [0, 1], [0.84, 1])})`,
+            backgroundColor: "#0B0F18",
+          }}
+        >
+          <MediaSurface file={shot.media_file} kind={shot.media_type} objectFit="cover" />
+        </div>
+      </AbsoluteFill>
+      <CornerTag text={shortTag(shot.label || shot.entity_name)} acc={acc} lang={lang} />
+    </AbsoluteFill>
+  );
+};
+
+/* 3. DYNAMIC 50/50 SPLIT VS (`motion_split_vs`) */
+const MotionSplitVsShot: React.FC<{ shot: StudioShot; acc: string; acc2: string; lang: string }> = ({ shot, acc, acc2, lang }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const sp = spring({ frame, fps, config: { damping: 14, stiffness: 220 } });
+  const topFile = shot.media_file;
+  const botFile = shot.media_file_2 || shot.media_file;
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#070A10", overflow: "hidden" }}>
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "50%", overflow: "hidden", transform: `translateY(${interpolate(sp, [0, 1], [-80, 0])}px)` }}>
+        <MediaSurface file={topFile} kind={shot.media_type} objectFit="cover" />
+      </div>
+      <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: "50%", overflow: "hidden", transform: `translateY(${interpolate(sp, [0, 1], [80, 0])}px)` }}>
+        <MediaSurface file={botFile} kind={shot.media_type_2 || shot.media_type} objectFit="cover" />
+      </div>
+      {/* Glowing Center Divider */}
+      <div style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 8, marginTop: -4, backgroundColor: acc, boxShadow: `0 0 28px ${acc}` }} />
+      <div
+        style={{
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: `translate(-50%, -50%) scale(${sp})`,
+          backgroundColor: acc,
+          color: inkOnColor(acc),
+          fontFamily: KIT_FONT_UI,
+          fontSize: 36,
+          fontWeight: 900,
+          padding: "12px 30px",
+          borderRadius: 999,
+          boxShadow: "0 14px 36px rgba(0,0,0,0.65)",
+        }}
+      >
+        {shortTag(shot.badge) || "VS"}
+      </div>
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 68%, rgba(0,0,0,0.78) 100%)", pointerEvents: "none" }} />
+    </AbsoluteFill>
+  );
+};
+
+/* 4. TACTILE POLAROID DROP (`motion_polaroid_drop`) */
+const MotionPolaroidDropShot: React.FC<{ shot: StudioShot; acc: string; lang: string }> = ({ shot, acc, lang }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const sp1 = spring({ frame, fps, config: { damping: 12, stiffness: 200 } });
+  const sp2 = spring({ frame: Math.max(0, frame - 6), fps, config: { damping: 12, stiffness: 200 } });
+  const isImg = detectKind(shot.media_file, shot.media_type) === "image";
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#0A0E17", overflow: "hidden" }}>
+      {shot.media_file && isImg && (
+        <AbsoluteFill style={{ transform: "scale(1.2)", filter: "blur(30px) brightness(0.28)" }}>
+          <MediaSurface file={shot.media_file} kind="image" objectFit="cover" />
+        </AbsoluteFill>
+      )}
+      {/* Polaroid #1 */}
+      <div
+        style={{
+          position: "absolute",
+          top: 230,
+          left: 74,
+          width: 720,
+          padding: "20px 20px 64px",
+          backgroundColor: "#FAF8F4",
+          borderRadius: 10,
+          boxShadow: "0 34px 74px rgba(0,0,0,0.72)",
+          transform: `rotate(-5deg) translateY(${interpolate(sp1, [0, 1], [-140, 0])}px) scale(${interpolate(sp1, [0, 1], [0.85, 1])})`,
+        }}
+      >
+        <div style={{ width: "100%", height: 560, overflow: "hidden", backgroundColor: "#111317" }}>
+          <MediaSurface file={shot.media_file} kind={shot.media_type} objectFit="cover" />
+        </div>
+      </div>
+      {/* Polaroid #2 */}
+      {shot.media_file_2 && shot.media_file_2 !== shot.media_file && (
+        <div
+          style={{
+            position: "absolute",
+            top: 660,
+            right: 64,
+            width: 660,
+            padding: "18px 18px 56px",
+            backgroundColor: "#FAF8F4",
+            borderRadius: 10,
+            boxShadow: "0 34px 74px rgba(0,0,0,0.78)",
+            transform: `rotate(6deg) translateY(${interpolate(sp2, [0, 1], [160, 0])}px) scale(${interpolate(sp2, [0, 1], [0.85, 1])})`,
+          }}
+        >
+          <div style={{ width: "100%", height: 500, overflow: "hidden", backgroundColor: "#111317" }}>
+            <MediaSurface file={shot.media_file_2} kind={shot.media_type_2} objectFit="cover" />
           </div>
-        )}
+        </div>
+      )}
+      <CornerTag text={shortTag(shot.label || shot.entity_name)} acc={acc} lang={lang} />
+    </AbsoluteFill>
+  );
+};
 
-        {/* 4. GIANT TABULAR STAT SLAM */}
-        {shot.type === "stat_slam" && (
-          <div style={{ width: "100%", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
-            {shot.badge && (
-              <div style={{ backgroundColor: isDark ? "rgba(255,255,255,0.12)" : "#111317", color: isDark ? acc : "#FFFFFF", fontFamily: KIT_FONT_UI, fontSize: 26, fontWeight: 900, padding: "10px 24px", borderRadius: 12 }}>
-                {shot.badge}
-              </div>
-            )}
-            <div style={{ fontFamily: KIT_FONT_UI, fontVariantNumeric: "tabular-nums", fontSize: 164, fontWeight: 900, color: isDark ? acc : theme.danger, lineHeight: 0.98, transform: `scale(${interpolate(sp, [0, 1], [0.72, 1])})` }}>
-              {shot.stat_value || shot.headline || "98%"}
-            </div>
-            <KineticWords text={shot.stat_label || shot.subtext || shot.headline || ""} highlight={shot.highlight} size={isSi ? 54 : 60} color={fg} hlBg={acc} hlFg={accInk} lang={lang} align="center" />
-          </div>
-        )}
+/* 5. CINEMA 35MM FILMSTRIP FRAME (`motion_filmstrip`) */
+const MotionFilmstripShot: React.FC<{ shot: StudioShot; acc: string; lang: string }> = ({ shot, acc, lang }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const sp = spring({ frame, fps, config: { damping: 14, stiffness: 190 } });
+  const drift = interpolate(frame, [0, 75], [-18, 18], { extrapolateRight: "clamp" });
 
-        {/* 5. FRAMED MEDIA CARD */}
-        {shot.type === "media_card" && (
-          <TactileCard
-            tilt={(idx % 2 === 0 ? -1.2 : 1.1) * theme.tiltScale}
-            bg={isDark ? "#121A2B" : "#FFFFFF"}
-            borderColor={isDark ? "rgba(255,255,255,0.18)" : "#111317"}
-            shadowColor={idx % 2 === 0 ? acc : theme.danger}
-            shadowOffset={theme.shadowOffset}
-            radius={theme.cardRadius}
-            padding="24px 24px"
-          >
-            <FramedMedia file={shot.media_file} kind={detectMediaKind(shot.media_file, shot.media_type)} height={490} badge={shot.badge} accent={acc} />
-            <div style={{ marginTop: 22 }}>
-              <KineticWords text={shot.headline || ""} highlight={shot.highlight} size={isSi ? 48 : 54} color={isDark ? "#FFFFFF" : "#111317"} hlBg={acc} hlFg={accInk} lang={lang} />
-            </div>
-            {shot.subtext && (
-              <div style={{ marginTop: 10, fontFamily: kitFont(lang), fontSize: isSi ? 30 : 32, fontWeight: 600, color: isDark ? "#CBD5E1" : "#475569", lineHeight: 1.38 }}>
-                {shot.subtext}
-              </div>
-            )}
-          </TactileCard>
-        )}
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#0A0B0E", justifyContent: "center", alignItems: "center", padding: "120px 36px 380px" }}>
+      <div
+        style={{
+          width: "100%",
+          maxWidth: 980,
+          backgroundColor: "#14161B",
+          borderRadius: 22,
+          padding: "30px 26px",
+          border: `3px solid rgba(255,255,255,0.14)`,
+          boxShadow: "0 36px 84px rgba(0,0,0,0.8)",
+          transform: `scale(${interpolate(sp, [0, 1], [0.9, 1])}) translateY(${drift * 0.4}px)`,
+        }}
+      >
+        {/* Top Sprocket Holes */}
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 20 }}>
+          {Array.from({ length: 9 }).map((_, i) => (
+            <div key={i} style={{ width: 54, height: 22, borderRadius: 5, backgroundColor: "#050608" }} />
+          ))}
+        </div>
+        <div style={{ width: "100%", height: 960, borderRadius: 12, overflow: "hidden", backgroundColor: "#050608" }}>
+          <MediaSurface file={shot.media_file} kind={shot.media_type} objectFit="cover" />
+        </div>
+        {/* Bottom Sprocket Holes */}
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 20 }}>
+          {Array.from({ length: 9 }).map((_, i) => (
+            <div key={i} style={{ width: 54, height: 22, borderRadius: 5, backgroundColor: "#050608" }} />
+          ))}
+        </div>
+      </div>
+      <CornerTag text={shortTag(shot.label || shot.entity_name)} acc={acc} lang={lang} />
+    </AbsoluteFill>
+  );
+};
 
-        {/* 6. 3-PANEL MEDIA MOSAIC */}
-        {shot.type === "media_mosaic" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
-            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
-            <div style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 18, width: "100%" }}>
-              <div style={{ transform: `rotate(${-1.1 * theme.tiltScale}deg)` }}>
-                <FramedMedia file={shot.media_file} kind={detectMediaKind(shot.media_file, shot.media_type || "video")} height={540} badge={shot.badge || "LIVE"} accent={acc} />
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 18, transform: `rotate(${1.0 * theme.tiltScale}deg)` }}>
-                <FramedMedia file={shot.media_file_2 || shot.media_file} kind={detectMediaKind(shot.media_file_2 || shot.media_file, shot.media_type_2 || shot.media_type)} height={261} accent={theme.accent2} />
-                <FramedMedia file={shot.media_file_3 || shot.media_file_2 || shot.media_file} kind={detectMediaKind(shot.media_file_3 || shot.media_file_2 || shot.media_file, shot.media_type_3 || shot.media_type_2 || shot.media_type)} height={261} accent={theme.danger} />
-              </div>
-            </div>
-          </div>
-        )}
+/* 6. CLEAN BRAND OUTRO (`clean_brand_outro`) */
+const CleanBrandOutroShot: React.FC<{ shot: StudioShot; acc: string; lang: string }> = ({ shot, acc, lang }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const sp = spring({ frame, fps, config: { damping: 16, stiffness: 180 } });
+  const isImg = shot.media_file && detectKind(shot.media_file, shot.media_type) === "image";
 
-        {/* 7-13. SEVEN BESPOKE 2D ANIMATED EDITORIAL GRAPHICS! */}
-        {shot.type === "route_map" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
-            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
-            <RouteMap2D title={shot.route_title || shot.badge} nodes={shot.nodes || [{ label: "START", tone: "neutral" }, { label: "SHIFT", tone: "accent" }, { label: "IMPACT", tone: "danger" }]} theme={theme} isDark={isDark} />
-          </div>
-        )}
-
-        {shot.type === "bar_compare" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
-            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
-            <BarCompare2D title={shot.badge || "BY THE NUMBERS"} bars={shot.bars || []} theme={theme} isDark={isDark} lang={lang} />
-          </div>
-        )}
-
-        {shot.type === "growth_curve" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
-            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
-            <GrowthCurve2D title={shot.badge || "THE CURVE"} points={shot.points || []} theme={theme} isDark={isDark} />
-          </div>
-        )}
-
-        {shot.type === "balance_scale" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
-            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
-            <BalanceScale2D title={shot.badge || "THE BALANCE"} leftLabel={shot.left_label || "ILLUSION"} rightLabel={shot.right_label || "REAL SKILL"} theme={theme} isDark={isDark} />
-          </div>
-        )}
-
-        {shot.type === "magnifier_scan" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
-            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 50 : 56} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
-            <MagnifierScan2D header={shot.doc_header || shot.badge || "KEY CLUE"} clue={shot.clue || shot.doc_highlight || shot.subtext || "HIDDEN DETAIL"} theme={theme} />
-          </div>
-        )}
-
-        {shot.type === "shield_filter" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
-            <KineticWords
-              text={shot.headline || (isSi ? "GIGNILO වැඩ කරන විදිහ" : "How GIGNILO Protects You")}
-              highlight={shot.highlight || "GIGNILO"}
-              size={isSi ? 50 : 56}
-              color={fg}
-              hlBg={acc}
-              hlFg={accInk}
-              lang={lang}
-            />
-            <ShieldFilter2D title={shot.badge || "GIGNILO • FREE JOB NETWORK"} theme={theme} lang={lang} />
-          </div>
-        )}
-
-        {shot.type === "compare_cards" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
-            {shot.headline && <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 48 : 54} color={fg} hlBg={acc} hlFg={accInk} lang={lang} />}
-            <CompareCards2D
-              leftTitle={shot.left_label || "TRAP"}
-              leftBody={shot.left_body || shot.bad_body || ""}
-              rightTitle={shot.right_label || "REALITY"}
-              rightBody={shot.right_body || shot.good_body || ""}
-              theme={theme}
-              isDark={isDark}
-              lang={lang}
-            />
-          </div>
-        )}
-
-        {/* 14. ARCHIVAL DOCUMENT HIGHLIGHT */}
-        {shot.type === "doc_highlight" && (
-          <TactileCard tilt={-1.2 * theme.tiltScale} bg="#FFFDF8" borderColor="#111317" shadowColor={acc} shadowOffset={theme.shadowOffset || 8} radius={theme.cardRadius} padding="36px 34px">
-            <div style={{ fontFamily: KIT_FONT_UI, fontSize: 24, fontWeight: 900, color: theme.danger, marginBottom: 16, letterSpacing: 1.4 }}>
-              {shot.doc_header || shot.badge || "PRIMARY ARCHIVE"}
-            </div>
-            {shot.media_file && (
-              <div style={{ marginBottom: 22 }}>
-                <FramedMedia file={shot.media_file} kind={detectMediaKind(shot.media_file, shot.media_type)} height={280} accent={acc} />
-              </div>
-            )}
-            <div style={{ fontFamily: kitFont(lang), fontSize: isSi ? 42 : 46, fontWeight: 800, color: "#111317", lineHeight: isSi ? 1.4 : 1.28 }}>
-              {shot.doc_highlight && shot.doc_excerpt && shot.doc_excerpt.includes(shot.doc_highlight) ? (
-                <>
-                  {shot.doc_excerpt.split(shot.doc_highlight)[0]}
-                  <span style={{ backgroundColor: acc, color: accInk, padding: "2px 12px", borderRadius: 8, border: "2.5px solid #111317" }}>
-                    {shot.doc_highlight}
-                  </span>
-                  {shot.doc_excerpt.split(shot.doc_highlight).slice(1).join(shot.doc_highlight)}
-                </>
-              ) : (
-                shot.doc_excerpt || shot.headline || ""
-              )}
-            </div>
-            {shot.subtext && (
-              <div style={{ marginTop: 20, fontFamily: kitFont(lang), fontSize: isSi ? 32 : 34, fontWeight: 700, color: "#334155", lineHeight: 1.38 }}>
-                {shot.subtext}
-              </div>
-            )}
-          </TactileCard>
-        )}
-
-        {/* 15. FAKE vs OFFICIAL BROWSER URL CHECK */}
-        {shot.type === "browser_compare" && (
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
-            <BrowserCard
-              url={shot.bad_url || "wa-easy-task.xyz/deposit"}
-              status="scam"
-              title={shot.bad_title || (isSi ? "Fake Deposit Trap" : "Fake Job Deposit Trap")}
-              body={shot.bad_body || (isSi ? "Apply කරන්න හෝ registration fee ඉල්ලනවා නම් Scam." : "Asking for a registration or deposit fee is always a scam.")}
-              lang={lang}
-            />
-            <BrowserCard
-              url={shot.good_url || "company.com/careers"}
-              status="official"
-              title={shot.good_title || (isSi ? "Official Employer Portal" : "Official Employer Portal")}
-              body={shot.good_body || (isSi ? "ඇත්ත සමාගම් කවදාවත් apply කරන්න සල්ලි ඉල්ලන්නේ නෑ." : "Legitimate employers never ask applicants to pay to apply.")}
-              lang={lang}
-            />
-          </div>
-        )}
-
-        {/* 16. STAGGERED GLOWING TIMELINE STEPS */}
-        {shot.type === "timeline_steps" && (
-          <TactileCard tilt={0} bg={isDark ? "#121A2B" : "#FFFFFF"} borderColor={isDark ? "rgba(255,255,255,0.16)" : "#111317"} shadowColor={theme.accent2} shadowOffset={theme.shadowOffset} radius={theme.cardRadius} padding="36px 32px">
-            {shot.headline && (
-              <div style={{ marginBottom: 28 }}>
-                <KineticWords text={shot.headline} highlight={shot.highlight} size={isSi ? 46 : 52} color={isDark ? "#FFFFFF" : "#111317"} hlBg={acc} hlFg={accInk} lang={lang} />
-              </div>
-            )}
-            <div style={{ display: "flex", flexDirection: "column", gap: 24, fontFamily: kitFont(lang) }}>
-              {(shot.steps || []).slice(0, 3).map((st, i) => {
-                const lit = frame >= i * 10;
-                const ssp = spring({ frame: Math.max(0, frame - i * 10), fps, config: { damping: 13, stiffness: 260 } });
-                return (
-                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 20, opacity: lit ? 1 : 0.35, transform: `translateX(${interpolate(ssp, [0, 1], [30, 0])}px)` }}>
-                    <div style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: lit ? acc : "#1E293B", color: lit ? accInk : "#94A3B8", fontFamily: KIT_FONT_UI, fontSize: 32, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      {i + 1}
-                    </div>
-                    <div>
-                      <div style={{ fontSize: isSi ? 36 : 38, fontWeight: 800, color: isDark ? "#FFFFFF" : "#111317", lineHeight: 1.28 }}>{st.title}</div>
-                      {st.sub && <div style={{ fontSize: isSi ? 28 : 30, fontWeight: 600, color: isDark ? "#CBD5E1" : "#475569", marginTop: 4 }}>{st.sub}</div>}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </TactileCard>
-        )}
-
-        {/* 17. CRYSTAL-CLEAR GIGNILO ECOSYSTEM CARD (ZERO "skill ප්‍රශ්න"!) */}
-        {shot.type === "bot_card" && (
-          <TelegramCard
-            handle={shot.bot_handle || "GIGNILO • @GigniloBot"}
-            subtitle={shot.bot_sub || "Free Scam-Screened Job Network"}
-            feature1Title={shot.f1_title || "JOBS • TASKS • GIGS • BOUNTIES"}
-            feature1Body={shot.f1_body || (isSi ? "දිනපතා scam-screen කරපු remote jobs, local jobs, gigs සහ bounties" : "Daily scam-screened remote jobs, freelance gigs & bounties")}
-            feature2Title={shot.f2_title || "@GIGNILOBOT • PERSONAL ALERTS & SCAM CHECK"}
-            feature2Body={shot.f2_body || (isSi ? "ඔයාට ගැළපෙන job alerts සහ සැක offer නොමිලේ Scam Check කරගන්න" : "Personal job alerts matched to you + Free Scam Check on any offer")}
-            accent={acc}
-            lang={lang}
-          />
-        )}
-
-        {/* 17B. POLAROID EVIDENCE STACK */}
-        {shot.type === "polaroid_stack" && (
-          <PolaroidStackShot
-            headline={shot.headline}
-            highlight={shot.highlight}
-            file1={shot.media_file}
-            kind1={detectMediaKind(shot.media_file, shot.media_type)}
-            caption1={shot.caption_1 || shot.badge}
-            file2={shot.media_file_2}
-            kind2={detectMediaKind(shot.media_file_2, shot.media_type_2)}
-            caption2={shot.caption_2 || shot.subtext}
-            theme={theme}
-            isDark={isDark}
-            lang={lang}
-          />
-        )}
-
-        {/* 17C. SLEEK SMARTPHONE NOTIFICATION ALERT */}
-        {shot.type === "phone_notification" && (
-          <PhoneNotificationShot
-            appName={shot.app_name || "GIGNILO"}
-            badge={shot.badge || "ALERT"}
-            title={shot.headline}
-            body={shot.subtext}
-            bubbleText={shot.bubble_text}
-            theme={theme}
-            lang={lang}
-          />
-        )}
-
-        {/* 17D. EDITORIAL MAGAZINE PULL-QUOTE SPOTLIGHT */}
-        {shot.type === "quote_spotlight" && (
-          <QuoteSpotlightShot
-            badge={shot.badge}
-            headline={shot.headline || ""}
-            highlight={shot.highlight}
-            subtext={shot.subtext}
-            theme={theme}
-            isDark={isDark}
-            lang={lang}
-          />
-        )}
-
-        {/* 17E. V21 AI-DESIGNED BESPOKE 2D MOTION GRAPHICS SCENE */}
-        {shot.type === "bespoke_2d" && (
-          <Bespoke2DStage
-            config={{
-              badge: shot.badge,
-              headline: shot.headline,
-              highlight: shot.highlight,
-              subtext: shot.subtext,
-              layers: shot.canvas_layers,
-            }}
-            theme={theme}
-            isDark={isDark}
-            lang={lang}
-          />
-        )}
-
-        {/* 18. FORMAT-AWARE MULTI-STYLE BRAND OUTRO */}
-        {shot.type === "brand_outro" && (
-          <FormatBrandOutro
-            formatId={formatId}
-            outroPill={shot.outro_pill}
-            outroHandle={shot.outro_handle}
-            outroSub={shot.outro_sub}
-            theme={theme}
-            isDark={isDark}
-            lang={lang}
-          />
-        )}
+  return (
+    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 35%, #121A2B 0%, #070A10 78%)", overflow: "hidden" }}>
+      {isImg && (
+        <AbsoluteFill style={{ transform: "scale(1.16)", filter: "blur(28px) brightness(0.22)" }}>
+          <MediaSurface file={shot.media_file} kind="image" objectFit="cover" />
+        </AbsoluteFill>
+      )}
+      <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: "120px 64px 260px", textAlign: "center", gap: 26 }}>
+        <div style={{ width: 112, height: 112, borderRadius: 28, backgroundColor: acc, color: inkOnColor(acc), fontFamily: KIT_FONT_UI, fontSize: 66, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${sp})`, boxShadow: `0 0 48px ${acc}77` }}>
+          G
+        </div>
+        <div style={{ fontFamily: KIT_FONT_UI, fontSize: 66, fontWeight: 900, color: "#FFFFFF", letterSpacing: -1 }}>
+          {shortTag(shot.outro_handle) || "@GigniloBot"}
+        </div>
+        <div style={{ fontFamily: kitFont(lang), fontSize: 34, fontWeight: 700, color: "#E2E8F0", maxWidth: 860, lineHeight: 1.4 }}>
+          {shot.outro_sub || "Telegram Bot & Channels • 24/7 Free"}
+        </div>
+        <div style={{ padding: "10px 28px", borderRadius: 999, backgroundColor: "rgba(244,63,94,0.18)", border: "2px solid #F43F5E", color: "#FDA4AF", fontFamily: KIT_FONT_UI, fontSize: 24, fontWeight: 900 }}>
+          {shot.outro_pill || "NEVER PAY TO APPLY"}
+        </div>
       </AbsoluteFill>
     </AbsoluteFill>
   );
@@ -644,6 +382,7 @@ export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
   const { fps, durationInFrames } = useVideoConfig();
   const theme = resolveDynamicTheme(props.styleId, props.formatId, props.customPalette);
   const acc = ensureVividAccent(theme.accent);
+  const acc2 = ensureVividAccent(theme.accent2 || "#38BDF8");
 
   let cursor = 0;
   const timeline = (props.shots || []).map((shot, i) => {
@@ -656,39 +395,48 @@ export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
       ? Math.round(nextShot.start_s * fps)
       : typeof shot.end_s === "number"
       ? Math.round(shot.end_s * fps)
-      : start + Math.max(36, Math.round(shot.duration_s * fps));
-    const dur = Math.max(26, end - start); // Snappy V26 After-Effects fast cuts (min 0.87s)!
+      : start + Math.max(32, Math.round(shot.duration_s * fps));
+    const dur = Math.max(28, end - start);
     cursor = start + dur;
     return { shot, start, dur, idx: i };
   });
 
-  const activeEntry = timeline.find((t) => frame >= t.start && frame < t.start + t.dur) || timeline[0];
-  const activeIsDark = activeEntry ? (activeEntry.shot.mode ? activeEntry.shot.mode === "dark" : theme.preferDark) : true;
-  const showFooter = frame >= Math.max(0, durationInFrames - Math.round(fps * 12.0));
+  const showFooter = frame >= Math.max(0, durationInFrames - Math.round(fps * 9.0));
 
   return (
-    <AbsoluteFill style={{ backgroundColor: theme.darkBg }}>
+    <AbsoluteFill style={{ backgroundColor: "#070A10" }}>
       {timeline.map(({ shot, start, dur, idx }) => {
         const isLast = idx === timeline.length - 1;
-        const holdUnder = isLast ? dur : dur + 8;
+        const holdUnder = isLast ? dur : dur + 6;
+        const st = shot.type || "motion_photo_zoom";
         return (
           <Sequence key={shot.id || idx} from={start} durationInFrames={holdUnder}>
-            <CutTransition type={idx === 0 ? "hard" : shot.transition || "whip-left"}>
-              <StudioShotRenderer shot={shot} theme={theme} formatId={props.formatId} lang={props.lang} idx={idx} />
+            <CutTransition type={idx === 0 ? "hard" : (shot.transition as CutTransitionType) || "whip-left"}>
+              {st === "clean_brand_outro" || st === "brand_outro" ? (
+                <CleanBrandOutroShot shot={shot} acc={acc} lang={props.lang} />
+              ) : st === "motion_frame_3d" ? (
+                <MotionFrame3DShot shot={shot} acc={acc} lang={props.lang} idx={idx} />
+              ) : st === "motion_split_vs" ? (
+                <MotionSplitVsShot shot={shot} acc={acc} acc2={acc2} lang={props.lang} />
+              ) : st === "motion_polaroid_drop" ? (
+                <MotionPolaroidDropShot shot={shot} acc={acc} lang={props.lang} />
+              ) : st === "motion_filmstrip" ? (
+                <MotionFilmstripShot shot={shot} acc={acc} lang={props.lang} />
+              ) : (
+                <MotionPhotoZoomShot shot={shot} acc={acc} lang={props.lang} idx={idx} />
+              )}
             </CutTransition>
           </Sequence>
         );
       })}
 
+      {/* ONLY bottom synchronized subtitles — ZERO redundant center text walls! */}
       <SafeCaptionBar words={props.words} lang={props.lang} accent={acc} />
-      {props.showChrome ? (
-        <ViewfinderOverlay theme={theme} isDark={activeIsDark} topRight="GIGNILO • STUDIO" bottomLeft="SCAM-SCREENED NETWORK" footer={props.footer} showFooter={showFooter} />
-      ) : (
-        showFooter && props.footer ? (
-          <div style={{ position: "absolute", left: 0, right: 0, bottom: 52, textAlign: "center", fontFamily: KIT_FONT_UI, fontSize: 21, fontWeight: 700, color: "rgba(255,255,255,0.72)", textShadow: "0 2px 10px rgba(0,0,0,0.85)", pointerEvents: "none", zIndex: 45 }}>
-            {props.footer}
-          </div>
-        ) : null
+
+      {showFooter && props.footer && (
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 52, textAlign: "center", fontFamily: KIT_FONT_UI, fontSize: 20, fontWeight: 700, color: "rgba(255,255,255,0.68)", textShadow: "0 2px 8px rgba(0,0,0,0.9)", pointerEvents: "none", zIndex: 45 }}>
+          {props.footer}
+        </div>
       )}
     </AbsoluteFill>
   );

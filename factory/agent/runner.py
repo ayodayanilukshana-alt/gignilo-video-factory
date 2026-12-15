@@ -258,11 +258,9 @@ def _render_lightning_bundle(
     shots_ready = populate_scene_media(
         shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic, trend_image_urls=trend_imgs
     )
-    # V31 EXACT-MEDIA-ONLY GUARD:
-    # 1) Verify every media file exists on disk (>4KB) and lock exact media_type by extension.
-    # 2) NEVER recycle/fake an image onto a shot that failed the >=8/10 Vision Gate — instead cleanly
-    #    convert it to one of THIS blueprint's own crisp V26.1 After-Effects motion graphics!
-    # 3) NEVER allow duplicate images on dual_video_split / polaroid_stack / media_mosaic!
+    # V32 VISUAL-FIRST MEDIA GUARD:
+    # Verify every cached photo/video exists (>4KB), normalize media_type by extension,
+    # prevent duplicate split photos, and NEVER convert shots into boring text-only walls!
     def _valid_cached(fname: str | None) -> bool:
         if not fname:
             return False
@@ -272,33 +270,30 @@ def _render_lightning_bundle(
     def _ext_kind(fname: str) -> str:
         return "video" if fname.lower().endswith((".mp4", ".webm", ".mov")) else "image"
 
-    bp_ae_pool = list(creative_meta.get("ae_pool") or ["quote_spotlight", "typing_notes", "sparkle_pop", "echo_wall", "stat_slam"])
-    for i_m, sh in enumerate(shots_ready):
-        for fk, tk in [("media_file", "media_type"), ("media_file_2", "media_type_2"), ("media_file_3", "media_type_3")]:
+    for sh in shots_ready:
+        for fk, tk in [("media_file", "media_type"), ("media_file_2", "media_type_2")]:
             mf = sh.get(fk)
             if mf and _valid_cached(mf):
                 sh[tk] = _ext_kind(mf)
             else:
                 sh[fk] = ""
                 sh[tk] = "image"
+        if sh.get("type") in ("motion_split_vs", "motion_polaroid_drop") and sh.get("media_file") and not sh.get("media_file_2"):
+            sh["type"] = "motion_frame_3d"
 
-        st = str(sh.get("type") or "")
-        # Prevent duplicate image on multi-panel shots if distinct 2nd photo wasn't verified!
-        if st in ("dual_video_split", "polaroid_stack") and sh.get("media_file") and not sh.get("media_file_2"):
-            sh["type"] = "full_broll" if sh.get("media_type") == "video" else "media_card"
-        elif st == "media_mosaic" and sh.get("media_file") and not (sh.get("media_file_2") and sh.get("media_file_3")):
-            sh["type"] = "media_card"
+    story_pool = [(s["media_file"], s["media_type"]) for s in shots_ready if int(s.get("act", 0)) < 4 and s.get("media_file")]
+    work_pool = [(s["media_file"], s["media_type"]) for s in shots_ready if int(s.get("act", 0)) >= 4 and s.get("media_file") and s.get("type") != "clean_brand_outro"]
+    img_only = [(s["media_file"], "image") for s in shots_ready if s.get("media_file") and s.get("media_type") == "image"]
 
-        # If a media shot has NO verified >=8/10 real photo/video, upgrade to THIS blueprint's AE motion graphic!
-        if sh.get("type") in MEDIA_SHOT_TYPES and not sh.get("media_file"):
-            t_up = bp_ae_pool[i_m % len(bp_ae_pool)]
-            sh["type"] = t_up
-            if t_up in ("neon_pill_grid", "playlist_card", "step_checklist") and not sh.get("items"):
-                sh["items"] = [w.rstrip(",.;:") for w in str(sh.get("headline") or "FAST CUT").split()[:4]]
-            if t_up == "stat_slam" and not sh.get("stat_value"):
-                ws_h = str(sh.get("headline") or "").split()
-                sh["stat_value"] = ws_h[0] if ws_h else "KEY"
-                sh["stat_label"] = str(sh.get("headline") or "")
+    for i_m, sh in enumerate(shots_ready):
+        if sh.get("type") in ("clean_brand_outro", "brand_outro"):
+            sh["media_file"] = img_only[-1][0] if img_only else ""
+            sh["media_type"] = "image"
+            continue
+        if not sh.get("media_file"):
+            pool_m = story_pool if int(sh.get("act", 0)) < 4 else (work_pool or story_pool)
+            if pool_m:
+                sh["media_file"], sh["media_type"] = pool_m[i_m % len(pool_m)]
 
     # 5. Bind shots strictly onto exact spoken phrase timestamps + unclipped outro tail!
     timed_shots, total_dur = bind_shots_to_phrases(

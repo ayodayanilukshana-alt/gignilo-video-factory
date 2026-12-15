@@ -76,25 +76,22 @@ VIRAL_STORY_EVENTS: list[tuple[str, str, str]] = [
 TREND_RSS_FEEDS: dict[str, list[tuple[str, str, str, str]]] = {
     "lk": [
         ("https://trends.google.com/trending/rss?geo=LK", "culture_sl", "lk", "Google Trends LK"),
-        ("https://news.google.com/rss/search?q=(Sri+Lanka)+(viral+OR+trending+OR+YouTube+OR+Facebook+OR+TikTok)+when:4d&hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk", "FB/YT Viral LK"),
-        ("https://news.google.com/rss/search?q=(Sri+Lanka+cricket+OR+SL+vs+OR+Kusal+OR+Pathum+OR+Hasaranga+OR+LPL)+when:4d&hl=en-LK&gl=LK&ceid=LK:en", "cricket", "lk", "Cricket Viral LK"),
-        ("https://news.google.com/rss/search?q=(Sri+Lanka)+(record+OR+mystery+OR+wildlife+OR+cinema+OR+music+OR+teledrama)+when:5d&hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk", "Entertainment LK"),
-        ("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk", "Entertainment LK"),
-        ("https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-LK&gl=LK&ceid=LK:en", "sports", "lk", "Sports LK"),
+        ("https://www.adaderana.lk/rss.php", "culture_sl", "lk", "Ada Derana LK"),
+        ("https://www.dailymirror.lk/rss/breaking_news/108", "culture_sl", "lk", "Daily Mirror LK"),
+        ("https://news.google.com/rss/search?q=(Sri+Lanka)+(controversy+OR+viral+OR+trending+OR+cricket+OR+IPL+OR+PSL+OR+Kusal+OR+Hasaranga)+when:5d&hl=en-LK&gl=LK&ceid=LK:en", "cricket", "lk", "SL Viral/Sports"),
+        ("https://news.google.com/rss/search?q=(Sri+Lanka)+(mystery+OR+shocking+OR+record+OR+cinema+OR+YouTube+OR+Facebook)+when:5d&hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk", "SL Entertainment"),
     ],
     "in": [
         ("https://trends.google.com/trending/rss?geo=IN", "culture_sl", "in", "Google Trends IN"),
-        ("https://news.google.com/rss/search?q=(India)+(viral+OR+trending+OR+YouTube+OR+Facebook+OR+Instagram)+when:4d&hl=en-IN&gl=IN&ceid=IN:en", "culture_sl", "in", "FB/YT Viral IN"),
-        ("https://news.google.com/rss/search?q=(India+cricket+OR+IPL+OR+Kohli+OR+Rohit+OR+Bumrah+OR+IND+vs)+when:4d&hl=en-IN&gl=IN&ceid=IN:en", "cricket", "in", "Cricket Viral IN"),
-        ("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-IN&gl=IN&ceid=IN:en", "culture_sl", "in", "Entertainment IN"),
-        ("https://news.google.com/rss/search?q=(ISRO+OR+India+discovery+OR+temple+mystery+OR+world+record)+when:5d&hl=en-IN&gl=IN&ceid=IN:en", "science", "in", "Discovery IN"),
+        ("https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms", "culture_sl", "in", "TOI Entertainment IN"),
+        ("https://timesofindia.indiatimes.com/rssfeeds/4719148.cms", "cricket", "in", "TOI Sports IN"),
+        ("https://news.google.com/rss/search?q=(India)+(viral+OR+controversy+OR+cricket+OR+IPL+OR+Kohli+OR+Bollywood+OR+ISRO)+when:4d&hl=en-IN&gl=IN&ceid=IN:en", "cricket", "in", "India Viral"),
     ],
     "ww": [
+        ("https://www.atlasobscura.com/feeds/latest", "mystery", "ww", "Atlas Obscura"),
+        ("https://www.livescience.com/feeds/all", "science", "ww", "LiveScience"),
         ("https://trends.google.com/trending/rss?geo=US", "mystery", "ww", "Google Trends Global"),
-        ("https://news.google.com/rss/search?q=(viral+video+OR+trending+YouTube+OR+shocking+discovery+OR+world+record)+when:4d&hl=en-US&gl=US&ceid=US:en", "mystery", "ww", "YT/Social Viral Global"),
-        ("https://news.google.com/rss/search?q=(NASA+discovery+OR+deep+sea+creature+OR+ancient+mystery+found+OR+archaeology+secret)+when:7d&hl=en-US&gl=US&ceid=US:en", "science", "ww", "Science/Mystery Global"),
-        ("https://news.google.com/rss/search?q=(bizarre+true+story+OR+heist+OR+unbelievable+sports+moment+OR+world+record+broken)+when:5d&hl=en-US&gl=US&ceid=US:en", "sports", "ww", "Viral Stories Global"),
-        ("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-US&gl=US&ceid=US:en", "culture_sl", "ww", "Entertainment Global"),
+        ("https://news.google.com/rss/search?q=(shocking+discovery+OR+unsolved+mystery+OR+bizarre+true+story+OR+viral+controversy+OR+world+record)+when:5d&hl=en-US&gl=US&ceid=US:en", "mystery", "ww", "Global Viral/Mystery"),
     ],
 }
 
