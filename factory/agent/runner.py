@@ -37,7 +37,7 @@ def ist_today() -> str:
 from factory.audio.align import align_audio_phrases_first, bind_shots_to_phrases
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_acts_voice
-from factory.director.studio_director import FORMAT_ARCHETYPES, MEDIA_SHOT_TYPES, _harmonious_pad_pool, plan_studio_shots
+from factory.director.studio_director import FORMAT_ARCHETYPES, MEDIA_SHOT_TYPES, plan_studio_shots
 from factory.llm import RelayRouter
 from factory.media import populate_scene_media
 from factory.package.social import generate_video_social_pack
@@ -47,7 +47,7 @@ import os as _os
 import subprocess
 from factory.script.writer import write_and_verify_script
 from factory.storage import upload_to_media_release
-from factory.story.harvest import harvest_facts
+from factory.story.harvest import harvest_facts, is_boring_dictionary_fact
 from factory.story.jobs import select_and_reserve_jobs
 from factory.story.matrix import ALL_GENRES, pick_genre_and_lane, pick_hook_archetype
 from factory.story.memory import check_story_collision, compute_simhash64, compute_topic_hash
@@ -197,6 +197,7 @@ def _render_lightning_bundle(
         single_wav=tts_res.get("single_wav"),
         total_audio_dur=tts_res["total_duration_s"],
         act_durations=tts_res.get("act_durations") or None,
+        segment_spans=tts_res.get("segment_spans") or None,
     )
     aligned_words = align_info["aligned_words"]
     beat_bounds = align_info["beat_bounds"]
@@ -218,16 +219,16 @@ def _render_lightning_bundle(
     shots_ready = populate_scene_media(
         shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic
     )
-    # Harmonious Upgrade Guard: if a media shot didn't find a real photo, upgrade cleanly inside THIS video's own aesthetic!
-    ds_cur = creative_meta.get("design_system") or {}
-    non_media_harm = ["selection_box_kinetic", "ai_vector_stage", "quote_spotlight", "stat_slam"]
+    # Clean Cinema Media Continuity Guard: if any shot missed media, reuse the nearest real clip from the SAME section (story vs work) so ZERO blank dark frames ever appear!
+    story_media = [(s["media_file"], s.get("media_type", "image")) for s in shots_ready if int(s.get("act", 0)) < 4 and s.get("media_file")]
+    work_media = [(s["media_file"], s.get("media_type", "video")) for s in shots_ready if int(s.get("act", 0)) >= 4 and s.get("media_file")]
     for i_m, sh in enumerate(shots_ready):
-        if sh.get("type") in MEDIA_SHOT_TYPES and not sh.get("media_file"):
-            # Some DynamicCanvasEngine shots (`gallery_spotlight`, `collector_card_3d`, `clothespin_wire`, `curtain_split_reveal`, `ornate_frame_slash`, `ribbon_cutout_hero`, `halo_silhouette`) render gorgeous typography even without a photo!
-            if sh.get("type") in ("full_broll", "dual_video_split", "polaroid_stack", "media_card", "media_mosaic", "gallery_wall_grid", "loupe_reveal"):
-                sh["type"] = non_media_harm[i_m % len(non_media_harm)]
-                if sh["type"] == "ai_vector_stage" and not sh.get("prop_kind"):
-                    sh["prop_kind"] = ["hourglass", "eye", "globe", "compass"][i_m % 4]
+        if not sh.get("media_file"):
+            pool_m = story_media if int(sh.get("act", 0)) < 4 else (work_media or story_media)
+            if pool_m:
+                sh["media_file"], sh["media_type"] = pool_m[i_m % len(pool_m)]
+            elif sh.get("type") != "clean_outro":
+                sh["type"] = "cinema_clip"
 
     # 5. Bind shots strictly onto exact spoken phrase timestamps + unclipped outro tail!
     timed_shots, total_dur = bind_shots_to_phrases(
@@ -367,8 +368,11 @@ def run_autonomous_agent_episode(
             "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 5",
             [genre, region, region],
         )
-        if len(local_trends) == 0 or len(genre_stories) < 3:
-            harvest_facts(db, limit_wiki=16, region=region, genre_hint=genre, include_trends=(len(local_trends) == 0))
+        # Filter out dry dictionary rows first; if fewer than 3 juicy viral stories remain, harvest fresh VIRAL_STORY_EVENTS immediately!
+        valid_pre = [r for r in (local_trends + local_stories + genre_stories) if not is_boring_dictionary_fact(str(r.get("title") or ""), str(r.get("extract") or ""))]
+        if len(valid_pre) < 3:
+            log.info("V29 Viral Gate: only %d juicy stories in pool — harvesting fresh unforgettable true stories!", len(valid_pre))
+            harvest_facts(db, limit_wiki=18, region=region, genre_hint=genre, include_trends=(len(local_trends) == 0))
             local_trends = db.execute("SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 4", [region])
             local_stories = db.execute("SELECT * FROM vf_source_facts WHERE region = ? AND used < 30 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 4", [region])
             genre_stories = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 5", [genre, region, region])
@@ -378,8 +382,7 @@ def run_autonomous_agent_episode(
         for row in (local_trends[:3] + local_stories[:3] + genre_stories[:5]):
             if row["id"] in seen_ids:
                 continue
-            ext_lo = str(row.get("extract") or "")[:900].lower()
-            if any(bad in ext_lo for bad in ("fx on hulu", "television miniseries", "rotten tomatoes", "sag-aftra", "metacritic", "streaming series", "federal agencies", "software vulnerability", "windows vulnerability", "microsoft flaw", "politico", "central bank", "inflation rate", "monetary policy", "quarterly earnings", "press release")):
+            if is_boring_dictionary_fact(str(row.get("title") or ""), str(row.get("extract") or "")):
                 continue
             seen_ids.add(row["id"])
             ok_ang, ang_hint = _check_trend_angle_policy(row, recent_hist, slot)
@@ -410,7 +413,7 @@ def run_autonomous_agent_episode(
                                 "eerie unexplained mysteries, creepy deep-sea/space wonders, mind-blowing psychology, thrilling cricket/sports twists, or viral pop-culture trends. "
                                 "STRICTLY REJECT dry corporate IT news, software vulnerabilities, government agency press releases, economic policy, or boring textbook biographies! "
                                 "NEVER pick a topic already covered in RECENT VIDEOS unless it offers a totally fresh historic/backstory angle! "
-                                'Return ONLY JSON: {"best_idx": 0, "reason": "short"}'
+                                'STRICTLY REJECT dry dictionary/etymology/definition articles (like "The word Giant" or "What is sleep paralysis")! ONLY pick a jaw-dropping, funny, eerie, or unbelievable REAL EVENT with a real twist! Return ONLY JSON: {"best_idx": 0, "viral_score": 1..10, "reason": "short"}'
                             ),
                         },
                         {"role": "user", "content": f"TARGET: {country_name}\nRECENT VIDEOS TO AVOID REPEATING: {recent_titles}\n\nCANDIDATES:\n{cand_lines}\n\nPick best_idx (0..{min(7, len(pool)-1)}). JSON only."},

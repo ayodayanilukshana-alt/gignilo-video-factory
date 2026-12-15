@@ -307,6 +307,80 @@ async def _edge_tts_synth_full(spoken_text: str, voice: str, rate: str, out_mp3:
                 fp.write(chunk["data"])
 
 
+def _synth_one_segment(
+    seg_text: str,
+    lang: str,
+    voice: str,
+    style: str,
+    out_wav: Path,
+    cache_dir: Path,
+    *,
+    prefer_edge: bool,
+    allow_edge_fallback: bool | None,
+) -> tuple[str, str, float]:
+    """Synthesizes & caches ONE short 15-25s human voice segment cleanly (zero tail clipping!)."""
+    chash = hashlib.sha256(f"v29seg|{lang}|{voice}|{seg_text}".encode("utf-8")).hexdigest()[:16]
+    cached_wav = cache_dir / f"seg_{lang}_{voice}_{chash}.wav"
+    if cached_wav.exists() and cached_wav.stat().st_size > 12_000 and not prefer_edge:
+        shutil.copyfile(cached_wav, out_wav)
+        return "gemini-tts-cache", f"cached:{voice}", round(get_audio_duration(out_wav), 3)
+
+    raw_p = out_wav.with_suffix(".raw.wav")
+    used_engine, used_voice = "", ""
+    diag_errors: list[str] = []
+
+    if not prefer_edge:
+        ok, tag, errs = _try_gemini_pool(seg_text, lang, voice, style, raw_p)
+        diag_errors.extend(errs)
+        if ok:
+            used_engine, used_voice = "gemini-tts", tag
+        if not ok:
+            ok, tag, err2 = _try_google_cloud_chirp3(seg_text, lang, raw_p)
+            if err2:
+                diag_errors.append(err2)
+            if ok:
+                used_engine, used_voice = "google-cloud-chirp3", tag
+        if not ok:
+            ok, tag, err3 = _try_elevenlabs(seg_text, lang, raw_p)
+            if err3:
+                diag_errors.append(err3)
+            if ok:
+                used_engine, used_voice = "elevenlabs", tag
+        if not ok:
+            env_allow = os.getenv("ALLOW_EDGE_FALLBACK", "false").strip().lower() in ("1", "true", "yes")
+            can_edge = allow_edge_fallback if allow_edge_fallback is not None else env_allow
+            if not can_edge:
+                raise RuntimeError(f"HUMAN VOICE PROTECTION: all human TTS failed: {'; '.join(diag_errors[:6])}")
+            log.warning("ALLOW_EDGE_FALLBACK=true -> edge-tts segment fallback")
+
+    if not used_engine:
+        used_engine = "edge-tts"
+        ev, erate = EDGE_VOICES.get(lang, EDGE_VOICES["en"])
+        used_voice = f"{ev}({erate})"
+        tmp_mp3 = out_wav.with_suffix(".edge.mp3")
+        asyncio.run(_edge_tts_synth_full(seg_text.replace("\n\n", " "), ev, erate, tmp_mp3))
+        raw_p = tmp_mp3
+
+    # Trim ONLY leading dead air & mild trailing silence (never clip final syllables!)
+    tempo = min(1.04, TEMPO_BOOST.get(lang, 1.04))
+    af = (
+        f"highpass=f=75,"
+        f"silenceremove=start_periods=1:start_silence=0.02:start_threshold=-46dB,"
+        f"atempo={tempo:.2f}"
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(raw_p), "-af", af, "-ar", "48000", "-ac", "1", str(out_wav)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    raw_p.unlink(missing_ok=True)
+    if used_engine != "edge-tts":
+        try:
+            shutil.copyfile(out_wav, cached_wav)
+        except Exception:
+            pass
+    return used_engine, used_voice, round(get_audio_duration(out_wav), 3)
+
+
 def synthesize_acts_voice(
     acts: list[dict],
     lang: str,
@@ -317,99 +391,88 @@ def synthesize_acts_voice(
     allow_edge_fallback: bool | None = None,
 ) -> dict:
     """
-    V15 Permanent Single-Voice Human TTS:
-      1) Checks SHA-256 voice cache (saves 100% quota on rerenders!).
-      2) Calls Gemini TTS Multi-Key Pool (1 continuous call/video).
-      3) Falls back to Google Cloud Chirp 3 HD -> ElevenLabs if configured.
-      4) NEVER silently falls back to robotic edge-tts unless `ALLOW_EDGE_FALLBACK=true`!
+    V29 3-Segment Zero-Drift Human TTS:
+      Splits 6 beats into 3 tight natural segments:
+        - Segment 0: Beats 0-1 (Hook + Setup, ~15s)
+        - Segment 1: Beats 2-3 (Escalation + Twist, ~24s)
+        - Segment 2: Beats 4-5 (GIGNILO Offer + CTA, ~18s)
+      Concatenates seamlessly with 0.22s breath pauses + 0.85s clean ending tail,
+      AND returns exact `segment_spans` so Beat 4 GIGNILO visuals can NEVER bleed into the story
+      and subtitle alignment stays locked to ±0.15s from 00:00 to the very last second!
     """
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     pdict = load_pron_dict(db, lang)
     voice = voice_override if (voice_override and voice_override != "auto") else GEMINI_VOICES.get(lang, "Charon")
     style = UNIFIED_STYLES.get(lang, UNIFIED_STYLES["en"])
-
-    beat_texts = [apply_pron_dict(str(a.get("spoken") or a.get("text") or a.get("display") or ""), pdict) for a in acts]
-    full_script = "\n\n".join(t for t in beat_texts if t)
-
-    # Check disk voice cache so repeated renders never waste quota!
     cache_dir = out_wav.parent.parent / "_tts_cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
-    chash = hashlib.sha256(f"v15|{lang}|{voice}|{full_script}".encode("utf-8")).hexdigest()[:16]
-    cached_wav = cache_dir / f"{lang}_{voice}_{chash}.wav"
-    if cached_wav.exists() and cached_wav.stat().st_size > 16_000 and not prefer_edge:
-        shutil.copyfile(cached_wav, out_wav)
-        tot_d = round(get_audio_duration(out_wav), 3)
-        log.info("VOICE CACHE HIT: %s (%.2fs, 0 API calls used!)", cached_wav.name, tot_d)
-        return {
-            "engine": "gemini-tts-cache",
-            "voice": f"cached:{voice}",
-            "single_wav": str(out_wav),
-            "act_durations": [],
-            "act_wavs": [],
-            "total_duration_s": tot_d,
-        }
 
-    raw_p = out_wav.parent / "_single_raw.wav"
-    used_engine = ""
-    used_voice = ""
-    diag_errors: list[str] = []
+    beat_texts = [apply_pron_dict(str(a.get("spoken") or a.get("text") or a.get("display") or ""), pdict) for a in acts]
+    n_acts = len(acts)
+    if n_acts >= 6:
+        groups = [[0, 1], [2, 3], list(range(4, n_acts))]
+    elif n_acts >= 3:
+        groups = [[0], [1], list(range(2, n_acts))]
+    else:
+        groups = [list(range(n_acts))]
 
-    if not prefer_edge:
-        # Tier 1: Gemini TTS Multi-Key + Multi-Model Pool
-        ok, tag, errs = _try_gemini_pool(full_script, lang, voice, style, raw_p)
-        diag_errors.extend(errs)
-        if ok:
-            used_engine, used_voice = "gemini-tts", tag
+    gap_sec = 0.22
+    gap_wav = out_wav.parent / "_breath_gap.wav"
+    tail_wav = out_wav.parent / "_tail_pad.wav"
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", f"{gap_sec:.2f}", str(gap_wav)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", "0.85", str(tail_wav)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
 
-        # Tier 2: Google Cloud TTS Chirp 3: HD (if GOOGLE_CLOUD_TTS_KEY is configured)
-        if not ok:
-            ok, tag, err2 = _try_google_cloud_chirp3(full_script, lang, raw_p)
-            if err2:
-                diag_errors.append(err2)
-            if ok:
-                used_engine, used_voice = "google-cloud-chirp3", tag
+    seg_spans: list[dict] = []
+    concat_parts: list[Path] = []
+    cursor_s = 0.0
+    used_engine, used_voice = "gemini-tts", voice
 
-        # Tier 3: ElevenLabs Multilingual v2 (if ELEVENLABS_API_KEY is configured)
-        if not ok:
-            ok, tag, err3 = _try_elevenlabs(full_script, lang, raw_p)
-            if err3:
-                diag_errors.append(err3)
-            if ok:
-                used_engine, used_voice = "elevenlabs", tag
+    for gi, idxs in enumerate(groups):
+        seg_txt = "\n\n".join(beat_texts[i] for i in idxs if i < len(beat_texts) and beat_texts[i])
+        if not seg_txt.strip():
+            continue
+        seg_wav = out_wav.parent / f"_seg_{gi}.wav"
+        eng, voc, dur = _synth_one_segment(
+            seg_txt, lang, voice, style, seg_wav, cache_dir,
+            prefer_edge=prefer_edge, allow_edge_fallback=allow_edge_fallback,
+        )
+        used_engine, used_voice = eng, voc
+        if gi > 0:
+            concat_parts.append(gap_wav)
+            cursor_s += gap_sec
+        st_s = round(cursor_s, 3)
+        en_s = round(cursor_s + dur, 3)
+        seg_spans.append({
+            "seg_idx": gi,
+            "acts": idxs,
+            "start_s": st_s,
+            "end_s": en_s,
+            "duration_s": dur,
+            "wav": str(seg_wav),
+        })
+        concat_parts.append(seg_wav)
+        cursor_s = en_s
 
-        if not ok:
-            env_allow = os.getenv("ALLOW_EDGE_FALLBACK", "false").strip().lower() in ("1", "true", "yes")
-            can_edge = allow_edge_fallback if allow_edge_fallback is not None else env_allow
-            if not can_edge:
-                raise RuntimeError(
-                    "HUMAN VOICE PROTECTION TRIGGERED — Refusing to ship robotic edge-tts! "
-                    f"All human TTS providers failed: {'; '.join(diag_errors[:8])}. "
-                    "PERMANENT FIX: Add 2-4 Google AI Studio keys to GitHub Secret `GEMINI_API_KEYS` (comma-separated), "
-                    "OR enable Gemini Tier-1 billing (~$0.015/video), OR add `GOOGLE_CLOUD_TTS_KEY` (Chirp 3 HD) / `ELEVENLABS_API_KEY`."
-                )
-            log.warning("ALLOW_EDGE_FALLBACK=true -> using edge-tts emergency fallback (%s)", "; ".join(diag_errors[:4]))
-
-    if not used_engine:
-        used_engine = "edge-tts"
-        ev, erate = EDGE_VOICES.get(lang, EDGE_VOICES["en"])
-        used_voice = f"{ev}({erate})"
-        tmp_mp3 = out_wav.parent / "_single_edge.mp3"
-        asyncio.run(_edge_tts_synth_full(full_script.replace("\n\n", " "), ev, erate, tmp_mp3))
-        raw_p = tmp_mp3
-
-    _polish_continuous_wav(raw_p, out_wav, lang)
-    raw_p.unlink(missing_ok=True)
-    if used_engine != "edge-tts":
-        try:
-            shutil.copyfile(out_wav, cached_wav)
-        except Exception:
-            pass
-
+    concat_parts.append(tail_wav)
+    concat_txt = out_wav.parent / "_tts_concat.txt"
+    concat_txt.write_text("\n".join(f"file '{p.resolve().as_posix()}'" for p in concat_parts) + "\n", encoding="utf-8")
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "1", str(out_wav)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
     total_dur = round(get_audio_duration(out_wav), 3)
+    log.info("V29 3-Segment Human TTS OK: %s (%s) | spans=%s | total=%.2fs", used_engine, used_voice, [(s["acts"], s["start_s"], s["end_s"]) for s in seg_spans], total_dur)
     return {
         "engine": used_engine,
         "voice": used_voice,
         "single_wav": str(out_wav),
+        "segment_spans": seg_spans,
         "act_durations": [],
         "act_wavs": [],
         "total_duration_s": total_dur,

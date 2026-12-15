@@ -173,6 +173,90 @@ TREND_RSS_FEEDS: dict[str, list[tuple[str, str, str]]] = {
     ],
 }
 
+
+# 50+ UNFORGETTABLE, JAW-DROPPING, FUNNY & EERIE REAL STORIES (Guaranteed Plot + Twist + Real Photos!)
+# Used alongside Live Regional Trends & Dynamic Wikipedia Search so boring dictionary articles ("Giant") NEVER run!
+VIRAL_STORY_EVENTS: list[tuple[str, str, str]] = [
+    ("Emu War", "history", "ww"),
+    ("Victor Lustig", "crime", "ww"),
+    ("Tarrare", "medicine", "ww"),
+    ("Dancing plague of 1518", "history", "ww"),
+    ("D. B. Cooper", "crime", "ww"),
+    ("Mary Celeste", "mystery", "ww"),
+    ("Dyatlov Pass incident", "mystery", "ww"),
+    ("June 1962 Alcatraz escape", "crime", "ww"),
+    ("Frank Abagnale", "crime", "ww"),
+    ("Operation Mincemeat", "crime", "ww"),
+    ("Wojtek (bear)", "history", "ww"),
+    ("Stubbs (cat)", "history", "ww"),
+    ("Great Molasses Flood", "history", "ww"),
+    ("Violet Jessop", "history", "ww"),
+    ("Hiroo Onoda", "history", "ww"),
+    ("Kola Superdeep Borehole", "science", "ww"),
+    ("Derinkuyu underground city", "geography", "ww"),
+    ("North Sentinel Island", "geography", "in"),
+    ("Point Nemo", "geography", "ww"),
+    ("Padmanabhaswamy Temple", "temples_occult", "in"),
+    ("Kailasa Temple, Ellora", "temples_occult", "in"),
+    ("Sigiriya", "culture_sl", "lk"),
+    ("Kataragama temple", "temples_occult", "lk"),
+    ("Temple of the Tooth", "temples_occult", "lk"),
+    ("1996 Cricket World Cup final", "cricket", "lk"),
+    ("Lasith Malinga", "cricket", "lk"),
+    ("Muttiah Muralitharan", "cricket", "lk"),
+    ("Sanath Jayasuriya", "cricket", "lk"),
+    ("Isabella Stewart Gardner Museum theft", "crime", "ww"),
+    ("Phineas Gage", "medicine", "ww"),
+    ("Max Headroom signal hijacking", "mystery", "ww"),
+    ("Antikythera mechanism", "mystery", "ww"),
+    ("Voynich manuscript", "mystery", "ww"),
+    ("Roanoke Colony", "mystery", "ww"),
+    ("Bloop", "nature", "ww"),
+    ("Flight 19", "mystery", "ww"),
+    ("Terracotta Army", "history", "ww"),
+    ("Hope Diamond", "mythology", "ww"),
+    ("Sailing stones", "nature", "ww"),
+    ("Lake Natron", "nature", "ww"),
+    ("Mariana Trench", "nature", "ww"),
+    ("Turritopsis dohrnii", "nature", "ww"),
+    ("1904 Summer Olympics men's marathon", "sports", "ww"),
+    ("Banco Central burglary at Fortaleza", "crime", "ww"),
+    ("Chernobyl disaster", "science", "ww"),
+    ("Pompeii", "history", "ww"),
+    ("Kowloon Walled City", "geography", "ww"),
+    ("Principality of Sealand", "geography", "ww"),
+    ("Tanganyika laughter epidemic", "psychology", "ww"),
+    ("Milgram experiment", "psychology", "ww"),
+    ("Deep Blue (chess computer)", "science", "ww"),
+    ("Apollo 13", "science", "ww"),
+]
+
+ALLOWED_SINGLE_WORD_ENTITIES = {
+    "sigiriya", "tarrare", "bloop", "pompeii", "chernobyl", "kataragama", "alcatraz", "titanic", "atlantis",
+}
+
+DICTIONARY_OPENING_RE = re.compile(
+    r"^(in\s+(?:folklore|mythology|greek|norse|popular\s+culture|psychology|medicine)|"
+    r"the\s+word\s+['\"]|"
+    r"[a-z\s-]{2,32}\s+is\s+(?:a|an)\s+(?:mythological|legendary|fictional|medical|psychological|state|condition|phenomenon|genre|term|concept|type\s+of|class\s+of))",
+    re.I,
+)
+
+
+def is_boring_dictionary_fact(title: str, extract: str) -> bool:
+    """Blocks dry Wikipedia dictionary/etymology/medical-textbook articles like 'Giant' or 'Sleep paralysis'."""
+    t = (title or "").strip()
+    ex = (extract or "").strip()
+    if BORING_EXTRACT_RE.search(ex[:1200]):
+        return True
+    if DICTIONARY_OPENING_RE.search(ex[:260]):
+        return True
+    words = [w for w in re.findall(r"[A-Za-z0-9]+", t) if w]
+    if len(words) == 1 and words[0].lower() not in ALLOWED_SINGLE_WORD_ENTITIES and not t.startswith("[TREND]"):
+        return True
+    return False
+
+
 SKIP_TITLE_RE = re.compile(
     r"^(list of|outline of|index of|category:|timeline of|portal:|history of the world|deaths in \d{4}|glossary of|season \d)",
     re.I,
@@ -276,7 +360,7 @@ def _fetch_wiki_extract_by_title(title: str) -> dict | None:
             if not pg_title or SKIP_TITLE_RE.match(pg_title) or "(disambiguation)" in pg_title.lower():
                 continue
             extract = re.split(r"\n==\s*(?:See also|References|External links|Further reading)\s*==", extract, maxsplit=1)[0].strip()
-            if len(extract) < 560 or not fullurl or BORING_EXTRACT_RE.search(extract[:1200]):
+            if len(extract) < 560 or not fullurl or is_boring_dictionary_fact(pg_title, extract):
                 continue
             return {
                 "title": pg_title,
@@ -464,6 +548,31 @@ def harvest_facts(
 
     seen_titles: set[str] = set()
     wiki_added = 0
+
+    # Priority A: Harvest fresh verified jaw-dropping TRUE STORY events (zero boring dictionary concepts!)
+    curated_batch = list(VIRAL_STORY_EVENTS)
+    random.shuffle(curated_batch)
+    if region in ("lk", "in"):
+        curated_batch.sort(key=lambda x: 0 if x[2] == region else 1)
+    for ev_title, ev_genre, ev_reg in curated_batch:
+        if wiki_added >= max(10, limit_wiki // 2):
+            break
+        if ev_title.lower() in seen_titles:
+            continue
+        seen_titles.add(ev_title.lower())
+        art = _fetch_wiki_extract_by_title(ev_title)
+        if not art:
+            continue
+        ok = _insert_fact(
+            db, cols,
+            url=art["url"], host=art["host"], title=art["title"],
+            genre=ev_genre, region=ev_reg, extract=art["extract"],
+            license_note=art["license_note"], initial_used=-1,
+        )
+        if ok:
+            wiki_added += 1
+            total_added += 1
+            log.info("🔥 Viral True Story Added [%s/%s]: %s", ev_genre, ev_reg, art["title"])
 
     for genre, query, q_reg in plan:
         if wiki_added >= limit_wiki:

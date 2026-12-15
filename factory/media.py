@@ -64,7 +64,7 @@ def _vision_pick_best(
     shot_headline: str = "",
     shot_mood: str = "",
     entity_name: str = "",
-    min_score: int = 7,
+    min_score: int = 8,
 ) -> int:
     if not thumb_urls:
         return 0
@@ -107,8 +107,9 @@ def _vision_pick_best(
                     "content": (
                         "You are an uncompromising Documentary Picture Editor inspecting a 2x2 grid (#1-#4). "
                         f"{entity_rule}{mood_rule}"
-                        "STRICTLY REJECT (pick: 0, score <= 4): wrong person, cartoons/clipart, beaches/palm trees on sports/history/tech topics, "
-                        "random smiling faces on serious scenes, unrelated living rooms/coffee mugs/flowers, watermarks, maps/diagrams with tiny text, or anything off-topic! "
+                        "STRICTLY REJECT (pick: 0, score <= 3): ANY watermark or logo overlay (Bollywood Hungama, Getty, Alamy, Shutterstock, website URLs), "
+                        "wrong sport (rugby/football on cricket!), wrong person, creepy/gothic/angry faces staring at camera, cartoons/clipart, "
+                        "gorillas/apes/monsters unless literally about apes, random trains/boats/harbors, beaches on non-ocean topics, maps/diagrams with tiny text, or anything off-topic! "
                         'Return ONLY JSON: {"pick": 0|1|2|3|4, "score": 1..10, "reason": "short"}'
                     ),
                 },
@@ -252,7 +253,7 @@ def fetch_entity_photo(
             if cands:
                 pick = _vision_pick_best(
                     router, clean_ent, [c["url"] for c in cands[:4]],
-                    story_topic=story_topic, shot_headline=shot_headline, shot_mood=shot_mood, entity_name=clean_ent, min_score=7,
+                    story_topic=story_topic, shot_headline=shot_headline, shot_mood=shot_mood, entity_name=clean_ent, min_score=8,
                 )
                 if pick > 0:
                     chosen = cands[pick - 1]
@@ -305,7 +306,7 @@ def fetch_wikimedia_commons_image(
             mime = str(ii.get("mime") or "")
             w, h = int(ii.get("width") or 0), int(ii.get("height") or 0)
             u = str(ii.get("thumburl") or ii.get("url") or "")
-            if not u or u in used_urls or mime not in ("image/jpeg", "image/png") or w < 480 or h < 320:
+            if not u or u in used_urls or mime not in ("image/jpeg", "image/png") or w < 480 or h < 320 or any(wm in str(p.get("title") or "").lower() for wm in ("bollywood_hungama", "bollywood hungama", "watermark", "logo", "flag_of")):
                 continue
             cands.append({"url": u, "title": str(p.get("title") or "")})
         if not cands:
@@ -375,7 +376,7 @@ def _fetch_verified_pixabay(
 
             pick_idx = _vision_pick_best(
                 router, q_try, [t for t in thumbs if t],
-                story_topic=story_topic, shot_headline=shot_headline, shot_mood=shot_mood, min_score=6,
+                story_topic=story_topic, shot_headline=shot_headline, shot_mood=shot_mood, min_score=8,
             )
             if pick_idx == 0:
                 continue
@@ -424,17 +425,11 @@ def populate_scene_media(
     lock = threading.Lock()
 
     wiki_lead = fetch_wikipedia_lead_image(source_url, cache_dir) if source_url else None
-    wiki_gallery = fetch_wikipedia_article_gallery(source_url, cache_dir, max_photos=6) if source_url else []
+    wiki_gallery = fetch_wikipedia_article_gallery(source_url, cache_dir, max_photos=8) if source_url else []
     gallery_pool = [g for g in ([wiki_lead] + wiki_gallery) if g]
     gal_idx = {"i": 0}
 
-    MEDIA_TYPES = {
-        "gallery_spotlight", "loupe_reveal", "clothespin_wire", "retro_crt_tv",
-        "collector_card_3d", "curtain_split_reveal", "ribbon_cutout_hero",
-        "halo_silhouette", "ornate_frame_slash", "gallery_wall_grid",
-        "full_broll", "media_card", "media_mosaic", "dual_video_split",
-        "polaroid_stack", "doc_highlight", "social_post_card", "clapper_filmstrip",
-    }
+    MEDIA_TYPES = {"cinema_clip", "photo_focus", "clean_outro"}
 
     def _claim(res: tuple[str, str] | None) -> tuple[str, str] | None:
         if not res:
@@ -502,11 +497,28 @@ def populate_scene_media(
             if claimed:
                 sc2["media_file"], sc2["media_type"] = claimed
 
-        # Fallback to unused real source Wikipedia gallery photo if story beat (act < 4)
-        if not sc2.get("media_file") and int(sc2.get("act", 0)) < 4:
-            g = _next_gallery()
-            if g:
-                sc2["media_file"], sc2["media_type"] = g
+        # Clean real-media rescue so ZERO shots ever turn into empty black boxes!
+        if not sc2.get("media_file") and sc2.get("type") != "clean_outro":
+            act_num = int(sc2.get("act", 0))
+            if act_num < 4:
+                g = _next_gallery()
+                if g:
+                    sc2["media_file"], sc2["media_type"] = g
+                    sc2["type"] = "photo_focus"
+                else:
+                    # Try broad clean documentary B-roll video for the story topic
+                    broad_q = " ".join(re.findall(r"[A-Za-z]{3,}", story_topic)[:2]) or "nature dramatic sky"
+                    res_b = _fetch_verified_pixabay(broad_q, "video", cache_dir, px_key, used_px_ids, router, story_topic=story_topic, shot_headline=hl, shot_mood=mood)
+                    claimed_b = _claim(res_b)
+                    if claimed_b:
+                        sc2["media_file"], sc2["media_type"] = claimed_b
+            else:
+                for work_fb in ("laptop typing desk workspace", "modern office computer screen", "smartphone hands typing"):
+                    res_w = _fetch_verified_pixabay(work_fb, "video", cache_dir, px_key, used_px_ids, router, story_topic="remote work freelance", shot_headline="", shot_mood="work")
+                    claimed_w = _claim(res_w)
+                    if claimed_w:
+                        sc2["media_file"], sc2["media_type"] = claimed_w
+                        break
 
         # Secondary & tertiary media slots (STRICT distinct real photos only!)
         for qk, ek, fk, tk in [
