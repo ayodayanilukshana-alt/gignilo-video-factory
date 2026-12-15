@@ -37,7 +37,7 @@ def ist_today() -> str:
 from factory.audio.align import align_audio_phrases_first, bind_shots_to_phrases
 from factory.audio.mix import mix_and_mux
 from factory.audio.tts import synthesize_acts_voice
-from factory.director.studio_director import FORMAT_ARCHETYPES, MEDIA_SHOT_TYPES, plan_studio_shots
+from factory.director.studio_director import FORMAT_ARCHETYPES, MEDIA_SHOT_TYPES, _harmonious_pad_pool, plan_studio_shots
 from factory.llm import RelayRouter
 from factory.media import populate_scene_media
 from factory.package.social import generate_video_social_pack
@@ -111,6 +111,7 @@ def _load_recent_video_history(db: TursoDB, slot: str, limit: int = 25) -> list[
             "title": str(meta.get("source_title") or ""),
             "primary_entity": str(meta.get("primary_entity") or "").lower(),
             "story_angle": str(meta.get("story_angle") or ""),
+            "style_vibe": str(((meta.get("_studio") or {}).get("style_vibe")) or ""),
             "tokens": set(re.findall(r"[a-z0-9]{4,}", f"{meta.get('source_title','')} {meta.get('primary_entity','')}".lower())),
         })
     return hist
@@ -166,6 +167,7 @@ def _render_lightning_bundle(
     allow_edge_fallback: bool | None = None,
     format_id: str = "cinema_vox",
     prebuilt_shots: list[dict] | None = None,
+    avoid_recent_vibes: list[str] | None = None,
 ) -> dict:
     """
     V24 Flipped Zero-Delay Pipeline + Pure Python/FFmpeg Lightning Renderer (~20-35 seconds!):
@@ -208,7 +210,7 @@ def _render_lightning_bundle(
         creative_meta = {"format_id": format_id, "anim_style": "snappy_whip", "custom_palette": None}
     else:
         shots, creative_meta = plan_studio_shots(
-            router, script, style_id, jobs, lang=lang, region=region, format_id=format_id, beat_durations=beat_durations
+            router, script, style_id, jobs, lang=lang, region=region, format_id=format_id, beat_durations=beat_durations, avoid_recent_vibes=avoid_recent_vibes,
         )
 
     # 4. 100% Real-Photography & HD Video Fetch directly into Remotion `engine/public/cache`!
@@ -216,14 +218,16 @@ def _render_lightning_bundle(
     shots_ready = populate_scene_media(
         shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic
     )
-    # Smart After-Effects Upgrade Guard: if NO real photo passed >=7/10 Vision Gate, upgrade to a
-    # crisp `video_3`-style AE motion graphic (NEVER fake AI cartoons or random beach stock!)
-    ae_upgrade = ["sparkle_pop", "typing_notes", "echo_wall", "neon_pill_grid", "chat_bubble_zoom", "playlist_card"]
+    # Harmonious Upgrade Guard: if a media shot didn't find a real photo, upgrade cleanly inside THIS video's own aesthetic!
+    ds_cur = creative_meta.get("design_system") or {}
+    non_media_harm = ["selection_box_kinetic", "ai_vector_stage", "quote_spotlight", "stat_slam"]
     for i_m, sh in enumerate(shots_ready):
         if sh.get("type") in MEDIA_SHOT_TYPES and not sh.get("media_file"):
-            sh["type"] = ae_upgrade[i_m % len(ae_upgrade)]
-            if sh["type"] in ("neon_pill_grid", "playlist_card") and not sh.get("items"):
-                sh["items"] = [w.rstrip(",.;:") for w in str(sh.get("headline") or "FAST CUT LIVE").split()[:4]]
+            # Some DynamicCanvasEngine shots (`gallery_spotlight`, `collector_card_3d`, `clothespin_wire`, `curtain_split_reveal`, `ornate_frame_slash`, `ribbon_cutout_hero`, `halo_silhouette`) render gorgeous typography even without a photo!
+            if sh.get("type") in ("full_broll", "dual_video_split", "polaroid_stack", "media_card", "media_mosaic", "gallery_wall_grid", "loupe_reveal"):
+                sh["type"] = non_media_harm[i_m % len(non_media_harm)]
+                if sh["type"] == "ai_vector_stage" and not sh.get("prop_kind"):
+                    sh["prop_kind"] = ["hourglass", "eye", "globe", "compass"][i_m % 4]
 
     # 5. Bind shots strictly onto exact spoken phrase timestamps + unclipped outro tail!
     timed_shots, total_dur = bind_shots_to_phrases(
@@ -242,6 +246,7 @@ def _render_lightning_bundle(
         "formatId": creative_meta["format_id"],
         "animStyle": creative_meta["anim_style"],
         "customPalette": creative_meta.get("custom_palette"),
+        "designSystem": creative_meta.get("design_system"),
         "lang": lang,
         "fps": fps,
         "totalDurationSec": total_dur,
@@ -374,7 +379,7 @@ def run_autonomous_agent_episode(
             if row["id"] in seen_ids:
                 continue
             ext_lo = str(row.get("extract") or "")[:900].lower()
-            if any(bad in ext_lo for bad in ("fx on hulu", "television miniseries", "rotten tomatoes", "sag-aftra", "metacritic", "streaming series")):
+            if any(bad in ext_lo for bad in ("fx on hulu", "television miniseries", "rotten tomatoes", "sag-aftra", "metacritic", "streaming series", "federal agencies", "software vulnerability", "windows vulnerability", "microsoft flaw", "politico", "central bank", "inflation rate", "monetary policy", "quarterly earnings", "press release")):
                 continue
             seen_ids.add(row["id"])
             ok_ang, ang_hint = _check_trend_angle_policy(row, recent_hist, slot)
@@ -400,8 +405,10 @@ def run_autonomous_agent_episode(
                             "content": (
                                 "You are a Viral TikTok/Shorts Programming Director. Pick the ONE candidate index that will get the "
                                 "HIGHEST watch-time & shares for the target country RIGHT NOW. "
-                                "STRONGLY PREFER fresh non-repeated [TREND] topics, exciting cricket/sports, shocking mysteries, "
-                                "bizarre history, mind-blowing science/nature, true crime, or iconic heritage/temples. "
+                                "YOUR #1 GOAL IS PURE ENTERTAINMENT THAT VIEWERS REMEMBER FOR WEEKS! "
+                                "STRONGLY PREFER: hilarious/absurd true history (like Emu War, con artists, bizarre records), "
+                                "eerie unexplained mysteries, creepy deep-sea/space wonders, mind-blowing psychology, thrilling cricket/sports twists, or viral pop-culture trends. "
+                                "STRICTLY REJECT dry corporate IT news, software vulnerabilities, government agency press releases, economic policy, or boring textbook biographies! "
                                 "NEVER pick a topic already covered in RECENT VIDEOS unless it offers a totally fresh historic/backstory angle! "
                                 'Return ONLY JSON: {"best_idx": 0, "reason": "short"}'
                             ),
@@ -449,6 +456,7 @@ def run_autonomous_agent_episode(
     res = _render_lightning_bundle(
         db, router, lang=lang, region=region, style_id=style_id, script=chosen_script, jobs=jobs,
         work=work, out_name=out_name, fps=fps, voice=voice, allow_edge_fallback=allow_edge_fallback, format_id=format_id,
+        avoid_recent_vibes=[h["style_vibe"] for h in recent_hist[:6] if h.get("style_vibe")],
     )
     creative_meta = res["creative_meta"]
 
@@ -471,7 +479,7 @@ def run_autonomous_agent_episode(
         db.execute("UPDATE vf_source_facts SET used = CASE WHEN used < 0 THEN 1 ELSE used + 1 END WHERE id = ?", [chosen_fact["id"]])
         db.execute("UPDATE vf_videos SET status='voided' WHERE slot_key=? AND target_date=? AND status NOT IN ('voided','failed')", [slot, tdate])
         script_meta = dict(chosen_script)
-        script_meta["_studio"] = {"format_id": creative_meta["format_id"], "style_id": style_id, "cuts": res["cuts"]}
+        script_meta["_studio"] = {"format_id": creative_meta["format_id"], "style_id": style_id, "cuts": res["cuts"], "style_vibe": (creative_meta.get("design_system") or {}).get("style_vibe", "")}
         db.execute(
             "INSERT INTO vf_videos (slot_key, target_date, status, genre, script_json, voice_engine, qc_score, mp4_url, release_tag, asset_name, cover_url, duration_s, size_bytes, ready_at) VALUES (?, ?, 'ready', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))",
             [slot, tdate, f"{genre} • {creative_meta['format_id']}", json.dumps(script_meta, ensure_ascii=False), res["voice_engine"], res["qc_score"], up.get("api_url") or up.get("download_url") or "", tag, out_name, cover_url, res["duration_s"], res["size_bytes"]],

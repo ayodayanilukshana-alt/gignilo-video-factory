@@ -409,7 +409,7 @@ def bind_shots_to_phrases(
                         "headline": phrase, "badge": sc.get("badge", ""),
                     }
                 else:
-                    ae_splits = ["sparkle_pop", "echo_wall", "typing_notes", "neon_pill_grid", "kinetic_marquee"]
+                    ae_splits = ["selection_box_kinetic", "ai_vector_stage", "quote_spotlight", "kinetic_marquee", "stat_slam"]
                     t_sp = ae_splits[(len(fast_scenes) + pi) % len(ae_splits)]
                     p_sub = {
                         "act": sc["act"], "type": t_sp,
@@ -418,7 +418,7 @@ def bind_shots_to_phrases(
                         "start_s": sub_st, "end_s": sub_en, "duration_s": round(max(0.95, sub_en - sub_st), 3),
                         "headline": phrase,
                         "subtext": " ".join(win_w[5:10]).rstrip(",.;:") if len(win_w) > 5 else "",
-                        "items": [w.rstrip(",.;:") for w in win_w[:4]] if t_sp == "neon_pill_grid" else None,
+                        "prop_kind": ["hourglass", "eye", "globe", "compass"][(len(fast_scenes) + pi) % 4] if t_sp == "ai_vector_stage" else None,
                         "bg_word": "WATCH",
                     }
                 fast_scenes.append(p_sub)

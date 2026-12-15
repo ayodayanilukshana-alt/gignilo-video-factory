@@ -1,21 +1,38 @@
 """
-V26 Remotion Pro After-Effects Fast-Cut Director (`factory/director/studio_director.py`).
-Combines the crisp visual polish of `MotionStudio` (`video_2`) with the ultra-snappy,
-After-Effects motion graphics energy of `video_3` (10 brand-new `ProMotionShots` components):
-  - `caution_slam`, `playlist_card`, `neon_pill_grid`, `chat_bubble_zoom`, `typing_notes`,
-    `step_checklist`, `sparkle_pop`, `echo_wall`, `social_post_card`, `clapper_filmstrip`
-  - PLUS real verified photos/videos (`full_broll`, `dual_video_split`, `polaroid_stack`,
-    `media_card`, `media_mosaic`) & clean `bespoke_2d` (`clock`, `badge_burst`, `radar_scan`,
-    `counter_dial`, `vortex`, `orbit_hub`, `shield_filter`)!
-  - 2-Pass fast-cut planning -> 22–28 brisk cuts (1.8s – 3.0s each!), ZERO template monotony!
+V27 Zero-Template AI Creative Universe Director (`factory/director/studio_director.py`).
+  - AI Art Director invents a brand-new `design_system` from scratch for EVERY SINGLE IDEA
+    (`surface`, `lighting`, `typography`, `captionStyle`, `outroStyle`, 6-color mood palette).
+  - ZERO hardcoded visual template! ZERO fixed `sparkle_pop / typing_notes / echo_wall` pad loop!
+  - ZERO hardcoded Beat 5 template! AI designs the entire visual journey (Beats 0-5) cohesively
+    so an eerie mystery feels like a museum/cinema thriller, a funny history feels like a retro-TV
+    editorial comedy, a psychology insight feels like a luxury gold sketchbook, and a sports/tech
+    story feels like a kinetic neon sports broadcast!
+  - 45 composable Remotion components (12 brand-new `DynamicCanvasEngine` + 10 `ProMotionShots` +
+    Real Photo/Video + `bespoke_2d` + `ai_vector_stage`), 1.8s–3.1s fast cuts!
 """
 import json
 import logging
 import math
+import random
 import re
 from factory.llm import RelayRouter
 
 log = logging.getLogger("vf.director.studio")
+
+DYNAMIC_STAGING_TYPES = {
+    "gallery_spotlight",
+    "loupe_reveal",
+    "selection_box_kinetic",
+    "clothespin_wire",
+    "retro_crt_tv",
+    "collector_card_3d",
+    "curtain_split_reveal",
+    "ribbon_cutout_hero",
+    "halo_silhouette",
+    "ornate_frame_slash",
+    "gallery_wall_grid",
+    "ai_vector_stage",
+}
 
 PRO_MOTION_TYPES = {
     "caution_slam",
@@ -31,6 +48,16 @@ PRO_MOTION_TYPES = {
 }
 
 MEDIA_SHOT_TYPES = {
+    "gallery_spotlight",
+    "loupe_reveal",
+    "clothespin_wire",
+    "retro_crt_tv",
+    "collector_card_3d",
+    "curtain_split_reveal",
+    "ribbon_cutout_hero",
+    "halo_silhouette",
+    "ornate_frame_slash",
+    "gallery_wall_grid",
     "full_broll",
     "dual_video_split",
     "polaroid_stack",
@@ -40,35 +67,15 @@ MEDIA_SHOT_TYPES = {
     "clapper_filmstrip",
 }
 
-VALID_SHOT_TYPES = PRO_MOTION_TYPES | {
-    "sticker_hook",
-    "stat_slam",
-    "media_card",
-    "full_broll",
-    "media_mosaic",
-    "route_map",
-    "bar_compare",
-    "growth_curve",
-    "balance_scale",
-    "magnifier_scan",
-    "shield_filter",
-    "compare_cards",
-    "doc_highlight",
-    "split_impact",
-    "browser_compare",
-    "timeline_steps",
-    "dual_video_split",
-    "polaroid_stack",
-    "phone_notification",
-    "quote_spotlight",
-    "kinetic_marquee",
-    "bespoke_2d",
-    "bot_card",
-    "brand_outro",
+VALID_SHOT_TYPES = DYNAMIC_STAGING_TYPES | PRO_MOTION_TYPES | {
+    "sticker_hook", "stat_slam", "media_card", "full_broll", "media_mosaic",
+    "route_map", "bar_compare", "growth_curve", "balance_scale", "magnifier_scan",
+    "shield_filter", "compare_cards", "doc_highlight", "split_impact",
+    "timeline_steps", "dual_video_split", "polaroid_stack", "phone_notification",
+    "quote_spotlight", "kinetic_marquee", "bespoke_2d", "brand_outro",
 }
 
 FORMAT_ARCHETYPES = ["cinema_vox", "editorial_zine", "swiss_poster", "tech_terminal", "archival_casefile", "vibrant_creator"]
-VALID_2D_KINDS = {"clock", "orbit_hub", "radar_scan", "vortex", "counter_dial", "badge_burst", "ring", "circle", "rect", "line", "wave", "bolt", "path", "text"}
 TRANSITION_CYCLE = ["zoom-punch", "whip-left", "flash", "whip-up", "whip-right", "hard"]
 CHECK_SYM_RE = re.compile(r"[✓✔✕✖✗✅❌]")
 BEAT_LEAK_RE = re.compile(r"(?:බීට්|beat|act|scene)\s*\d+\s*[-–—:•|]*\s*", re.I)
@@ -78,41 +85,70 @@ BANNED_TXT_RE = re.compile(
     re.I,
 )
 
-DIRECTOR_SYSTEM = """You are an elite After Effects Motion Graphics & Viral Documentary Director for Remotion `MotionStudio`.
+# Diverse fallback palettes/surfaces ONLY used if LLM omits `design_system` — randomized per video!
+SURFACES = ["dot_grid", "gallery_wall", "checker_floor", "luxury_paper", "obsidian_void", "editorial_cream", "aurora_mesh", "vintage_film", "split_ribbon"]
+LIGHTINGS = ["overhead_lamp", "radial_halo", "diagonal_slash", "soft_studio", "dramatic_vignette", "neon_bloom"]
+TYPOS = ["editorial_serif", "swiss_grotesk", "brutal_poster", "clean_tech"]
+CAPTIONS = ["floating_cinema", "minimal_serif", "neon_pill", "bold_stroke", "highlight_strip"]
+OUTROS = ["editorial_signature", "gallery_curtain", "swiss_poster", "retro_tv_off", "minimal_type", "card_cta"]
 
-YOUR SIGNATURE STYLE:
-Fuse ultra-crisp documentary storytelling with **rapid-fire After Effects motion graphics** (1.8s–3.0s per cut — NEVER boring static slides or repetitive boxes!).
+DIRECTOR_SYSTEM = """You are a visionary Creative Director (A24 + Vox + Johnny Harris + Boutique Motion Studio).
 
-10 HIGH-ENERGY AFTER-EFFECTS MOTION GRAPHICS COMPONENTS (USE HEAVILY — 6 to 10 PER VIDEO!):
-1. `"caution_slam"`: 3D tilted hero poster + sweeping yellow/black caution tape bars (`badge`, `headline`, `subtext`, `bg_word`). Explosive hook/shock reveal!
-2. `"playlist_card"`: 3D tilted dark Spotify/tracklist UI with glowing active item (`badge`, `headline`, `items`: 3-4 short bullet items).
-3. `"neon_pill_grid"`: Dark board with glowing neon capsules + spinning circular arrow buttons (`headline`, `items`: 3-4 punchy 1-2 word keywords!).
-4. `"chat_bubble_zoom"`: Blurred 3D phone lockscreen with crisp glowing blue chat bubble popping (`app_name`, `headline`, `subtext`).
-5. `"typing_notes"`: Clean light Apple Notes UI typing live with blinking amber cursor (`badge`, `headline`, `subtext`).
-6. `"step_checklist"`: Clean white vertical stepper with glowing circular icon nodes lighting up step-by-step (`badge`, `items`: 3 concise points!).
-7. `"sparkle_pop"`: Bright high-contrast flash with giant rotating neon 4-point stars around punchy black text (`headline`, `subtext`).
-8. `"echo_wall"`: Full-screen repeating faded typography wall with ONLY the focal words flashing bold (`headline`, `highlight`).
-9. `"social_post_card"`: Dark X/Social live composer card typing + embedded REAL photo/video + animated counters (`badge`, `headline`, `entity_name`, `media_query`, `media_kind`).
-10. `"clapper_filmstrip"`: Camera viewfinder + film clapperboard + dropping 35mm film-negative photos + red underline (`badge`, `headline`, `subtext`, `entity_name`, `media_query`, `media_query_2`).
+CRITICAL ZERO-TEMPLATE MANDATE:
+- NEVER make two videos look alike! DO NOT rely on one fixed template (no automatic "Apple Notes + sparkle + echo wall + dark grid + clock" combo!).
+- First, READ THE STORY IDEA deeply and INVENT a completely custom **`design_system`** specifically tailored to THAT story's emotion, era, and genre:
+  * `surface`: `"dot_grid"` | `"gallery_wall"` | `"checker_floor"` | `"luxury_paper"` | `"obsidian_void"` | `"editorial_cream"` | `"aurora_mesh"` | `"vintage_film"` | `"split_ribbon"`
+  * `lighting`: `"overhead_lamp"` | `"radial_halo"` | `"diagonal_slash"` | `"soft_studio"` | `"dramatic_vignette"` | `"neon_bloom"`
+  * `typography`: `"editorial_serif"` | `"swiss_grotesk"` | `"brutal_poster"` | `"clean_tech"`
+  * `captionStyle`: `"floating_cinema"` | `"minimal_serif"` | `"neon_pill"` | `"bold_stroke"` | `"highlight_strip"`
+  * `outroStyle`: `"editorial_signature"` | `"gallery_curtain"` | `"swiss_poster"` | `"retro_tv_off"` | `"minimal_type"` | `"card_cta"`
+  * `isDark`: `true` or `false`
+  * `bg`, `bgAlt`, `cardBg`, `ink`, `accent`, `accent2`, `danger` (7 rich bespoke hex colors fitting THIS story!).
+  * `style_vibe`: 3-5 words describing your invented aesthetic (e.g. `"Dark Museum Mystery Gold"`, `"Playful Retro-TV Cream Purple"`, `"Theatrical Tarot Checkerboard"`, `"Minimal Swiss Grid & Cursors"`, `"Luxury Champagne Sketchbook"`, `"Electric Teal Pop-Art"`).
 
-REAL PHOTOGRAPHY & EDITORIAL 2D COMPONENTS (MIX DYNAMICALLY WITH THE 10 ABOVE!):
-- Real Verified Photos & HD Video: `"full_broll"`, `"dual_video_split"`, `"polaroid_stack"`, `"media_card"`, `"media_mosaic"` — whenever ANY real person, cricketer, temple, monument, stadium, city, or animal is mentioned, set exact English `"entity_name"` (e.g. `"Kusal Mendis"`, `"Virat Kohli"`, `"Sigiriya"`) AND `"shot_mood"` (`"mystery"|"loss"|"tension"|"triumph"|"action"|"history"`)!
-- Editorial 2D Animations (`"bespoke_2d"`): `clock` (`speed: 2.8`, `label: "24/7"` ONLY when Beat 5 says `24/7`!), `badge_burst`, `radar_scan`, `counter_dial`, `vortex`, `orbit_hub`, `wave`.
-- Editorial Accents: `"stat_slam"`, `"quote_spotlight"`, `"kinetic_marquee"`, `"split_impact"`, `"shield_filter"`, `"brand_outro"`.
+COMPOSABLE VISUAL STAGING TOOLKIT (Pick 6–9 harmonious types that belong to YOUR invented `design_system` — NEVER randomly mix clashing vibes!):
+- **REAL PHOTO & VIDEO STAGES (AT LEAST 50% OF SHOTS MUST USE REAL VERIFIED PHOTOS/VIDEOS!):**
+  * `"gallery_spotlight"`: Framed real photo on a museum wall under an overhead brass lamp + floating `tags: ["word1","word2"]`!
+  * `"loupe_reveal"`: Real photo with glowing horizontal scanner/magnifier bar highlighting a clue (`badge`, `headline`, `subtext`, `entity_name`, `media_query`).
+  * `"gallery_wall_grid"`: 2x2 hanging wall frames (`headline`, `media_query`, `media_query_2`, `media_query_3`).
+  * `"retro_crt_tv"`: Mid-century vintage TV playing a real video/photo inside the CRT screen (`badge`, `headline`, `subtext`, `media_query`, `media_kind`).
+  * `"collector_card_3d"`: 3D flipping collector/tarot card over a perspective checkerboard floor (`badge`, `headline`, `subtext`, `entity_name`, `media_query`).
+  * `"curtain_split_reveal"`: Two sliding curtains parting to reveal the hero photo/subject (`badge`, `headline`, `subtext`, `media_query`).
+  * `"clothespin_wire"`: Hanging photo/numbered card clipped with a wooden clothespin on a swaying wire (`badge`, `headline`, `items`, `media_query`).
+  * `"ribbon_cutout_hero"`: Crisp canvas + bold horizontal color band behind hero photo + tilted sticker (`badge`, `headline`, `subtext`, `media_query`).
+  * `"halo_silhouette"`: Deep dark stage + glowing neon circular aura behind circular hero photo + light streaks (`badge`, `headline`, `subtext`, `entity_name`, `media_query`).
+  * `"ornate_frame_slash"`: Diagonal sash slicing behind a tilted ornate vintage framed portrait (`badge`, `headline`, `subtext`, `entity_name`, `media_query`).
+  * `"full_broll"`, `"dual_video_split"`, `"polaroid_stack"`, `"media_card"`, `"social_post_card"`, `"clapper_filmstrip"`.
+- **MOTION GRAPHICS & VECTOR PROP STAGES (Skinned by your `design_system`!):**
+  * `"selection_box_kinetic"`: Dashed Figma bounding box + 4 anchor handles + animated mouse cursor clicking (`badge`, `headline`, `subtext`).
+  * `"ai_vector_stage"`: Animated bespoke SVG prop (`prop_kind`: `"hourglass"|"pocket_watch"|"clock_247"|"eye"|"globe"|"compass"`, `prop_label`, `badge`, `headline`, `subtext`, optional `shapes`).
+  * `"caution_slam"`, `"playlist_card"`, `"neon_pill_grid"`, `"chat_bubble_zoom"`, `"typing_notes"`, `"step_checklist"`, `"sparkle_pop"`, `"echo_wall"`, `"bespoke_2d"`, `"stat_slam"`, `"quote_spotlight"`, `"brand_outro"`.
 
-CRITICAL RULES:
-- NEVER repeat the same shot type back-to-back! NEVER use plain `quote_spotlight` / `stat_slam` more than 2 times in a video — use the 10 After Effects components + real photos instead!
-- Set `"spoken_anchor"` (exact 2-3 words from that beat) on EVERY shot for razor-sharp audio sync!
-- Invent a fresh story-matched `"custom_palette"` (`lightBg`, `darkBg`, `accent`, `accent2`, `danger`, `preferDark`).
-- For `si`: Keep visible headlines punchy (3–6 words) in natural everyday Colombo Sinhala (keep `Remote Jobs`, `Video Editing`, `Graphic Design`, `Web Dev`, `Telegram`, `@GigniloBot`, `24/7`, `Bio Link` in English — ZERO Amu Sinhala!).
+ENTITY & MOOD ACCURACY (CRITICAL!):
+- Whenever a real person, cricketer, historical figure, monument, temple, animal, ship, or city appears, set exact English `"entity_name"` (e.g. `"Kusal Mendis"`, `"Edvard Munch"`, `"Sigiriya"`, `"Emu"`, `"Victor Lustig"`, `"Mary Celeste"`) AND `"shot_mood"` (`"funny"|"mystery"|"eerie"|"triumph"|"shock"|"action"|"history"|"opportunity"`).
+- Put exact `"spoken_anchor"` (2–3 words from that beat) on EVERY shot!
+- Fast cuts: 1.8s–3.1s per shot! NEVER repeat the same shot type back-to-back!
+- For `si`: Short, punchy headlines (3–6 words) in everyday Colombo Sinhala (keep `Remote Jobs`, `Video Editing`, `Graphic Design`, `Web Dev`, `Telegram`, `@GigniloBot`, `24/7`, `Bio Link` in English — ZERO Amu Sinhala!).
 
 RETURN ONLY COMPACT VALID JSON:
 {
-  "anim_style": "snappy_whip|kinetic_punch|cinema_drift",
-  "custom_palette": {"lightBg":"#F5EFE6","darkBg":"#081214","accent":"#22C55E","accent2":"#38BDF8","danger":"#F43F5E","preferDark":true},
-  "shots": [
-    {"act":0,"type":"caution_slam","mode":"dark","transition":"hard","spoken_anchor":"exact words","badge":"ALERT","headline":"...","subtext":"..."}
-  ]
+  "design_system": {
+    "style_vibe": "short unique vibe name",
+    "surface": "gallery_wall",
+    "lighting": "overhead_lamp",
+    "typography": "editorial_serif",
+    "captionStyle": "minimal_serif",
+    "outroStyle": "editorial_signature",
+    "isDark": true,
+    "bg": "#15100D",
+    "bgAlt": "#261D17",
+    "cardBg": "#1F1814",
+    "ink": "#FFFDF7",
+    "accent": "#E8B959",
+    "accent2": "#38BDF8",
+    "danger": "#EF4444"
+  },
+  "shots": [...]
 }
 """
 
@@ -131,28 +167,6 @@ def _clean_text(val: str, lang: str) -> str:
 def _phrase_from_beat(display: str, max_words: int = 5) -> str:
     ws = [w for w in (display or "").split() if w]
     return " ".join(ws[:max_words]).rstrip(",.;:") if ws else ""
-
-
-def _sanitize_2d_layers(raw_layers: list, lang: str) -> list[dict]:
-    out: list[dict] = []
-    if not isinstance(raw_layers, list):
-        return out
-    for item in raw_layers[:5]:
-        if not isinstance(item, dict):
-            continue
-        k = str(item.get("kind") or "").strip().lower()
-        if k not in VALID_2D_KINDS:
-            continue
-        clean = dict(item)
-        clean["kind"] = k
-        if clean.get("label"):
-            clean["label"] = _clean_text(str(clean["label"]), lang)[:32]
-        if clean.get("sublabel"):
-            clean["sublabel"] = _clean_text(str(clean["sublabel"]), lang)[:44]
-        if isinstance(clean.get("items"), list):
-            clean["items"] = [_clean_text(str(x), lang)[:22] for x in clean["items"][:6] if str(x).strip()]
-        out.append(clean)
-    return out
 
 
 def _parse_and_repair_json(raw_text: str) -> dict:
@@ -175,15 +189,13 @@ def _parse_and_repair_json(raw_text: str) -> dict:
     dec = json.JSONDecoder()
     repaired = re.sub(r",\s*([}\]])", r"\1", txt)
     result: dict = {}
-    m_as = re.search(r'"anim_style"\s*:\s*"([^"]+)"', repaired)
-    if m_as:
-        result["anim_style"] = m_as.group(1)
-    m_pal = re.search(r'"custom_palette"\s*:\s*(\{[^{}]+\})', repaired)
-    if m_pal:
-        try:
-            result["custom_palette"] = json.loads(m_pal.group(1))
-        except Exception:
-            pass
+    for k in ("design_system", "custom_palette"):
+        m = re.search(rf'"{k}"\s*:\s*(\{{[^{{}}]+\}})', repaired)
+        if m:
+            try:
+                result[k] = json.loads(m.group(1))
+            except Exception:
+                pass
     shots_rec: list[dict] = []
     m_arr = re.search(r'"(?:shots|scenes)"\s*:\s*\[', repaired)
     if m_arr:
@@ -221,7 +233,7 @@ def _call_director_chunk(router: RelayRouter, stage: str, prompt: str) -> dict:
             stage,
             [{"role": "system", "content": DIRECTOR_SYSTEM}, {"role": "user", "content": prompt}],
             expect_json=True,
-            temperature=0.52,
+            temperature=0.62,
             use_cache=False,
         )
         payload = res["json"] if isinstance(res.get("json"), dict) else _parse_and_repair_json(str(res.get("text") or res.get("content") or ""))
@@ -234,7 +246,7 @@ def _call_director_chunk(router: RelayRouter, stage: str, prompt: str) -> dict:
                 stage,
                 [{"role": "system", "content": DIRECTOR_SYSTEM}, {"role": "user", "content": prompt + "\n\nReturn compact single-line valid JSON only. Zero markdown."}],
                 expect_json=False,
-                temperature=0.30,
+                temperature=0.35,
                 use_cache=False,
             )
             raw_txt = str(res2.get("text") or res2.get("content") or "")
@@ -244,11 +256,28 @@ def _call_director_chunk(router: RelayRouter, stage: str, prompt: str) -> dict:
     return payload
 
 
+def _harmonious_pad_pool(ds: dict) -> list[str]:
+    """Selects dynamic pad shot types that MATCH THIS video's AI-invented `design_system` (ZERO fixed global template!)."""
+    surf = str(ds.get("surface") or "")
+    if surf in ("gallery_wall", "vintage_film"):
+        return ["gallery_spotlight", "loupe_reveal", "ornate_frame_slash", "clothespin_wire", "ai_vector_stage"]
+    if surf == "checker_floor":
+        return ["collector_card_3d", "halo_silhouette", "ornate_frame_slash", "caution_slam", "ai_vector_stage"]
+    if surf in ("editorial_cream", "split_ribbon"):
+        return ["retro_crt_tv", "ribbon_cutout_hero", "selection_box_kinetic", "curtain_split_reveal", "ai_vector_stage"]
+    if surf == "luxury_paper":
+        return ["clothespin_wire", "curtain_split_reveal", "ornate_frame_slash", "ai_vector_stage", "gallery_spotlight"]
+    if surf == "dot_grid":
+        return ["selection_box_kinetic", "ornate_frame_slash", "curtain_split_reveal", "ribbon_cutout_hero", "step_checklist"]
+    return ["halo_silhouette", "neon_pill_grid", "retro_crt_tv", "social_post_card", "ai_vector_stage", "clapper_filmstrip"]
+
+
 def normalize_studio_shots(
     raw_shots: list[dict],
     acts: list[dict],
     *,
     lang: str,
+    design_system: dict,
     beat_durations: list[float] | None = None,
     story_topic: str = "",
 ) -> list[dict]:
@@ -258,45 +287,36 @@ def normalize_studio_shots(
     wiki_used = False
     used_queries: set[str] = set()
     q_topic = " ".join(re.findall(r"[A-Za-z0-9]+", story_topic)[:4]) or "documentary"
+    harm_pool = _harmonious_pad_pool(design_system)
 
     for i, item in enumerate(raw_shots[:34]):
         sh = dict(item) if isinstance(item, dict) else {}
-        st = str(sh.get("type") or "sparkle_pop")
+        st = str(sh.get("type") or harm_pool[i % len(harm_pool)])
         if st not in VALID_SHOT_TYPES:
-            st = "sparkle_pop"
-        if st == prev_t and st not in ("bespoke_2d", "brand_outro"):
-            st = "echo_wall" if st != "echo_wall" else "neon_pill_grid"
+            st = harm_pool[i % len(harm_pool)]
+        if st == prev_t and st != "brand_outro":
+            st = harm_pool[(i + 1) % len(harm_pool)]
         prev_t = st
         sh["type"] = st
 
         act_i = max(0, min(max_act, int(sh.get("act", min(int(i * len(acts) / max(1, len(raw_shots))), max_act)))))
         if act_i < max_act and st in ("bot_card", "brand_outro"):
-            sh["type"] = "sparkle_pop"
-            st = "sparkle_pop"
+            sh["type"] = harm_pool[i % len(harm_pool)]
+            st = sh["type"]
         sh["act"] = act_i
         sh["weight"] = max(0.65, min(1.30, float(sh.get("weight", 1.0))))
-        if sh.get("mode") not in ("light", "dark", "alert"):
-            sh["mode"] = "dark" if i % 2 == 0 else "light"
         sh["transition"] = (
             sh.get("transition")
             if sh.get("transition") in ("hard", "whip-left", "whip-right", "whip-up", "zoom-punch", "flash")
             else TRANSITION_CYCLE[i % len(TRANSITION_CYCLE)]
         )
 
-        if st == "bespoke_2d":
-            layers = _sanitize_2d_layers(sh.get("canvas_layers") or [], lang)
-            if not layers:
-                if act_i == max_act:
-                    layers = [{"kind": "clock", "x": 450, "y": 295, "r": 168, "speed": 2.8, "color": "accent", "label": "24/7", "sublabel": "@GigniloBot"}]
-                else:
-                    layers = [{"kind": "counter_dial", "x": 450, "y": 320, "r": 175, "targetPct": 90, "color": "accent", "label": "LIVE"}]
-            sh["canvas_layers"] = layers
-
-        for fld in ("badge", "headline", "highlight", "subtext", "stat_label", "top_label", "bottom_label", "caption_1", "caption_2", "bubble_text"):
+        for fld in ("badge", "headline", "highlight", "subtext", "stat_label", "top_label", "bottom_label", "caption_1", "caption_2", "bubble_text", "prop_label"):
             if sh.get(fld):
                 sh[fld] = _clean_text(sh[fld], lang)
-        if isinstance(sh.get("items"), list):
-            sh["items"] = [_clean_text(str(x), lang)[:40] for x in sh["items"][:5] if str(x).strip()]
+        for lst_k in ("items", "tags"):
+            if isinstance(sh.get(lst_k), list):
+                sh[lst_k] = [_clean_text(str(x), lang)[:40] for x in sh[lst_k][:5] if str(x).strip()]
 
         if sh.get("use_source_image"):
             if wiki_used:
@@ -311,28 +331,26 @@ def normalize_studio_shots(
             used_queries.add(mq)
 
         beat_disp = str(acts[act_i].get("display") or "") if act_i < len(acts) else ""
-        if st not in ("brand_outro", "bot_card") and not str(sh.get("headline") or "").strip():
+        if st != "brand_outro" and not str(sh.get("headline") or "").strip():
             sh["headline"] = _phrase_from_beat(beat_disp, 5)
 
         if st in MEDIA_SHOT_TYPES and not sh.get("media_query") and not sh.get("entity_name") and not sh.get("use_source_image"):
-            sh["media_query"] = f"{q_topic}"
+            sh["media_query"] = q_topic
             sh["media_kind"] = "video" if st == "full_broll" else "photo"
 
         cleaned.append(sh)
 
-    # Top up any long beat so every cut stays ultra-snappy (1.8s–3.0s) using Video_3 AE Motion Graphics!
+    # Top up any long beat strictly using THIS video's own harmonious style pool!
     by_act: dict[int, list[dict]] = {}
     for s in cleaned:
         by_act.setdefault(int(s["act"]), []).append(s)
 
-    ae_pad_cycle = ["sparkle_pop", "typing_notes", "neon_pill_grid", "echo_wall", "chat_bubble_zoom", "step_checklist"]
     final_shots: list[dict] = []
-
     for a_i in range(len(acts)):
         grp = by_act.get(a_i, [])
         beat_disp = str(acts[a_i].get("display") or "")
         ws = [w for w in beat_disp.split() if w]
-        b_dur = float(beat_durations[a_i]) if (beat_durations and a_i < len(beat_durations)) else (4.5 if a_i == 0 else 10.5)
+        b_dur = float(beat_durations[a_i]) if (beat_durations and a_i < len(beat_durations)) else (4.5 if a_i == 0 else 10.0)
         target_cuts = max(2, min(5, int(math.ceil(b_dur / 2.85))))
 
         if a_i < max_act:
@@ -340,40 +358,35 @@ def normalize_studio_shots(
                 k = len(grp)
                 st_idx = min(max(0, len(ws) - 3), int(k * len(ws) / max(1, target_cuts)))
                 phrase = " ".join(ws[st_idx : st_idx + 4]).rstrip(",.;:") if ws else _phrase_from_beat(beat_disp, 4)
-                t_pick = ae_pad_cycle[(a_i * 2 + k) % len(ae_pad_cycle)]
+                t_pick = harm_pool[(a_i * 2 + k) % len(harm_pool)]
                 if grp and grp[-1].get("type") == t_pick:
-                    t_pick = ae_pad_cycle[(a_i * 2 + k + 1) % len(ae_pad_cycle)]
-                sh_new = {
+                    t_pick = harm_pool[(a_i * 2 + k + 1) % len(harm_pool)]
+                sh_new: dict = {
                     "act": a_i,
                     "type": t_pick,
-                    "mode": "dark" if t_pick in ("neon_pill_grid", "chat_bubble_zoom") else "light",
                     "transition": TRANSITION_CYCLE[(a_i * 3 + k) % len(TRANSITION_CYCLE)],
                     "weight": 0.95,
                     "spoken_anchor": " ".join(ws[st_idx : st_idx + 2]) if ws else "",
                     "headline": phrase,
                     "subtext": " ".join(ws[st_idx + 4 : st_idx + 9]).rstrip(",.;:") if len(ws) > st_idx + 4 else "",
-                    "items": [w.rstrip(",.;:") for w in ws[st_idx : st_idx + 4]] if t_pick in ("neon_pill_grid", "step_checklist") else None,
                 }
+                if t_pick in MEDIA_SHOT_TYPES:
+                    sh_new["media_query"] = "creative remote workspace laptop" if a_i == max_act - 1 else q_topic
+                    sh_new["media_kind"] = "photo"
+                elif t_pick == "ai_vector_stage":
+                    sh_new["prop_kind"] = ["hourglass", "eye", "globe", "compass", "pocket_watch"][(a_i + k) % 5]
                 grp.append(sh_new)
         else:
             if not grp:
                 grp.append({
-                    "act": max_act, "type": "bespoke_2d", "mode": "dark", "transition": "flash", "weight": 1.0,
-                    "spoken_anchor": "24/7", "badge": "ALWAYS LIVE",
+                    "act": max_act, "type": "ai_vector_stage", "transition": "flash", "weight": 1.0,
+                    "spoken_anchor": "24/7", "prop_kind": "clock_247", "prop_label": "24/7",
                     "headline": "24/7ම Scam-Screen කරපු වැඩ" if lang == "si" else "24/7 Scam-Screened Work",
-                    "canvas_layers": [{"kind": "clock", "x": 450, "y": 295, "r": 168, "speed": 2.8, "color": "accent", "label": "24/7", "sublabel": "@GigniloBot"}],
-                })
-            if len(grp) < 2:
-                grp.append({
-                    "act": max_act, "type": "chat_bubble_zoom", "mode": "dark", "transition": "zoom-punch", "weight": 0.9,
-                    "spoken_anchor": "@GigniloBot", "app_name": "Telegram • @GigniloBot",
-                    "headline": "Search @GigniloBot" if lang != "si" else "Telegram එකේ @GigniloBot Search කරන්න",
-                    "subtext": "Bio Link • Free Join",
                 })
             if not any(s["type"] == "brand_outro" for s in grp):
                 grp.append({
-                    "act": max_act, "type": "brand_outro", "mode": "dark", "transition": "zoom-punch", "weight": 0.80,
-                    "spoken_anchor": "apply", "bg_word": "GIGNILO", "outro_pill": "NEVER PAY TO APPLY",
+                    "act": max_act, "type": "brand_outro", "transition": "zoom-punch", "weight": 0.85,
+                    "spoken_anchor": "@GigniloBot", "outro_pill": "NEVER PAY TO APPLY",
                     "outro_handle": "@GigniloBot • Link in Bio",
                     "outro_sub": "Telegram Bot & Channels • 24/7 Jobs, Freelance & Bounties",
                 })
@@ -397,46 +410,61 @@ def plan_studio_shots(
     region: str,
     format_id: str = "cinema_vox",
     beat_durations: list[float] | None = None,
+    avoid_recent_vibes: list[str] | None = None,
 ) -> tuple[list[dict], dict]:
     acts = script.get("acts") or []
     has_wiki = "wikipedia.org/wiki/" in str(script.get("source_url") or "")
     story_topic = str(script.get("source_title") or script.get("primary_entity") or "")
     stage = "script_si" if lang == "si" else "storyboard"
-    bd = beat_durations or [4.5, 11.0, 12.5, 11.0, 10.0, 8.0]
+    bd = beat_durations or [4.5, 11.0, 12.0, 10.5, 9.5, 8.0]
 
     def _beat_line(i: int) -> str:
         dur = bd[i] if i < len(bd) else 10.0
-        n_c = max(2, min(5, int(math.ceil(dur / 2.75))))
-        return f"BEAT {i} ({acts[i].get('mood','story')} | {dur:.1f}s -> PLAN {n_c} FAST AE CUTS): {acts[i].get('display','')}"
+        n_c = max(2, min(5, int(math.ceil(dur / 2.85))))
+        return f"BEAT {i} ({acts[i].get('mood','story')} | {dur:.1f}s -> PLAN {n_c} FAST CUTS): {acts[i].get('display','')}"
 
     acts_a = "\n".join(_beat_line(i) for i in range(min(3, len(acts))))
     acts_b = "\n".join(_beat_line(i) for i in range(3, len(acts)))
+    avoid_txt = f"\nDO NOT REUSE THESE RECENTLY USED VIDEO STYLES: {', '.join(avoid_recent_vibes[:6])}" if avoid_recent_vibes else ""
 
     prompt_a = (
-        f"PART 1 OF 2 — FAST-CUT AFTER EFFECTS + REAL PHOTO STORYBOARD FOR BEATS 0, 1, 2!\n"
-        f"LANGUAGE: `{lang}` | COUNTRY: `{region.upper()}` | HAS_WIKI_PHOTO: {has_wiki} | STORY: {story_topic}\n\n"
+        f"PART 1 OF 2 — INVENT A COMPLETELY ORIGINAL `design_system` + PLAN BEATS 0, 1, 2!\n"
+        f"LANGUAGE: `{lang}` | COUNTRY: `{region.upper()}` | HAS_WIKI_PHOTO: {has_wiki} | STORY: {story_topic}{avoid_txt}\n\n"
         f"{acts_a}\n\n"
-        "RULES:\n"
-        "- Follow exact cut count per beat above (1.8s–3.0s per cut — snappy After Effects rhythm!).\n"
-        "- Mix REAL verified photo/video shots (`full_broll`, `polaroid_stack`, `dual_video_split`, `social_post_card`, `clapper_filmstrip` with exact English `entity_name` & `shot_mood`) with high-energy AE motion graphics (`caution_slam`, `playlist_card`, `neon_pill_grid`, `typing_notes`, `sparkle_pop`, `echo_wall`, `bespoke_2d` [`counter_dial`/`radar_scan`/`vortex`])!\n"
-        "- NEVER put GIGNILO logos/orbits in Beats 0-2! Put exact `spoken_anchor` on every shot.\n"
-        "- Return compact valid JSON with `anim_style`, `custom_palette`, and `shots` (act 0, 1, or 2)."
+        "CREATIVE RULES:\n"
+        "1) First invent a BRAND-NEW `design_system` (`style_vibe`, `surface`, `lighting`, `typography`, `captionStyle`, `outroStyle`, `isDark`, 7 bespoke hex colors) uniquely inspired by THIS exact story!\n"
+        "2) Plan fast 1.8s–3.0s cuts across Beats 0–2 using 55%+ REAL verified photos/videos (`gallery_spotlight`, `loupe_reveal`, `retro_crt_tv`, `collector_card_3d`, `curtain_split_reveal`, `clothespin_wire`, `ribbon_cutout_hero`, `halo_silhouette`, `ornate_frame_slash`, `gallery_wall_grid`, `full_broll`, `polaroid_stack`, `clapper_filmstrip`) + matching kinetic/vector shots (`selection_box_kinetic`, `ai_vector_stage`, etc.)!\n"
+        "3) Put exact English `entity_name` whenever ANY real person/animal/place/object is mentioned, plus `shot_mood` and `spoken_anchor` on EVERY shot!\n"
+        "Return compact valid JSON with `design_system` and `shots` (act 0, 1, or 2)."
     )
     p1 = _call_director_chunk(router, stage, prompt_a)
     shots_a = [s for s in (p1.get("shots") or p1.get("scenes") or []) if isinstance(s, dict)]
     for s in shots_a:
         s["act"] = max(0, min(2, int(s.get("act", 0))))
 
+    ds = p1.get("design_system") if isinstance(p1.get("design_system"), dict) else {}
+    # Guarantee every field exists with randomized anti-repetition defaults if omitted
+    if not ds.get("surface"):
+        ds["surface"] = random.choice(SURFACES)
+    if not ds.get("lighting"):
+        ds["lighting"] = random.choice(LIGHTINGS)
+    if not ds.get("typography"):
+        ds["typography"] = random.choice(TYPOS)
+    if not ds.get("captionStyle"):
+        ds["captionStyle"] = random.choice(CAPTIONS)
+    if not ds.get("outroStyle"):
+        ds["outroStyle"] = random.choice(OUTROS)
+
     prompt_b = (
-        f"PART 2 OF 2 — FAST-CUT AFTER EFFECTS STORYBOARD FOR BEATS 3, 4, 5!\n"
+        f"PART 2 OF 2 — CONTINUE THE EXACT SAME `design_system` ({json.dumps(ds, ensure_ascii=False)}) FOR BEATS 3, 4, 5!\n"
         f"LANGUAGE: `{lang}` | COUNTRY: `{region.upper()}` | STORY: {story_topic}\n"
         f"REAL JOBS: {json.dumps(jobs, ensure_ascii=False)}\n\n"
         f"{acts_b}\n\n"
-        "RULES:\n"
-        "- Beat 3 (Story Twist/Payoff): dramatic mix of real photo (`clapper_filmstrip` / `social_post_card` / `full_broll`) + `sparkle_pop` or `echo_wall`!\n"
-        "- Beat 4 (GIGNILO Offer): rapid AE motion graphics! e.g. `step_checklist` (`items`: 3 clear GIGNILO benefits) -> `bespoke_2d` `badge_burst` (`NO SKILL? OK!`, `items: [\"Remote Jobs\",\"Video Editing\",\"Graphic Design\",\"Web Dev\",\"Bounties\"]`) -> `neon_pill_grid` or `typing_notes`!\n"
-        "- Beat 5 (CTA): `bespoke_2d` fast-spinning `clock` (`speed: 2.8`, `label: \"24/7\"`, `spoken_anchor: \"24/7\"`) -> `chat_bubble_zoom` (`app_name: \"Telegram • @GigniloBot\"`, `spoken_anchor: \"@GigniloBot\"`) -> crisp `brand_outro`!\n"
-        "- Put `spoken_anchor` on EVERY shot. Return compact valid JSON with `shots` (act 3, 4, or 5)."
+        "CREATIVE RULES:\n"
+        "- Stay 100% faithful to YOUR invented `design_system` above (NEVER abruptly switch to an unrelated template!).\n"
+        "- Beat 3 (Story Twist/Payoff): high-impact real photo reveal (`loupe_reveal` / `curtain_split_reveal` / `collector_card_3d` / `gallery_spotlight` / `full_broll`).\n"
+        "- Beat 4–5 (GIGNILO Offer & CTA): invent a FRESH visual presentation matching THIS video's aesthetic (e.g., `retro_crt_tv` or `ribbon_cutout_hero` showing freelance creative work, `selection_box_kinetic` clicking `@GigniloBot`, `clothespin_wire` for jobs/tasks/bounties, `ai_vector_stage` with `prop_kind: \"clock_247\"` or `\"pocket_watch\"` when voice says `24/7`, finishing cleanly on `brand_outro` styled via your chosen `outroStyle`)!\n"
+        "- Put `spoken_anchor` and `shot_mood` on EVERY shot. Return compact valid JSON with `shots` (act 3, 4, or 5)."
     )
     p2 = _call_director_chunk(router, stage, prompt_b)
     shots_b = [s for s in (p2.get("shots") or p2.get("scenes") or []) if isinstance(s, dict)]
@@ -444,12 +472,20 @@ def plan_studio_shots(
         raw_a = int(s.get("act", 3))
         s["act"] = raw_a if 3 <= raw_a <= 5 else max(3, min(5, raw_a + 3))
 
-    shots = normalize_studio_shots(shots_a + shots_b, acts, lang=lang, beat_durations=bd, story_topic=story_topic)
-    ae_cnt = sum(1 for s in shots if s["type"] in PRO_MOTION_TYPES or s["type"] == "bespoke_2d")
-    log.info("🎬 V26 Remotion AE Director planned %d snappy cuts (%d AE motion-graphics shots)!", len(shots), ae_cnt)
+    shots = normalize_studio_shots(shots_a + shots_b, acts, lang=lang, design_system=ds, beat_durations=bd, story_topic=story_topic)
+    log.info("🎨 V27 AI Creative Universe: vibe='%s' surface=%s typo=%s outro=%s | %d brisk cuts!", ds.get("style_vibe", "custom"), ds.get("surface"), ds.get("typography"), ds.get("outroStyle"), len(shots))
+    custom_pal = {
+        "lightBg": ds.get("bg") if not ds.get("isDark") else "#F5EFE6",
+        "darkBg": ds.get("bg") if ds.get("isDark") else "#0A101D",
+        "accent": ds.get("accent") or "#D4FF00",
+        "accent2": ds.get("accent2") or "#38BDF8",
+        "danger": ds.get("danger") or "#EF4444",
+        "preferDark": bool(ds.get("isDark", True)),
+    }
     meta = {
         "format_id": format_id,
-        "anim_style": str(p1.get("anim_style") or "snappy_whip"),
-        "custom_palette": p1.get("custom_palette") if isinstance(p1.get("custom_palette"), dict) else None,
+        "anim_style": "ai_universe",
+        "custom_palette": custom_pal,
+        "design_system": ds,
     }
     return shots, meta

@@ -375,7 +375,7 @@ def _fetch_verified_pixabay(
 
             pick_idx = _vision_pick_best(
                 router, q_try, [t for t in thumbs if t],
-                story_topic=story_topic, shot_headline=shot_headline, shot_mood=shot_mood, min_score=7,
+                story_topic=story_topic, shot_headline=shot_headline, shot_mood=shot_mood, min_score=6,
             )
             if pick_idx == 0:
                 continue
@@ -424,11 +424,14 @@ def populate_scene_media(
     lock = threading.Lock()
 
     wiki_lead = fetch_wikipedia_lead_image(source_url, cache_dir) if source_url else None
-    wiki_gallery = fetch_wikipedia_article_gallery(source_url, cache_dir, max_photos=4) if source_url else []
+    wiki_gallery = fetch_wikipedia_article_gallery(source_url, cache_dir, max_photos=6) if source_url else []
     gallery_pool = [g for g in ([wiki_lead] + wiki_gallery) if g]
     gal_idx = {"i": 0}
 
     MEDIA_TYPES = {
+        "gallery_spotlight", "loupe_reveal", "clothespin_wire", "retro_crt_tv",
+        "collector_card_3d", "curtain_split_reveal", "ribbon_cutout_hero",
+        "halo_silhouette", "ornate_frame_slash", "gallery_wall_grid",
         "full_broll", "media_card", "media_mosaic", "dual_video_split",
         "polaroid_stack", "doc_highlight", "social_post_card", "clapper_filmstrip",
     }

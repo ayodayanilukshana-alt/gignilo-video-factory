@@ -29,7 +29,13 @@ CATEGORY_DISCOVERY_QUERIES: dict[str, list[tuple[str, str]]] = {
         ("UFO sighting military radar unexplained aerial incident", "ww"),
     ],
     "history": [
-        ("bizarre weird war Emu War Pastry War historical", "ww"),
+        ("Emu War Australia soldiers lost war to birds hilarious history", "ww"),
+        ("Tarrare French spy man who ate everything bizarre true story", "ww"),
+        ("Victor Lustig man who sold Eiffel Tower twice hilarious con", "ww"),
+        ("Pepsi navy sixth largest submarine fleet bizarre true deal", "ww"),
+        ("Stubbs cat mayor Talkeetna Alaska hilarious true history", "ww"),
+        ("1904 Olympic marathon chaos funniest race in history", "ww"),
+        ("Great Molasses Flood Boston bizarre weird disaster history", "ww"),
         ("unusual bizarre ironic death famous historical person", "ww"),
         ("crazy eccentric ruler king bizarre ancient law", "ww"),
         ("terrifying bizarre ancient medical treatment history", "ww"),
@@ -151,7 +157,7 @@ TREND_RSS_FEEDS: dict[str, list[tuple[str, str, str]]] = {
         ("https://news.google.com/rss/search?q=Sri+Lanka+cricket+OR+SL+vs+OR+LPL+when:7d&hl=en-LK&gl=LK&ceid=LK:en", "cricket", "lk"),
         ("https://news.google.com/rss/search?q=Sri+Lanka+viral+OR+record+OR+discovery+OR+tech+when:7d&hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk"),
         ("https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-LK&gl=LK&ceid=LK:en", "sports", "lk"),
-        ("https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-LK&gl=LK&ceid=LK:en", "science", "lk"),
+        ("https://news.google.com/rss/search?q=weird+OR+bizarre+OR+mystery+OR+record+world+viral+when:7d&hl=en-LK&gl=LK&ceid=LK:en", "mystery", "lk"),
     ],
     "in": [
         ("https://trends.google.com/trending/rss?geo=IN", "science", "in"),
@@ -172,11 +178,11 @@ SKIP_TITLE_RE = re.compile(
     re.I,
 )
 BORING_EXTRACT_RE = re.compile(
-    r"\b(television miniseries|FX on Hulu|Netflix series|streaming television|SAG-AFTRA strike|Rotten Tomatoes|Metacritic|box office gross|film directed by|album by American|discography)\b",
+    r"\b(television miniseries|FX on Hulu|Netflix series|streaming television|SAG-AFTRA strike|Rotten Tomatoes|Metacritic|box office gross|film directed by|album by American|discography|federal agencies|state and local government|software vulnerability|Windows vulnerability|Microsoft flaw|Politico|central bank|monetary policy|inflation rate|parliamentary committee|tax reform|quarterly earnings|stock exchange|press release)\b",
     re.I,
 )
 SKIP_TREND_RE = re.compile(
-    r"\b(murder|rape|suicide|killed|massacre|bombing|terrorist|election rally|parliament|minister resigns|court bail|stock price|weather forecast|horoscope today|lottery result)\b",
+    r"\b(murder|rape|suicide|killed|massacre|bombing|terrorist|election rally|parliament|minister|court bail|stock price|weather forecast|horoscope today|lottery result|vulnerability|patch tuesday|cybersecurity flaw|microsoft flaw|federal agency|central bank|inflation|tax|imf|tariff|budget deficit|politico|gdp|interest rate)\b",
     re.I,
 )
 

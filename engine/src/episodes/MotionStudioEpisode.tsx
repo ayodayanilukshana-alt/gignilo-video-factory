@@ -32,6 +32,25 @@ import {
 } from "../kit/MotionKit";
 import { Bespoke2DStage, type Bespoke2DLayer } from "../kit/Bespoke2DStage";
 import {
+  AiVectorStageShot,
+  ClothespinWireShot,
+  CollectorCard3DShot,
+  CurtainSplitShot,
+  DynamicCaptionBar,
+  DynamicOutroShot,
+  GallerySpotlightShot,
+  GalleryWallGridShot,
+  HaloSilhouetteShot,
+  LoupeRevealShot,
+  OrnateFrameSlashShot,
+  RetroCrtTvShot,
+  RibbonCutoutShot,
+  SelectionBoxShot,
+  resolveDesignSystem,
+  type AIDesignSystem,
+  type AIVectorShape,
+} from "../kit/DynamicCanvasEngine";
+import {
   CautionSlamShot,
   ChatBubbleZoomShot,
   ClapperFilmstripShot,
@@ -101,6 +120,18 @@ export type StudioShotType =
   | "echo_wall"
   | "social_post_card"
   | "clapper_filmstrip"
+  | "gallery_spotlight"
+  | "loupe_reveal"
+  | "selection_box_kinetic"
+  | "clothespin_wire"
+  | "retro_crt_tv"
+  | "collector_card_3d"
+  | "curtain_split_reveal"
+  | "ribbon_cutout_hero"
+  | "halo_silhouette"
+  | "ornate_frame_slash"
+  | "gallery_wall_grid"
+  | "ai_vector_stage"
   | "bot_card"
   | "brand_outro";
 
@@ -189,6 +220,11 @@ export interface StudioShot {
   items?: string[];
   entity_name?: string;
   shot_mood?: string;
+  // V27 Composable DynamicCanvasEngine fields
+  tags?: string[];
+  prop_kind?: string;
+  prop_label?: string;
+  shapes?: AIVectorShape[];
 }
 
 export interface MotionStudioProps {
@@ -196,6 +232,7 @@ export interface MotionStudioProps {
   formatId?: FormatArchetypeId;
   animStyle?: AnimStyleId;
   customPalette?: CustomStoryPalette | null;
+  designSystem?: AIDesignSystem | null;
   lang: "si" | "hi" | "en";
   fps: number;
   totalDurationSec: number;
@@ -207,10 +244,11 @@ export interface MotionStudioProps {
 const StudioShotRenderer: React.FC<{
   shot: StudioShot;
   theme: StyleTheme;
+  ds: Required<AIDesignSystem>;
   formatId?: FormatArchetypeId;
   lang: "si" | "hi" | "en";
   idx: number;
-}> = ({ shot, theme, formatId, lang, idx }) => {
+}> = ({ shot, theme, ds, formatId, lang, idx }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const isSi = lang === "si";
@@ -225,6 +263,47 @@ const StudioShotRenderer: React.FC<{
     idx % 2 === 0
       ? interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.055], { extrapolateRight: "clamp" })
       : interpolate(frame, [0, Math.max(1, durationInFrames)], [1.055, 1.0], { extrapolateRight: "clamp" });
+
+  // 00. V27 ZERO-TEMPLATE COMPOSABLE DESIGN ENGINE SHOTS (100% dynamically skinned by AI `ds`!)
+  if (shot.type === "gallery_spotlight") {
+    return <GallerySpotlightShot headline={shot.headline || ""} subtext={shot.subtext} tags={shot.tags || shot.items} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "loupe_reveal") {
+    return <LoupeRevealShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "selection_box_kinetic") {
+    return <SelectionBoxShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "clothespin_wire") {
+    return <ClothespinWireShot badge={shot.badge} headline={shot.headline || ""} items={shot.items} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "retro_crt_tv") {
+    return <RetroCrtTvShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "collector_card_3d") {
+    return <CollectorCard3DShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "curtain_split_reveal") {
+    return <CurtainSplitShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "ribbon_cutout_hero") {
+    return <RibbonCutoutShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "halo_silhouette") {
+    return <HaloSilhouetteShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "ornate_frame_slash") {
+    return <OrnateFrameSlashShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "gallery_wall_grid") {
+    return <GalleryWallGridShot headline={shot.headline || ""} mediaFile={shot.media_file} mediaType={detectMediaKind(shot.media_file, shot.media_type)} mediaFile2={shot.media_file_2} mediaType2={detectMediaKind(shot.media_file_2, shot.media_type_2)} mediaFile3={shot.media_file_3} mediaType3={detectMediaKind(shot.media_file_3, shot.media_type_3)} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "ai_vector_stage") {
+    return <AiVectorStageShot badge={shot.badge} headline={shot.headline || ""} subtext={shot.subtext} propKind={shot.prop_kind} label={shot.prop_label} shapes={shot.shapes} ds={ds} lang={lang} />;
+  }
+  if (shot.type === "brand_outro") {
+    return <DynamicOutroShot outroPill={shot.outro_pill} outroHandle={shot.outro_handle} outroSub={shot.outro_sub} ds={ds} lang={lang} />;
+  }
 
   // 0. V26 AFTER-EFFECTS PRO MOTION GRAPHICS SHOTS (Full-bleed dynamic scenes!)
   if (shot.type === "caution_slam") {
@@ -642,7 +721,7 @@ export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const theme = resolveDynamicTheme(props.styleId, props.formatId, props.customPalette);
-  const acc = ensureVividAccent(theme.accent);
+  const ds = resolveDesignSystem(props.designSystem, theme);
 
   let cursor = 0;
   const timeline = (props.shots || []).map((shot, i) => {
@@ -673,14 +752,33 @@ export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
         return (
           <Sequence key={shot.id || idx} from={start} durationInFrames={holdUnder}>
             <CutTransition type={idx === 0 ? "hard" : shot.transition || "whip-left"}>
-              <StudioShotRenderer shot={shot} theme={theme} formatId={props.formatId} lang={props.lang} idx={idx} />
+              <StudioShotRenderer shot={shot} theme={theme} ds={ds} formatId={props.formatId} lang={props.lang} idx={idx} />
             </CutTransition>
           </Sequence>
         );
       })}
 
-      <SafeCaptionBar words={props.words} lang={props.lang} accent={acc} />
-      <ViewfinderOverlay theme={theme} isDark={activeIsDark} topRight="GIGNILO • STUDIO" bottomLeft="SCAM-SCREENED NETWORK" footer={props.footer} showFooter={showFooter} />
+      <DynamicCaptionBar words={props.words} lang={props.lang} ds={ds} />
+      {showFooter && props.footer && (
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 52,
+            textAlign: "center",
+            fontFamily: KIT_FONT_UI,
+            fontSize: 21,
+            fontWeight: 700,
+            color: "rgba(255,255,255,0.72)",
+            textShadow: "0 2px 10px rgba(0,0,0,0.85)",
+            pointerEvents: "none",
+            zIndex: 45,
+          }}
+        >
+          {props.footer}
+        </div>
+      )}
     </AbsoluteFill>
   );
 };
