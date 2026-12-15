@@ -131,14 +131,14 @@ def _listen_short_segment_gemini(
         "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
     }
 
-    deadline = time.monotonic() + 28.0
+    deadline = time.monotonic() + 18.0
     for api_key in keys[:2]:
-        for model in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-3.8-flash", "gemini-3.5-flash"):
+        for model in ("gemini-3.8-flash", "gemini-3.5-flash"):
             if time.monotonic() > deadline:
                 break
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
             try:
-                with httpx.Client(timeout=22) as client:
+                with httpx.Client(timeout=15) as client:
                     r = client.post(url, json=payload)
                 if r.status_code != 200:
                     continue

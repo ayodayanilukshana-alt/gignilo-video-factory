@@ -200,7 +200,7 @@ def _render_lightning_bundle(
     jobs: list[dict],
     work: Path,
     out_name: str,
-    fps: int = 30,
+    fps: int = 24,
     voice: str = "auto",
     allow_edge_fallback: bool | None = None,
     format_id: str = "cinema_vox",
@@ -312,6 +312,7 @@ def _render_lightning_bundle(
             if sfx != "none":
                 cut_events.append((round(float(sh.get("start_s", 0.0)), 2), sfx))
 
+    fps = min(24, int(fps or 24))
     props = {
         "styleId": style_id,
         "formatId": creative_meta["format_id"],
@@ -335,7 +336,8 @@ def _render_lightning_bundle(
     subprocess.run(
         [
             npx, "remotion", "render", "src/index.ts", "MotionStudio", str(silent_mp4),
-            f"--props={props_path}", "--codec=h264", "--crf=22", "--x264-preset=veryfast",
+            f"--props={props_path}", "--codec=h264", "--image-format=jpeg", "--jpeg-quality=85",
+            "--crf=23", "--x264-preset=ultrafast",
             f"--concurrency={conc}", "--pixel-format=yuv420p", "--muted",
         ],
         cwd=str(ENGINE),
@@ -366,7 +368,7 @@ def _render_lightning_bundle(
     }
 
 
-def run_smoke_agent(db: TursoDB, lang: str = "si", style: str = "tactile_editorial", fps: int = 30, voice: str = "auto", allow_edge_fallback: bool | None = None) -> None:
+def run_smoke_agent(db: TursoDB, lang: str = "si", style: str = "tactile_editorial", fps: int = 24, voice: str = "auto", allow_edge_fallback: bool | None = None) -> None:
     router = RelayRouter(db)
     sample = json.loads((ROOT / "factory" / "samples" / f"phase1_{lang}.json").read_text(encoding="utf-8"))
     tdate = ist_today()
@@ -388,7 +390,7 @@ def run_autonomous_agent_episode(
     db: TursoDB,
     slot: str,
     style: str = "auto",
-    fps: int = 30,
+    fps: int = 24,
     voice: str = "auto",
     allow_edge_fallback: bool | None = None,
     fmt: str = "auto",
@@ -466,7 +468,7 @@ def run_autonomous_agent_episode(
         has_today = any(str(x.get("title") or "").startswith(f"[TREND {tdate}]") for x in pool)
         if not has_today or len(pool) < 4:
             log.info("🔥 V31 Live Radar: scanning TODAY's (%s) YouTube/FB/Google trends + fresh unseen stories for %s...", tdate, region.upper())
-            harvest_facts(db, limit_wiki=16, region=region, genre_hint=genre, include_trends=True)
+            harvest_facts(db, limit_wiki=8, region=region, genre_hint=genre, include_trends=True)
             pool = _query_unseen_pool()
 
         # AI Viral Entertainment Judge (strictly chooses from 100% NEVER-USED candidates!)
@@ -586,7 +588,7 @@ def main() -> None:
     p.add_argument("--slot", default="tt_lk")
     p.add_argument("--style", default="auto")
     p.add_argument("--format", default="auto")
-    p.add_argument("--fps", type=int, default=30)
+    p.add_argument("--fps", type=int, default=24)
     p.add_argument("--voice", default="auto")
     p.add_argument("--skip-if-ready", action="store_true")
     p.add_argument("--allow-edge-fallback", action="store_true")

@@ -22,7 +22,7 @@ on:
       fps:
         description: "Frame rate"
         required: true
-        default: "30"
+        default: "24"
         type: choice
         options:
           - "30"
@@ -106,7 +106,7 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.has_videos == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:

@@ -13,6 +13,7 @@ import hashlib
 import logging
 import random
 import re
+import time
 import xml.etree.ElementTree as ET
 import httpx
 from factory.turso import TursoDB
@@ -232,7 +233,7 @@ def _extract_og_image_and_lead(url: str) -> tuple[str, str]:
     if not url or not url.startswith("http") or "news.google.com/rss" in url:
         return "", ""
     try:
-        with httpx.Client(timeout=8, headers=UA, follow_redirects=True) as client:
+        with httpx.Client(timeout=4, headers=UA, follow_redirects=True) as client:
             r = client.get(url)
         if r.status_code != 200 or "text/html" not in (r.headers.get("content-type") or "").lower():
             return "", ""
@@ -306,7 +307,7 @@ def _fetch_youtube_trending_region(reg: str) -> list[dict]:
 
 def _fetch_wiki_extract_by_title(title: str) -> dict | None:
     try:
-        with httpx.Client(timeout=16, headers=UA, follow_redirects=True) as client:
+        with httpx.Client(timeout=9, headers=UA, follow_redirects=True) as client:
             r = client.get(
                 "https://en.wikipedia.org/w/api.php",
                 params={
@@ -350,7 +351,7 @@ def _fetch_wiki_extract_by_title(title: str) -> dict | None:
 def _wiki_search_titles(query: str, limit: int = 6, max_offset: int = 12) -> list[str]:
     offset = random.choice([0, 0, 0, 5, min(10, max_offset)])
     try:
-        with httpx.Client(timeout=16, headers=UA) as client:
+        with httpx.Client(timeout=9, headers=UA) as client:
             r = client.get(
                 "https://en.wikipedia.org/w/api.php",
                 params={
@@ -392,7 +393,7 @@ def _infer_trend_genre(title: str, default_genre: str) -> str:
 def harvest_live_regional_trends(
     db: TursoDB,
     regions: list[str] | None = None,
-    max_per_region: int = 8,
+    max_per_region: int = 5,
 ) -> int:
     """
     V30 Live Daily 3-Platform Country Trend Radar:
@@ -405,6 +406,7 @@ def harvest_live_regional_trends(
     cols = _table_columns(db)
     target_regions = regions or ["lk", "in", "ww"]
     today_str = _ist_today_str()
+    deadline = time.monotonic() + 45.0
     added = 0
 
     for reg in target_regions:
@@ -447,17 +449,17 @@ def harvest_live_regional_trends(
         # B) Google Trends Daily RSS + Facebook/YouTube/Social Viral RSS
         feeds = list(TREND_RSS_FEEDS.get(reg) or [])
         for feed_url, default_genre, f_reg, source_label in feeds:
-            if reg_added >= max_per_region:
+            if reg_added >= max_per_region or time.monotonic() > deadline:
                 break
             try:
-                with httpx.Client(timeout=16, headers=UA, follow_redirects=True) as client:
+                with httpx.Client(timeout=9, headers=UA, follow_redirects=True) as client:
                     r = client.get(feed_url)
                 if r.status_code != 200 or not r.text.strip():
                     continue
                 root = ET.fromstring(r.text)
-                items = root.findall(".//item")[:10]
+                items = root.findall(".//item")[:5]
                 for it in items:
-                    if reg_added >= max_per_region:
+                    if reg_added >= max_per_region or time.monotonic() > deadline:
                         break
                     raw_title = _strip_html(it.findtext("title") or "")
                     clean_title = re.sub(r"\s*[-|]\s*[^-|]{2,42}$", "", raw_title).strip()

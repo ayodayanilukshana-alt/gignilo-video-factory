@@ -87,7 +87,7 @@ RULE #0 — VIRAL ENTERTAINMENT STORYTELLING ONLY (NEVER A BORING PRODUCT AD OR 
 
 RULE #2 — VARIED NON-TEMPLATE STORYTELLING (ZERO REPEATED OPENERS OR ROBOTIC BRIDGES!):
 - NEVER reuse robotic templates like `"It all started when..."` or `"Just like that..."` on every video! Vary your narrative voice naturally (Cold Open Mystery, Shocking Fact, Human Underdog Story, Myth Buster, Countdown Twist).
-- Take comfortable time (**68 to 82 seconds total, ~170 to 205 words**) so the story NEVER feels rushed or choppy!
+- Keep it crisp and magnetic (**52 to 65 seconds total, ~135 to 160 words**) — fast, clear, zero filler!
 - Focus on **ONE single clear story** from <SOURCE_EXTRACT>. NEVER mash two unrelated things together (e.g., never randomly talk about a football match inside a mythology story!).
 - Introduce WHO / WHERE / WHEN clearly BEFORE saying what happened to them!
 - Connect EVERY sentence to the previous sentence with clear spoken cause-and-effect bridges:
@@ -95,7 +95,7 @@ RULE #2 — VARIED NON-TEMPLATE STORYTELLING (ZERO REPEATED OPENERS OR ROBOTIC B
   * Hinglish: `"Kahani shuru hoti hai..."` → `"Isi wajah se..."` → `"Par tabhi ek aisa twist aaya..."` → `"Aur aakhir mein..."`
   * English: `"It all started when..."` → `"Because of that..."` → `"But then something nobody expected happened..."` → `"In the end..."`
 
-STRICT 6-BEAT CONNECTED ARCHITECTURE (~170–205 words = 68–82 seconds!):
+STRICT 6-BEAT CONNECTED ARCHITECTURE (~135–160 words = 52–65 seconds!):
 - Beat 0 ("hook", 5-7s, 14-20 words): ONE crystal-clear, super-interesting spoken hook question or surprising fact from <SOURCE_EXTRACT>. Instant understanding! NEVER open with "Here are", "Did you know", "In today's video", or "ඔබ දන්නවද".
 - Beat 1 ("context", 14-18s, 36-46 words): Calmly and clearly introduce the main person/place/year and set up the whole situation so the listener sees the full picture clearly.
 - Beat 2 ("escalation", 16-20s, 42-54 words): Step-by-step what happened next! Each sentence MUST directly explain the consequence of the previous sentence ("මේ නිසා...", "හැබැයි ඊළඟට..."). Build genuine curiosity!
@@ -217,7 +217,7 @@ def write_and_verify_script(
             if isinstance(a, dict):
                 a["display"] = _clean_banned(str(a.get("display") or ""), lang)
                 a["spoken"] = _clean_banned(str(a.get("spoken") or a["display"]), lang)
-        last_lint = lint_script(script, lang, min_sec=36.0, max_sec=76.0)
+        last_lint = lint_script(script, lang, min_sec=32.0, max_sec=70.0)
         if last_lint["ok"]:
             break
         log.warning("V23 Pre-TTS Linter failed attempt %d: %s", attempt + 1, last_lint["errors"])
