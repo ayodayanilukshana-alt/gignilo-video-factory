@@ -265,13 +265,14 @@ const CleanOutroShot: React.FC<{
   const { fps } = useVideoConfig();
   const fade = interpolate(frame, [0, 10], [0, 1], { extrapolateRight: "clamp" });
   const rise = spring({ frame, fps, config: { damping: 18, stiffness: 160 } });
-  const src = shot.media_file ? staticFile(`cache/${shot.media_file}`) : "";
+  const kind = detectMediaKind(shot.media_file, shot.media_type);
+  const src = shot.media_file && kind === "image" ? staticFile(`cache/${shot.media_file}`) : "";
   const handle = cleanLabelText(shot.outro_handle) || "@GigniloBot";
   const sub = cleanLabelText(shot.outro_sub) || (lang === "si" ? "Telegram Bot & Channels • 24/7 Free" : "Telegram Bot & Channels • 24/7 Free");
   const pill = cleanLabelText(shot.outro_pill) || (lang === "si" ? "Apply කරන්න සල්ලි ගෙවන්න එපා" : "Never pay to apply");
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#07090F", opacity: fade, overflow: "hidden" }}>
+    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 35%, #111827 0%, #07090F 78%)", opacity: fade, overflow: "hidden" }}>
       {src && (
         <AbsoluteFill style={{ transform: "scale(1.15)", filter: "blur(28px) brightness(0.22)" }}>
           <Img src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -420,7 +421,7 @@ export const MotionStudioEpisode: React.FC<MotionStudioProps> = (props) => {
           <Sequence key={shot.id || idx} from={start} durationInFrames={holdUnder}>
             {shot.type === "clean_outro" || shot.type === "brand_outro" ? (
               <CleanOutroShot shot={shot} lang={props.lang} />
-            ) : shot.type === "photo_focus" ? (
+            ) : shot.type === "photo_focus" && detectMediaKind(shot.media_file, shot.media_type) === "image" ? (
               <PhotoFocusShot shot={shot} lang={props.lang} idx={idx} fadeIn={fadeIn} />
             ) : (
               <CinemaClipShot shot={shot} lang={props.lang} idx={idx} fadeIn={fadeIn} />

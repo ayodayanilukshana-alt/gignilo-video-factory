@@ -219,15 +219,42 @@ def _render_lightning_bundle(
     shots_ready = populate_scene_media(
         shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic
     )
-    # Clean Cinema Media Continuity Guard: if any shot missed media, reuse the nearest real clip from the SAME section (story vs work) so ZERO blank dark frames ever appear!
-    story_media = [(s["media_file"], s.get("media_type", "image")) for s in shots_ready if int(s.get("act", 0)) < 4 and s.get("media_file")]
-    work_media = [(s["media_file"], s.get("media_type", "video")) for s in shots_ready if int(s.get("act", 0)) >= 4 and s.get("media_file")]
+    # Clean Cinema Media Continuity Guard: verify real files on disk, lock exact media_type by extension,
+    # and NEVER assign an .mp4 video file to `clean_outro`!
+    def _valid_cached(fname: str | None) -> bool:
+        if not fname:
+            return False
+        fp = cache_dir / str(fname)
+        return fp.exists() and fp.stat().st_size > 4000
+
+    def _ext_kind(fname: str) -> str:
+        low = fname.lower()
+        return "video" if low.endswith((".mp4", ".webm", ".mov")) else "image"
+
+    for sh in shots_ready:
+        mf = sh.get("media_file")
+        if mf and _valid_cached(mf):
+            sh["media_type"] = _ext_kind(mf)
+        else:
+            sh["media_file"] = ""
+            sh["media_type"] = "image"
+
+    story_media = [(s["media_file"], s["media_type"]) for s in shots_ready if int(s.get("act", 0)) < 4 and s.get("media_file")]
+    work_media = [(s["media_file"], s["media_type"]) for s in shots_ready if int(s.get("act", 0)) >= 4 and s.get("media_file") and s.get("type") != "clean_outro"]
+    img_only = [(s["media_file"], "image") for s in shots_ready if s.get("media_file") and s.get("media_type") == "image"]
+
     for i_m, sh in enumerate(shots_ready):
+        if sh.get("type") in ("clean_outro", "brand_outro"):
+            # Outro accepts ONLY an image backdrop (or empty for clean dark gradient) — NEVER an .mp4!
+            if sh.get("media_type") != "image":
+                sh["media_file"] = img_only[-1][0] if img_only else ""
+                sh["media_type"] = "image"
+            continue
         if not sh.get("media_file"):
             pool_m = story_media if int(sh.get("act", 0)) < 4 else (work_media or story_media)
             if pool_m:
                 sh["media_file"], sh["media_type"] = pool_m[i_m % len(pool_m)]
-            elif sh.get("type") != "clean_outro":
+            else:
                 sh["type"] = "cinema_clip"
 
     # 5. Bind shots strictly onto exact spoken phrase timestamps + unclipped outro tail!
