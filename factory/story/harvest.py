@@ -583,5 +583,27 @@ def harvest_facts(
             wiki_added += 1
             total_added += 1
 
-    log.info("V30 Daily Trend & Viral Harvest complete: +%d items added!", total_added)
+    # If still fewer than limit_wiki added, pull fresh deep Wikipedia search stories across 13 viral pillars!
+    if wiki_added < limit_wiki:
+        cat_keys = list(CATEGORY_DISCOVERY_QUERIES.keys())
+        random.shuffle(cat_keys)
+        for cg in cat_keys:
+            if wiki_added >= limit_wiki:
+                break
+            qs = list(CATEGORY_DISCOVERY_QUERIES[cg])
+            random.shuffle(qs)
+            for q_txt, q_reg in qs[:1]:
+                for wt in _wiki_search_titles(q_txt, limit=6, max_offset=30):
+                    if wiki_added >= limit_wiki:
+                        break
+                    if wt.lower() in seen_titles:
+                        continue
+                    seen_titles.add(wt.lower())
+                    art = _fetch_wiki_extract_by_title(wt)
+                    if art and _insert_fact(db, cols, url=art["url"], host=art["host"], title=art["title"], genre=cg, region=q_reg, extract=art["extract"], license_note=art["license_note"], initial_used=0):
+                        wiki_added += 1
+                        total_added += 1
+                        break
+
+    log.info("V31 Daily Trend & Infinite Viral Harvest complete: +%d brand-new unseen items added!", total_added)
     return total_added

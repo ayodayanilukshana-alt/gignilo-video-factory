@@ -537,14 +537,19 @@ def populate_scene_media(
             return _claim((fname, "image"))
         return None
 
+    V26_MEDIA_TYPES = {
+        "full_broll", "dual_video_split", "polaroid_stack", "media_card",
+        "media_mosaic", "doc_highlight", "social_post_card", "clapper_filmstrip",
+    }
+
     def _process_one(sc: dict) -> dict:
         sc2 = dict(sc)
-        if sc2.get("type") == "clean_outro":
+        if sc2.get("type") not in V26_MEDIA_TYPES:
             return sc2
 
         act_num = int(sc2.get("act", 0))
         ent = str(sc2.get("entity_name") or "").strip()
-        spoken_line = str(sc2.get("spoken_line") or sc2.get("label") or sc2.get("headline") or "").strip()
+        spoken_line = str(sc2.get("spoken_line") or sc2.get("headline") or "").strip()
         mood = str(sc2.get("shot_mood") or "").strip()
         q = str(sc2.get("media_query") or "").strip()
         kind = str(sc2.get("media_kind") or "video").lower()
@@ -554,7 +559,6 @@ def populate_scene_media(
             got = _try_source_pool(spoken_line, mood, ent)
             if got:
                 sc2["media_file"], sc2["media_type"] = got
-                sc2["type"] = "photo_focus"
 
         # Tier 1B: Exact Disambiguated Entity Photo (Wikipedia -> Live Web Exact Search -> Wikimedia)
         if ent and not sc2.get("media_file"):
@@ -566,12 +570,11 @@ def populate_scene_media(
             claimed = _claim(ent_res)
             if claimed:
                 sc2["media_file"], sc2["media_type"] = claimed
-                sc2["type"] = "photo_focus"
 
-        # Tier 2 & 3: Photo vs Moving Video Search (ALL strictly screened >= 8/10 against `spoken_line`!)
+        # Tier 2 & 3: Strict >= 8/10 Vision-Screened Real Photos & HD Videos (ZERO wrong/off-topic stock!)
         if q and not sc2.get("media_file"):
             res = None
-            if kind == "photo" or sc2.get("type") == "photo_focus":
+            if kind == "photo" or sc2.get("type") in ("polaroid_stack", "doc_highlight", "clapper_filmstrip"):
                 res = (
                     _fetch_verified_web_images(q, cache_dir, used_web_urls, router, story_topic=story_topic, spoken_line=spoken_line, shot_mood=mood, entity_name=ent)
                     or fetch_wikimedia_commons_image(q, cache_dir, used_web_urls, router, story_topic=story_topic, spoken_line=spoken_line, shot_mood=mood, entity_name=ent)
@@ -587,29 +590,25 @@ def populate_scene_media(
             if claimed:
                 sc2["media_file"], sc2["media_type"] = claimed
 
-        # Tier 4: Story-Beat Verified Source Pool Rescue OR Fresh Work Video Rescue (NEVER unverified!)
-        if not sc2.get("media_file"):
-            if act_num < 4:
-                got = _try_source_pool(spoken_line, mood, ent)
-                if got:
-                    sc2["media_file"], sc2["media_type"] = got
-                    sc2["type"] = "photo_focus"
-            else:
-                work_fallbacks = [
-                    "freelancer typing laptop modern desk",
-                    "video editor dual monitor studio",
-                    "graphic designer drawing tablet laptop",
-                    "programmer coding computer screen night",
-                    "hands texting smartphone warm room",
-                ]
-                import random as _rnd
-                _rnd.shuffle(work_fallbacks)
-                for wf in work_fallbacks[:2]:
-                    res_w = _fetch_verified_pixabay(wf, "video", cache_dir, px_key, used_px_ids, router, story_topic="remote work freelancing", spoken_line=spoken_line, shot_mood="work")
-                    claimed_w = _claim(res_w)
-                    if claimed_w:
-                        sc2["media_file"], sc2["media_type"] = claimed_w
-                        break
+        # Secondary & tertiary media slots (STRICT distinct >= 8/10 verified real photos only!)
+        for qk, ek, fk, tk in [
+            ("media_query_2", "entity_name_2", "media_file_2", "media_type_2"),
+            ("media_query_3", "entity_name_3", "media_file_3", "media_type_3"),
+        ]:
+            ent_s = str(sc2.get(ek) or "").strip()
+            qs = str(sc2.get(qk) or "").strip()
+            claimed_s = None
+            if ent_s:
+                claimed_s = _claim(fetch_entity_photo(ent_s, cache_dir, used_files, router, story_topic=story_topic, spoken_line=spoken_line, shot_mood=mood))
+            if not claimed_s and qs:
+                res_s = (
+                    _fetch_verified_web_images(qs, cache_dir, used_web_urls, router, story_topic=story_topic, spoken_line=spoken_line, shot_mood=mood)
+                    or fetch_wikimedia_commons_image(qs, cache_dir, used_web_urls, router, story_topic=story_topic, spoken_line=spoken_line, shot_mood=mood)
+                    or _fetch_verified_pixabay(qs, "photo", cache_dir, px_key, used_px_ids, router, story_topic=story_topic, spoken_line=spoken_line, shot_mood=mood)
+                )
+                claimed_s = _claim(res_s)
+            if claimed_s:
+                sc2[fk], sc2[tk] = claimed_s
 
         return sc2
 

@@ -378,6 +378,44 @@ def bind_shots_to_phrases(
             sc["duration_s"] = round(max(1.2, s_en - s_st), 3)
             timed_scenes.append(sc)
 
+    # V31 Fast-Cut Enforcer (<= 3.4s max hold on non-outro shots -> crisp V26.1 rhythm, NEVER uses one fixed widget!)
+    fast_scenes: list[dict] = []
+    split_pool = ["quote_spotlight", "stat_slam", "typing_notes", "echo_wall", "sparkle_pop", "kinetic_marquee"]
+    trans_pool = ["zoom-punch", "whip-left", "flash", "whip-up", "whip-right"]
+    for sc in timed_scenes:
+        dur = float(sc["end_s"]) - float(sc["start_s"])
+        is_outro = sc.get("type") == "brand_outro"
+        if is_outro or dur <= 3.5:
+            fast_scenes.append(sc)
+            continue
+        n_parts = max(2, int(round(dur / 2.6)))
+        step = dur / n_parts
+        for pi in range(n_parts):
+            sub_st = round(float(sc["start_s"]) + pi * step, 3)
+            sub_en = round(float(sc["end_s"]) if pi == n_parts - 1 else (float(sc["start_s"]) + (pi + 1) * step), 3)
+            if pi == 0:
+                p0 = dict(sc)
+                p0["start_s"], p0["end_s"], p0["duration_s"] = sub_st, sub_en, round(max(1.0, sub_en - sub_st), 3)
+                fast_scenes.append(p0)
+            else:
+                win_w = [str(w["disp"]) for w in aligned_words if sub_st - 0.15 <= float(w["start"]) <= sub_en]
+                phrase = " ".join(win_w[:5]).rstrip(",.;:") if win_w else str(sc.get("headline") or "")
+                t_sp = split_pool[(len(fast_scenes) + pi + int(sc.get("act", 0))) % len(split_pool)]
+                if fast_scenes and fast_scenes[-1].get("type") == t_sp:
+                    t_sp = split_pool[(len(fast_scenes) + pi + 2) % len(split_pool)]
+                fast_scenes.append({
+                    "act": sc["act"], "type": t_sp,
+                    "mode": "light" if fast_scenes[-1].get("mode") == "dark" else "dark",
+                    "transition": trans_pool[(len(fast_scenes) + pi) % len(trans_pool)],
+                    "start_s": sub_st, "end_s": sub_en, "duration_s": round(max(0.95, sub_en - sub_st), 3),
+                    "headline": phrase,
+                    "subtext": " ".join(win_w[5:10]).rstrip(",.;:") if len(win_w) > 5 else "",
+                    "stat_value": win_w[0] if (t_sp == "stat_slam" and win_w) else "",
+                    "stat_label": phrase,
+                    "bg_word": "WATCH",
+                })
+    timed_scenes = fast_scenes
+
     if timed_scenes:
         last_word_end = float(aligned_words[-1]["end"]) if aligned_words else total_audio_dur
         final_end = max(timed_scenes[-1]["end_s"] + 0.65, total_audio_dur + 0.45, last_word_end + 1.55)

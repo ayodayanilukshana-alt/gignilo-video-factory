@@ -85,70 +85,108 @@ def _pick_rotated_style(db: TursoDB, requested: str, slot: str, tdate: str) -> s
     return chosen
 
 
-def _load_recent_video_history(db: TursoDB, slot: str, limit: int = 25) -> list[dict]:
-    """Reads recent video history from Turso to enforce genre diversity & multi-angle trend anti-spam!"""
+def _load_all_time_history(db: TursoDB, lang: str, limit: int = 2000) -> dict:
+    """
+    V31 PERMANENT NEVER-REPEAT MEMORY LOADER:
+    Loads ALL-TIME past rendered videos & story_memory for this language so an idea/topic
+    can NEVER repeat at any time (today, next week, or next year!).
+    """
+    out = {
+        "recent": [],
+        "used_titles_low": set(),
+        "used_entities_low": set(),
+        "used_urls": set(),
+        "used_token_sets": [],
+        "recent_blueprints": [],
+    }
     if not db or not db.enabled:
-        return []
+        return out
     try:
         rows = db.execute(
             "SELECT slot_key, target_date, genre, script_json FROM vf_videos WHERE status != 'voided' ORDER BY id DESC LIMIT ?",
             [limit],
         )
     except Exception:
-        return []
-    hist: list[dict] = []
+        rows = []
+
+    stop_toks = {"trend", "sri", "lanka", "india", "world", "history", "story", "news", "viral", "video", "today", "2025", "2026", "2027", "match", "report"}
     for r in rows:
+        slot_k = str(r.get("slot_key") or "")
+        row_lang = "si" if "lk" in slot_k else ("hi" if "in" in slot_k else "en")
         meta = {}
         try:
             meta = json.loads(str(r.get("script_json") or "{}"))
         except Exception:
             pass
+        studio_m = meta.get("_studio") if isinstance(meta.get("_studio"), dict) else {}
+        bp_id = str(studio_m.get("blueprint_id") or "")
+        if bp_id and len(out["recent_blueprints"]) < 8:
+            out["recent_blueprints"].append(bp_id)
+
+        title = str(meta.get("source_title") or "").strip()
+        ent = str(meta.get("primary_entity") or "").strip()
+        src_u = str(meta.get("source_url") or "").strip()
         g_raw = str(r.get("genre") or "").split("•")[0].strip().lower()
-        hist.append({
-            "slot_key": str(r.get("slot_key") or ""),
-            "target_date": str(r.get("target_date") or ""),
-            "genre": g_raw,
-            "title": str(meta.get("source_title") or ""),
-            "primary_entity": str(meta.get("primary_entity") or "").lower(),
-            "story_angle": str(meta.get("story_angle") or ""),
-            "style_vibe": str(((meta.get("_studio") or {}).get("style_vibe")) or ""),
-            "tokens": set(re.findall(r"[a-z0-9]{4,}", f"{meta.get('source_title','')} {meta.get('primary_entity','')}".lower())),
-        })
-    return hist
+        clean_t = re.sub(r"^\[TREND[^\]]*\]\s*", "", title, flags=re.I).strip().lower()
+        toks = set(re.findall(r"[a-z0-9]{4,}", f"{clean_t} {ent.lower()}")) - stop_toks
+
+        if len(out["recent"]) < 30:
+            out["recent"].append({
+                "slot_key": slot_k,
+                "lang": row_lang,
+                "target_date": str(r.get("target_date") or ""),
+                "genre": g_raw,
+                "title": title,
+                "primary_entity": ent.lower(),
+                "blueprint_id": bp_id,
+            })
+
+        # Permanent Never-Repeat lock per language!
+        if row_lang == lang:
+            if clean_t:
+                out["used_titles_low"].add(clean_t)
+            if ent:
+                out["used_entities_low"].add(ent.lower())
+            if src_u:
+                out["used_urls"].add(src_u)
+            if len(toks) >= 2:
+                out["used_token_sets"].append(toks)
+
+    # Also read `story_memory` table for extra all-time protection!
+    try:
+        mrows = db.execute("SELECT entity_keys, hook_text, source_id FROM story_memory WHERE lang = ? ORDER BY id DESC LIMIT 1000", [lang])
+        for mr in mrows:
+            try:
+                eks = json.loads(str(mr.get("entity_keys") or "[]"))
+                for ek in eks:
+                    if isinstance(ek, str) and len(ek.strip()) >= 4:
+                        out["used_entities_low"].add(ek.strip().lower())
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return out
 
 
-def _check_trend_angle_policy(cand: dict, recent_hist: list[dict], slot: str) -> tuple[bool, str]:
-    """
-    Anti-Repetition & Multi-Angle Trend Guard:
-      - If a trending event (e.g. 'SL vs India') was NEVER covered -> OK (default angle).
-      - If covered ONCE recently -> ALLOW ONLY a completely different angle (historic flashback /
-        untold player backstory / obscure rule) — NEVER re-explain the same match!
-      - If covered >= 2 times recently -> HARD SKIP so we NEVER beat the same trend to death!
-    """
-    cand_title = str(cand.get("title") or "")
-    cand_tokens = set(re.findall(r"[a-z0-9]{4,}", cand_title.lower())) - {"trend", "sri", "lanka", "india", "world", "history", "story", "news"}
-    if not cand_tokens:
-        return True, ""
-    slot_hist = [h for h in recent_hist if h["slot_key"] == slot or h["slot_key"][:5] == slot[:5]]
-    matches = []
-    for h in slot_hist[:14]:
-        overlap = cand_tokens & h["tokens"]
-        if len(overlap) >= 2 or (cand_title.lower() == h["title"].lower() and cand_title):
-            matches.append(h)
-
-    if len(matches) == 0:
-        return True, ""
-    if len(matches) >= 2:
-        log.info("🚫 Trend Anti-Spam Guard skipped '%s' (already covered %dx recently!)", cand_title[:60], len(matches))
-        return False, ""
-
-    # Covered once -> ONLY allow a distinct fresh angle (e.g. historic flashback / player untold story)
-    prev_angle = matches[0].get("story_angle") or "current_event_explainer"
-    return True, (
-        f"IMPORTANT: We ALREADY covered '{matches[0].get('title')}' using angle '{prev_angle}'. "
-        "DO NOT repeat or re-explain the same event/match! Tell a COMPLETELY DIFFERENT angle — such as a "
-        "historic past flashback, an untold personal player backstory, or an unbelievable hidden record related to it!"
-    )
+def _is_idea_permanently_used(cand: dict, mem: dict) -> bool:
+    """Returns True if this idea/topic/URL/entity has EVER been covered before in this language!"""
+    if int(cand.get("used") or 0) >= 1:
+        return True
+    url = str(cand.get("url") or "").strip()
+    if url and url in mem["used_urls"]:
+        return True
+    raw_t = str(cand.get("title") or "").strip()
+    clean_t = re.sub(r"^\[TREND[^\]]*\]\s*", "", raw_t, flags=re.I).strip().lower()
+    if clean_t and (clean_t in mem["used_titles_low"] or clean_t in mem["used_entities_low"]):
+        return True
+    stop_toks = {"trend", "sri", "lanka", "india", "world", "history", "story", "news", "viral", "video", "today", "2025", "2026", "2027", "match", "report"}
+    c_toks = set(re.findall(r"[a-z0-9]{4,}", clean_t)) - stop_toks
+    if len(c_toks) >= 2:
+        for past_toks in mem["used_token_sets"]:
+            overlap = c_toks & past_toks
+            if len(overlap) >= 2 and (len(overlap) / max(1, min(len(c_toks), len(past_toks))) >= 0.5):
+                return True
+    return False
 
 
 def _render_lightning_bundle(
@@ -167,7 +205,7 @@ def _render_lightning_bundle(
     allow_edge_fallback: bool | None = None,
     format_id: str = "cinema_vox",
     prebuilt_shots: list[dict] | None = None,
-    avoid_recent_vibes: list[str] | None = None,
+    avoid_recent_blueprints: list[str] | None = None,
 ) -> dict:
     """
     V24 Flipped Zero-Delay Pipeline + Pure Python/FFmpeg Lightning Renderer (~20-35 seconds!):
@@ -211,7 +249,7 @@ def _render_lightning_bundle(
         creative_meta = {"format_id": format_id, "anim_style": "snappy_whip", "custom_palette": None}
     else:
         shots, creative_meta = plan_studio_shots(
-            router, script, style_id, jobs, lang=lang, region=region, format_id=format_id, beat_durations=beat_durations, avoid_recent_vibes=avoid_recent_vibes,
+            router, script, style_id, jobs, lang=lang, region=region, format_id=format_id, beat_durations=beat_durations, avoid_recent_blueprints=avoid_recent_blueprints,
         )
 
     # 4. V30 Exact Real-Photo & HD Video Fetch (passes TODAY's scraped trend images directly to Vision Gate!)
@@ -220,8 +258,11 @@ def _render_lightning_bundle(
     shots_ready = populate_scene_media(
         shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic, trend_image_urls=trend_imgs
     )
-    # Clean Cinema Media Continuity Guard: verify real files on disk, lock exact media_type by extension,
-    # and NEVER assign an .mp4 video file to `clean_outro`!
+    # V31 EXACT-MEDIA-ONLY GUARD:
+    # 1) Verify every media file exists on disk (>4KB) and lock exact media_type by extension.
+    # 2) NEVER recycle/fake an image onto a shot that failed the >=8/10 Vision Gate — instead cleanly
+    #    convert it to one of THIS blueprint's own crisp V26.1 After-Effects motion graphics!
+    # 3) NEVER allow duplicate images on dual_video_split / polaroid_stack / media_mosaic!
     def _valid_cached(fname: str | None) -> bool:
         if not fname:
             return False
@@ -229,34 +270,35 @@ def _render_lightning_bundle(
         return fp.exists() and fp.stat().st_size > 4000
 
     def _ext_kind(fname: str) -> str:
-        low = fname.lower()
-        return "video" if low.endswith((".mp4", ".webm", ".mov")) else "image"
+        return "video" if fname.lower().endswith((".mp4", ".webm", ".mov")) else "image"
 
-    for sh in shots_ready:
-        mf = sh.get("media_file")
-        if mf and _valid_cached(mf):
-            sh["media_type"] = _ext_kind(mf)
-        else:
-            sh["media_file"] = ""
-            sh["media_type"] = "image"
-
-    story_media = [(s["media_file"], s["media_type"]) for s in shots_ready if int(s.get("act", 0)) < 4 and s.get("media_file")]
-    work_media = [(s["media_file"], s["media_type"]) for s in shots_ready if int(s.get("act", 0)) >= 4 and s.get("media_file") and s.get("type") != "clean_outro"]
-    img_only = [(s["media_file"], "image") for s in shots_ready if s.get("media_file") and s.get("media_type") == "image"]
-
+    bp_ae_pool = list(creative_meta.get("ae_pool") or ["quote_spotlight", "typing_notes", "sparkle_pop", "echo_wall", "stat_slam"])
     for i_m, sh in enumerate(shots_ready):
-        if sh.get("type") in ("clean_outro", "brand_outro"):
-            # Outro accepts ONLY an image backdrop (or empty for clean dark gradient) — NEVER an .mp4!
-            if sh.get("media_type") != "image":
-                sh["media_file"] = img_only[-1][0] if img_only else ""
-                sh["media_type"] = "image"
-            continue
-        if not sh.get("media_file"):
-            pool_m = story_media if int(sh.get("act", 0)) < 4 else (work_media or story_media)
-            if pool_m:
-                sh["media_file"], sh["media_type"] = pool_m[i_m % len(pool_m)]
+        for fk, tk in [("media_file", "media_type"), ("media_file_2", "media_type_2"), ("media_file_3", "media_type_3")]:
+            mf = sh.get(fk)
+            if mf and _valid_cached(mf):
+                sh[tk] = _ext_kind(mf)
             else:
-                sh["type"] = "cinema_clip"
+                sh[fk] = ""
+                sh[tk] = "image"
+
+        st = str(sh.get("type") or "")
+        # Prevent duplicate image on multi-panel shots if distinct 2nd photo wasn't verified!
+        if st in ("dual_video_split", "polaroid_stack") and sh.get("media_file") and not sh.get("media_file_2"):
+            sh["type"] = "full_broll" if sh.get("media_type") == "video" else "media_card"
+        elif st == "media_mosaic" and sh.get("media_file") and not (sh.get("media_file_2") and sh.get("media_file_3")):
+            sh["type"] = "media_card"
+
+        # If a media shot has NO verified >=8/10 real photo/video, upgrade to THIS blueprint's AE motion graphic!
+        if sh.get("type") in MEDIA_SHOT_TYPES and not sh.get("media_file"):
+            t_up = bp_ae_pool[i_m % len(bp_ae_pool)]
+            sh["type"] = t_up
+            if t_up in ("neon_pill_grid", "playlist_card", "step_checklist") and not sh.get("items"):
+                sh["items"] = [w.rstrip(",.;:") for w in str(sh.get("headline") or "FAST CUT").split()[:4]]
+            if t_up == "stat_slam" and not sh.get("stat_value"):
+                ws_h = str(sh.get("headline") or "").split()
+                sh["stat_value"] = ws_h[0] if ws_h else "KEY"
+                sh["stat_label"] = str(sh.get("headline") or "")
 
     # 5. Bind shots strictly onto exact spoken phrase timestamps + unclipped outro tail!
     timed_shots, total_dur = bind_shots_to_phrases(
@@ -275,7 +317,7 @@ def _render_lightning_bundle(
         "formatId": creative_meta["format_id"],
         "animStyle": creative_meta["anim_style"],
         "customPalette": creative_meta.get("custom_palette"),
-        "designSystem": creative_meta.get("design_system"),
+        "showChrome": bool(creative_meta.get("show_chrome", False)),
         "lang": lang,
         "fps": fps,
         "totalDurationSec": total_dur,
@@ -365,9 +407,10 @@ def run_autonomous_agent_episode(
     region = "lk" if "lk" in slot else ("in" if "in" in slot else "ww")
     lang = "si" if region == "lk" else ("hi" if region == "in" else "en")
 
-    # Enforce category diversity across recent renders so we NEVER repeat the same genre back-to-back!
-    recent_hist = _load_recent_video_history(db, slot, limit=25)
-    recent_slot_genres = [h["genre"] for h in recent_hist if h["slot_key"] == slot][:3]
+    # V31 PERMANENT ALL-TIME NEVER-REPEAT HISTORY & BLUEPRINT ROTATION!
+    mem = _load_all_time_history(db, lang, limit=2000)
+    recent_hist = mem["recent"]
+    recent_slot_genres = [h["genre"] for h in recent_hist if h["slot_key"] == slot][:4]
     genre, lane = pick_genre_and_lane(slot, tdate)
     if genre in recent_slot_genres:
         alt_genres = [g for g in ALL_GENRES if g not in recent_slot_genres]
@@ -381,61 +424,59 @@ def run_autonomous_agent_episode(
     slot_f_off = {"tt_lk": 0, "tt_lk_pm": 2, "yt_in": 1, "yt_in_pm": 4, "yt_gl": 3, "tt_gl": 5, "ig_in": 2}.get(slot, 0)
     format_id = fmt if fmt in FORMAT_ARCHETYPES else FORMAT_ARCHETYPES[(tot_v + slot_f_off) % len(FORMAT_ARCHETYPES)]
 
-    # 1. V30 DAILY COUNTRY LIVE TRENDS (YouTube + Facebook + Google Trends for TODAY!) + Viral Entertainment Judge!
+    # 1. V31 DAILY COUNTRY LIVE TRENDS (YouTube + Facebook + Google) + ZERO-REPEAT PERMANENT LOCK!
     facts = []
     if db.enabled:
-        today_prefix = f"[TREND {tdate}]%"
-        today_trends = db.execute(
-            "SELECT * FROM vf_source_facts WHERE title LIKE ? AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 8",
-            [today_prefix, region],
-        )
-        valid_today = [r for r in today_trends if not is_boring_dictionary_fact(str(r.get("title") or ""), str(r.get("extract") or ""))]
-        if len(valid_today) < 3:
-            log.info("🔥 V30 Live Trend Radar: scanning TODAY's (%s) YouTube, Facebook & Google Trends for %s...", tdate, region.upper())
-            harvest_facts(db, limit_wiki=10, region=region, genre_hint=genre, include_trends=True)
-            today_trends = db.execute(
-                "SELECT * FROM vf_source_facts WHERE title LIKE ? AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 8",
+        def _query_unseen_pool() -> list[dict]:
+            today_prefix = f"[TREND {tdate}]%"
+            today_tr = db.execute(
+                "SELECT * FROM vf_source_facts WHERE title LIKE ? AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 12",
                 [today_prefix, region],
             )
-            valid_today = [r for r in today_trends if not is_boring_dictionary_fact(str(r.get("title") or ""), str(r.get("extract") or ""))]
+            recent_tr = db.execute(
+                "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY id DESC LIMIT 8",
+                [region],
+            )
+            loc_st = db.execute(
+                "SELECT * FROM vf_source_facts WHERE region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY RANDOM() LIMIT 6",
+                [region],
+            )
+            gen_st = db.execute(
+                "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used <= 0 AND length(extract) >= 450 ORDER BY (region = ?) DESC, RANDOM() LIMIT 8",
+                [genre, region, region],
+            )
+            any_unseen = db.execute(
+                "SELECT * FROM vf_source_facts WHERE (region = ? OR region = 'ww') AND used <= 0 AND length(extract) >= 450 ORDER BY RANDOM() LIMIT 8",
+                [region],
+            )
+            seen_ids: set = set()
+            clean_pool: list[dict] = []
+            for row in (today_tr + recent_tr + loc_st + gen_st + any_unseen):
+                if row["id"] in seen_ids:
+                    continue
+                seen_ids.add(row["id"])
+                if is_boring_dictionary_fact(str(row.get("title") or ""), str(row.get("extract") or "")):
+                    continue
+                if _is_idea_permanently_used(row, mem):
+                    continue
+                clean_pool.append(dict(row))
+            return clean_pool
 
-        recent_trends = db.execute(
-            "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY id DESC LIMIT 4",
-            [region],
-        )
-        local_trends = valid_today + [r for r in recent_trends if r["id"] not in {x["id"] for x in valid_today}]
-        local_stories = db.execute(
-            "SELECT * FROM vf_source_facts WHERE region = ? AND used < 30 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 3",
-            [region],
-        )
-        genre_stories = db.execute(
-            "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 3",
-            [genre, region, region],
-        )
+        pool = _query_unseen_pool()
+        has_today = any(str(x.get("title") or "").startswith(f"[TREND {tdate}]") for x in pool)
+        if not has_today or len(pool) < 4:
+            log.info("🔥 V31 Live Radar: scanning TODAY's (%s) YouTube/FB/Google trends + fresh unseen stories for %s...", tdate, region.upper())
+            harvest_facts(db, limit_wiki=16, region=region, genre_hint=genre, include_trends=True)
+            pool = _query_unseen_pool()
 
-        seen_ids: set = set()
-        pool: list[dict] = []
-        # Strongly prioritize TODAY'S live YouTube/Facebook/Google trends for this country!
-        for row in (local_trends[:6] + local_stories[:2] + genre_stories[:3]):
-            if row["id"] in seen_ids:
-                continue
-            if is_boring_dictionary_fact(str(row.get("title") or ""), str(row.get("extract") or "")):
-                continue
-            seen_ids.add(row["id"])
-            ok_ang, ang_hint = _check_trend_angle_policy(row, recent_hist, slot)
-            if ok_ang:
-                r2 = dict(row)
-                r2["_angle_hint"] = ang_hint
-                pool.append(r2)
-
-        # AI Viral Selector (explicitly avoids repeating recent video topics!)
-        recent_titles = [h["title"] for h in recent_hist[:10] if h["title"]]
+        # AI Viral Entertainment Judge (strictly chooses from 100% NEVER-USED candidates!)
+        recent_titles = [h["title"] for h in recent_hist[:12] if h["title"]]
         if len(pool) >= 2:
             try:
                 country_name = {"lk": "Sri Lanka (TikTok/Shorts)", "in": "India (YouTube Shorts/Reels)", "ww": "Global English (TikTok/Shorts)"}[region]
                 cand_lines = "\n".join(
                     f"{idx}: [{c.get('region','ww').upper()} | {c.get('genre','')}] {c.get('title','')} — {str(c.get('extract',''))[:135]}"
-                    for idx, c in enumerate(pool[:8])
+                    for idx, c in enumerate(pool[:9])
                 )
                 pick_res = router.complete_messages(
                     "storyboard",
@@ -445,15 +486,12 @@ def run_autonomous_agent_episode(
                             "content": (
                                 "You are a Viral TikTok/Shorts Programming Director. Pick the ONE candidate index that will get the "
                                 "HIGHEST watch-time & shares for the target country RIGHT NOW. "
-                                "YOUR #1 GOAL IS PURE ENTERTAINMENT THAT VIEWERS REMEMBER FOR WEEKS! "
-                                "STRONGLY PREFER: hilarious/absurd true history (like Emu War, con artists, bizarre records), "
-                                "eerie unexplained mysteries, creepy deep-sea/space wonders, mind-blowing psychology, thrilling cricket/sports twists, or viral pop-culture trends. "
-                                "STRICTLY REJECT dry corporate IT news, software vulnerabilities, government agency press releases, economic policy, or boring textbook biographies! "
-                                "NEVER pick a topic already covered in RECENT VIDEOS unless it offers a totally fresh historic/backstory angle! "
-                                'STRONGLY PREFER TODAYS [TREND] stories from YouTube/Facebook/Google matching this country that are FUNNY, DRAMATIC, EXCITING, CRICKET/SPORTS, POP-CULTURE, OR MIND-BLOWING! STRICTLY REJECT B2B gadgets (routers, enterprise tech, software patches), product ads, dry politics/finance, or boring Wikipedia dictionary stubs! Return ONLY JSON: {"best_idx": 0, "viral_score": 1..10, "reason": "short"}'
+                                "STRONGLY PREFER TODAYS [TREND] stories from YouTube/Facebook/Google matching this country OR hilarious, eerie, shocking, mind-blowing TRUE STORIES! "
+                                "STRICTLY REJECT B2B gadgets (routers, enterprise tech, software patches), product ads, dry politics/finance, or boring Wikipedia dictionary stubs! "
+                                'Return ONLY JSON: {"best_idx": 0, "viral_score": 1..10, "reason": "short"}'
                             ),
                         },
-                        {"role": "user", "content": f"TARGET: {country_name}\nRECENT VIDEOS TO AVOID REPEATING: {recent_titles}\n\nCANDIDATES:\n{cand_lines}\n\nPick best_idx (0..{min(7, len(pool)-1)}). JSON only."},
+                        {"role": "user", "content": f"TARGET: {country_name}\nALREADY COVERED (NEVER REPEAT): {recent_titles}\n\nFRESH UNSEEN CANDIDATES:\n{cand_lines}\n\nPick best_idx (0..{min(8, len(pool)-1)}). JSON only."},
                     ],
                     expect_json=True,
                     temperature=0.2,
@@ -463,29 +501,30 @@ def run_autonomous_agent_episode(
                 if 0 <= b_idx < len(pool):
                     best = pool.pop(b_idx)
                     pool.insert(0, best)
-                    log.info("V24 AI Viral Selector picked [%s]: '%s'", region.upper(), best.get("title"))
+                    log.info("🔥 V31 Viral Selector picked NEVER-USED [%s]: '%s'", region.upper(), best.get("title"))
             except Exception as e:
                 log.debug("AI Viral Selector skipped: %s", str(e)[:90])
-        facts = pool or db.execute("SELECT * FROM vf_source_facts WHERE used < 50 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 6")
+        facts = pool
+
+    if not facts:
+        raise RuntimeError(f"Zero unseen viral stories available for {slot} — run harvest!")
 
     jobs = select_and_reserve_jobs(db, region, lane, slot, limit=2) if db.enabled else []
-    recent_titles = [h["title"] for h in recent_hist[:8] if h["title"]]
+    recent_titles = [h["title"] for h in recent_hist[:10] if h["title"]]
 
     chosen_script, chosen_fact = None, None
-    for cand in facts[:5]:
+    for cand in facts[:6]:
         try:
             sc = write_and_verify_script(
                 router, cand, jobs, lang=lang, region=region, genre=genre, hook_archetype=hook_arch,
-                angle_instruction=str(cand.get("_angle_hint") or ""),
                 avoid_recent_titles=recent_titles,
             )
         except Exception as e:
             log.warning("Candidate '%s' skipped: %s", cand.get("title"), str(e)[:120])
             continue
-        th = compute_topic_hash(f"{lang}|{sc.get('primary_entity', cand['title'])}|{sc.get('story_angle','')}", sc.get("era_or_year", ""))
+        th = compute_topic_hash(f"{lang}|{sc.get('primary_entity', cand['title'])}", sc.get("era_or_year", ""))
         ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "")
         if ok_mem:
-            # Extract scraped real trend image URLs embedded in fact extract (`[TREND_IMAGES: ...]`)
             m_imgs = re.search(r"\[TREND_IMAGES:\s*([^\]]+)\]", str(cand.get("extract") or ""))
             sc["trend_image_urls"] = [u.strip() for u in m_imgs.group(1).split("|") if u.strip().startswith("http")] if m_imgs else []
             chosen_script, chosen_fact = sc, cand
@@ -499,7 +538,7 @@ def run_autonomous_agent_episode(
     res = _render_lightning_bundle(
         db, router, lang=lang, region=region, style_id=style_id, script=chosen_script, jobs=jobs,
         work=work, out_name=out_name, fps=fps, voice=voice, allow_edge_fallback=allow_edge_fallback, format_id=format_id,
-        avoid_recent_vibes=[h["style_vibe"] for h in recent_hist[:6] if h.get("style_vibe")],
+        avoid_recent_blueprints=mem["recent_blueprints"],
     )
     creative_meta = res["creative_meta"]
 
@@ -522,7 +561,7 @@ def run_autonomous_agent_episode(
         db.execute("UPDATE vf_source_facts SET used = CASE WHEN used < 0 THEN 1 ELSE used + 1 END WHERE id = ?", [chosen_fact["id"]])
         db.execute("UPDATE vf_videos SET status='voided' WHERE slot_key=? AND target_date=? AND status NOT IN ('voided','failed')", [slot, tdate])
         script_meta = dict(chosen_script)
-        script_meta["_studio"] = {"format_id": creative_meta["format_id"], "style_id": style_id, "cuts": res["cuts"], "style_vibe": (creative_meta.get("design_system") or {}).get("style_vibe", "")}
+        script_meta["_studio"] = {"blueprint_id": creative_meta.get("blueprint_id", ""), "format_id": creative_meta["format_id"], "style_id": style_id, "cuts": res["cuts"]}
         db.execute(
             "INSERT INTO vf_videos (slot_key, target_date, status, genre, script_json, voice_engine, qc_score, mp4_url, release_tag, asset_name, cover_url, duration_s, size_bytes, ready_at) VALUES (?, ?, 'ready', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))",
             [slot, tdate, f"{genre} • {creative_meta['format_id']}", json.dumps(script_meta, ensure_ascii=False), res["voice_engine"], res["qc_score"], up.get("api_url") or up.get("download_url") or "", tag, out_name, cover_url, res["duration_s"], res["size_bytes"]],
