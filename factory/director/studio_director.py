@@ -10,6 +10,7 @@ Also enforces STRICT Beat Isolation so Beat 4/5 GIGNILO shots NEVER leak into Be
 import json
 import logging
 import math
+import random
 import re
 from factory.llm import RelayRouter
 
@@ -143,11 +144,16 @@ def _call_director_chunk(router: RelayRouter, stage: str, prompt: str) -> dict:
 
 
 WORK_BROLL_POOL = [
-    ("young person working laptop modern desk", "work"),
-    ("video editing monitor color grading studio", "work"),
-    ("graphic designer working laptop coffee shop", "work"),
-    ("software developer coding laptop night", "work"),
-    ("person typing smartphone message cozy room", "work"),
+    ("video editor timeline monitor studio", "work"),
+    ("graphic designer tablet stylus desk", "work"),
+    ("web developer coding laptop night", "work"),
+    ("freelancer working laptop cafe window", "work"),
+    ("hands texting smartphone message dark", "work"),
+    ("creative desk dual monitor workspace", "work"),
+    ("person working laptop home office sunrise", "work"),
+    ("designer color palette computer monitor", "work"),
+    ("typing keyboard close up neon desk", "work"),
+    ("remote worker coffee laptop notebook", "work"),
 ]
 
 
@@ -273,8 +279,19 @@ def normalize_studio_shots(
             grp = non_outro[:2] + [outro]
         final_shots.extend(grp)
 
+    # Shuffle Beat 4 work queries so consecutive videos NEVER reuse the same laptop person!
+    work_shuf = list(WORK_BROLL_POOL)
+    random.shuffle(work_shuf)
+    w_i = 0
     for idx_f, s in enumerate(final_shots):
         s["id"] = f"s{idx_f+1:02d}"
+        a_num = int(s.get("act", 0))
+        # Attach exact beat spoken sentence so Vision Gate verifies exact visual-to-voice match!
+        if 0 <= a_num < len(acts) and not s.get("spoken_line"):
+            s["spoken_line"] = str(acts[a_num].get("display") or "")[:180]
+        if a_num == 4 and s.get("type") != "clean_outro":
+            s["media_query"] = work_shuf[w_i % len(work_shuf)][0]
+            w_i += 1
     return final_shots
 
 

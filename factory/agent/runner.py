@@ -214,10 +214,11 @@ def _render_lightning_bundle(
             router, script, style_id, jobs, lang=lang, region=region, format_id=format_id, beat_durations=beat_durations, avoid_recent_vibes=avoid_recent_vibes,
         )
 
-    # 4. 100% Real-Photography & HD Video Fetch directly into Remotion `engine/public/cache`!
+    # 4. V30 Exact Real-Photo & HD Video Fetch (passes TODAY's scraped trend images directly to Vision Gate!)
     cache_dir = ENGINE / "public" / "cache"
+    trend_imgs = script.get("trend_image_urls") or []
     shots_ready = populate_scene_media(
-        shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic
+        shots, cache_dir, router=router, source_url=source_url, story_topic=story_topic, trend_image_urls=trend_imgs
     )
     # Clean Cinema Media Continuity Guard: verify real files on disk, lock exact media_type by extension,
     # and NEVER assign an .mp4 video file to `clean_outro`!
@@ -380,33 +381,42 @@ def run_autonomous_agent_episode(
     slot_f_off = {"tt_lk": 0, "tt_lk_pm": 2, "yt_in": 1, "yt_in_pm": 4, "yt_gl": 3, "tt_gl": 5, "ig_in": 2}.get(slot, 0)
     format_id = fmt if fmt in FORMAT_ARCHETYPES else FORMAT_ARCHETYPES[(tot_v + slot_f_off) % len(FORMAT_ARCHETYPES)]
 
-    # 1. Country-Matched Live Trends + Anti-Spam Multi-Angle Viral Selector!
+    # 1. V30 DAILY COUNTRY LIVE TRENDS (YouTube + Facebook + Google Trends for TODAY!) + Viral Entertainment Judge!
     facts = []
     if db.enabled:
-        local_trends = db.execute(
-            "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 4",
+        today_prefix = f"[TREND {tdate}]%"
+        today_trends = db.execute(
+            "SELECT * FROM vf_source_facts WHERE title LIKE ? AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 8",
+            [today_prefix, region],
+        )
+        valid_today = [r for r in today_trends if not is_boring_dictionary_fact(str(r.get("title") or ""), str(r.get("extract") or ""))]
+        if len(valid_today) < 3:
+            log.info("🔥 V30 Live Trend Radar: scanning TODAY's (%s) YouTube, Facebook & Google Trends for %s...", tdate, region.upper())
+            harvest_facts(db, limit_wiki=10, region=region, genre_hint=genre, include_trends=True)
+            today_trends = db.execute(
+                "SELECT * FROM vf_source_facts WHERE title LIKE ? AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 8",
+                [today_prefix, region],
+            )
+            valid_today = [r for r in today_trends if not is_boring_dictionary_fact(str(r.get("title") or ""), str(r.get("extract") or ""))]
+
+        recent_trends = db.execute(
+            "SELECT * FROM vf_source_facts WHERE title LIKE '[TREND%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY id DESC LIMIT 4",
             [region],
         )
+        local_trends = valid_today + [r for r in recent_trends if r["id"] not in {x["id"] for x in valid_today}]
         local_stories = db.execute(
-            "SELECT * FROM vf_source_facts WHERE region = ? AND used < 30 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 4",
+            "SELECT * FROM vf_source_facts WHERE region = ? AND used < 30 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 3",
             [region],
         )
         genre_stories = db.execute(
-            "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 5",
+            "SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 3",
             [genre, region, region],
         )
-        # Filter out dry dictionary rows first; if fewer than 3 juicy viral stories remain, harvest fresh VIRAL_STORY_EVENTS immediately!
-        valid_pre = [r for r in (local_trends + local_stories + genre_stories) if not is_boring_dictionary_fact(str(r.get("title") or ""), str(r.get("extract") or ""))]
-        if len(valid_pre) < 3:
-            log.info("V29 Viral Gate: only %d juicy stories in pool — harvesting fresh unforgettable true stories!", len(valid_pre))
-            harvest_facts(db, limit_wiki=18, region=region, genre_hint=genre, include_trends=(len(local_trends) == 0))
-            local_trends = db.execute("SELECT * FROM vf_source_facts WHERE title LIKE '[TREND]%' AND region = ? AND used <= 0 AND length(extract) >= 450 ORDER BY used ASC, id DESC LIMIT 4", [region])
-            local_stories = db.execute("SELECT * FROM vf_source_facts WHERE region = ? AND used < 30 AND length(extract) >= 450 ORDER BY used ASC, RANDOM() LIMIT 4", [region])
-            genre_stories = db.execute("SELECT * FROM vf_source_facts WHERE genre = ? AND (region = ? OR region = 'ww') AND used < 30 AND length(extract) >= 450 ORDER BY (region = ?) DESC, used ASC, RANDOM() LIMIT 5", [genre, region, region])
 
         seen_ids: set = set()
         pool: list[dict] = []
-        for row in (local_trends[:3] + local_stories[:3] + genre_stories[:5]):
+        # Strongly prioritize TODAY'S live YouTube/Facebook/Google trends for this country!
+        for row in (local_trends[:6] + local_stories[:2] + genre_stories[:3]):
             if row["id"] in seen_ids:
                 continue
             if is_boring_dictionary_fact(str(row.get("title") or ""), str(row.get("extract") or "")):
@@ -440,7 +450,7 @@ def run_autonomous_agent_episode(
                                 "eerie unexplained mysteries, creepy deep-sea/space wonders, mind-blowing psychology, thrilling cricket/sports twists, or viral pop-culture trends. "
                                 "STRICTLY REJECT dry corporate IT news, software vulnerabilities, government agency press releases, economic policy, or boring textbook biographies! "
                                 "NEVER pick a topic already covered in RECENT VIDEOS unless it offers a totally fresh historic/backstory angle! "
-                                'STRICTLY REJECT dry dictionary/etymology/definition articles (like "The word Giant" or "What is sleep paralysis")! ONLY pick a jaw-dropping, funny, eerie, or unbelievable REAL EVENT with a real twist! Return ONLY JSON: {"best_idx": 0, "viral_score": 1..10, "reason": "short"}'
+                                'STRONGLY PREFER TODAYS [TREND] stories from YouTube/Facebook/Google matching this country that are FUNNY, DRAMATIC, EXCITING, CRICKET/SPORTS, POP-CULTURE, OR MIND-BLOWING! STRICTLY REJECT B2B gadgets (routers, enterprise tech, software patches), product ads, dry politics/finance, or boring Wikipedia dictionary stubs! Return ONLY JSON: {"best_idx": 0, "viral_score": 1..10, "reason": "short"}'
                             ),
                         },
                         {"role": "user", "content": f"TARGET: {country_name}\nRECENT VIDEOS TO AVOID REPEATING: {recent_titles}\n\nCANDIDATES:\n{cand_lines}\n\nPick best_idx (0..{min(7, len(pool)-1)}). JSON only."},
@@ -475,6 +485,9 @@ def run_autonomous_agent_episode(
         th = compute_topic_hash(f"{lang}|{sc.get('primary_entity', cand['title'])}|{sc.get('story_angle','')}", sc.get("era_or_year", ""))
         ok_mem, _ = check_story_collision(db, th, sc.get("entity_keys") or [], sc.get("hook_line") or "")
         if ok_mem:
+            # Extract scraped real trend image URLs embedded in fact extract (`[TREND_IMAGES: ...]`)
+            m_imgs = re.search(r"\[TREND_IMAGES:\s*([^\]]+)\]", str(cand.get("extract") or ""))
+            sc["trend_image_urls"] = [u.strip() for u in m_imgs.group(1).split("|") if u.strip().startswith("http")] if m_imgs else []
             chosen_script, chosen_fact = sc, cand
             break
     if not chosen_script or not chosen_fact:

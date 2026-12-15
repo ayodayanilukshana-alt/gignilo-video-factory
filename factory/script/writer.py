@@ -76,7 +76,10 @@ Sri Lankans DO NOT speak pure textbook/dictionary Sinhala! NEVER translate every
   `online jobs`, `remote job`, `freelance tasks`, `video editing`, `graphic design`, `web development`, `bounties`, `skill`, `qualification`, `sites`, `Telegram bot`, `channels`, `bio link`, `join වෙන්න`, `search කරන්න`, `apply කරන්න`, `scam-screen කරපු`, `24/7ම`, `match`, `team`, `video`, `phone`, `internet`, `company`, `record`.
 - Write BOTH `display` and `spoken` in this exact natural spoken Colombo Sinhala! Keep exact `GIGNILO` and `@GigniloBot` in `spoken`.
 
-RULE #0 — CONCRETE REAL FACTS ONLY (ZERO VAGUE FILLER & ZERO HALLUCINATION!):
+RULE #0 — VIRAL ENTERTAINMENT STORYTELLING ONLY (NEVER A BORING PRODUCT AD OR NEWS BULLETIN!):
+- Turn today's YouTube / Facebook / Google trending event into an **UNFORGETTABLE, ENTERTAINING STORY** that people immediately watch to the end and share with friends!
+- NEVER sound like a corporate product advertisement, gadget review, or news anchor reading a press release!
+- Explicitly name the EXACT real people, places, numbers, and surprising twists from `<SOURCE_EXTRACT>` — zero vague filler, zero hallucinated facts!
 - NEVER tease or repeat a vague mystery like "broke two records" or "something crazy happened" WITHOUT explicitly naming the EXACT records, numbers, dates, and real explanation from `<SOURCE_EXTRACT>`! Every viewer MUST walk away knowing the real concrete facts!
 - If `<SOURCE_EXTRACT>` does NOT contain enough concrete details to tell a full surprising story, pick the richest concrete facts actually in it — NEVER repeat the same sentence 4 times to pad time!
 - NEVER invent match scores, runs, wickets, overs, dates, or claim "අද පාන්දර / ඊයේ / today morning / yesterday" UNLESS that EXACT date AND exact score literally appear verbatim inside `<SOURCE_EXTRACT>`!

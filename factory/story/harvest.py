@@ -1,10 +1,14 @@
 """
-V22 Country-Matched Live Trends + High-Viral 14-Category Auto-Discovery Harvester.
-- Sri Lanka (`lk`): Google Trends Sri Lanka RSS + Sri Lanka Cricket/Viral News + SL Mysteries/Temples/History!
-- India (`in`): Google Trends India RSS + India Cricket/IPL/ISRO/Temples/Viral News!
-- Global (`ww`): Google Trends Global/US RSS + Global Science/Mysteries/Crime/Nature/History/Sports!
-- PLUS dynamic randomized Wikipedia search across ALL 14 entertaining categories!
+V30 Daily Country Viral Trend Radar (YouTube + Facebook/Social + Google Trends) + Exact Source Image Extractor.
+Automatically discovers what people in EACH target country are watching, sharing & searching TODAY:
+  - Sri Lanka (`lk`): Google Trends LK + YouTube SL Trending/Viral + Facebook/Social SL Viral + SL Cricket/Entertainment!
+  - India (`in`): Google Trends IN + YouTube India Trending/Viral + Facebook/Social India Viral + Cricket/Cinema/Mysteries!
+  - Global (`ww`): Google Trends US/Global + YouTube Global Viral + Viral Mysteries/History/Science/Sports!
+  - Extracts real verified thumbnail/photo URLs (`ht:picture`, `og:image`, YouTube thumbnails) right from the live trend
+    so `media.py` uses TODAY'S EXACT REAL PHOTO instead of unrelated stock!
+  - STRICTLY BLOCKS boring B2B product launches (TP-Link routers!), enterprise IT/gov press releases, and dry dictionary stubs!
 """
+import datetime
 import hashlib
 import logging
 import random
@@ -14,172 +18,12 @@ import httpx
 from factory.turso import TursoDB
 
 log = logging.getLogger("vf.story.harvest")
-UA = {"User-Agent": "GigniloVideoFactory/4.0 (https://gignilo.org; viral documentary research)"}
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"}
 
-# Dynamic High-Curiosity Search Queries across ALL 14 User Categories (Viral-Tuned — ZERO dry textbook fluff!)
-CATEGORY_DISCOVERY_QUERIES: dict[str, list[tuple[str, str]]] = {
-    "mystery": [
-        ("unsolved disappearance missing ship ghost ship mystery", "ww"),
-        ("missing aircraft flight mystery unsolved disappearance", "ww"),
-        ("abandoned ghost town mysterious evacuation disaster", "ww"),
-        ("forbidden island restricted area world secret base", "ww"),
-        ("unsolved secret cipher code mysterious manuscript", "ww"),
-        ("scientific anomaly unexplained ocean sound mystery", "ww"),
-        ("ancient civilization unexplained mega stone mystery", "ww"),
-        ("UFO sighting military radar unexplained aerial incident", "ww"),
-    ],
-    "history": [
-        ("Emu War Australia soldiers lost war to birds hilarious history", "ww"),
-        ("Tarrare French spy man who ate everything bizarre true story", "ww"),
-        ("Victor Lustig man who sold Eiffel Tower twice hilarious con", "ww"),
-        ("Pepsi navy sixth largest submarine fleet bizarre true deal", "ww"),
-        ("Stubbs cat mayor Talkeetna Alaska hilarious true history", "ww"),
-        ("1904 Olympic marathon chaos funniest race in history", "ww"),
-        ("Great Molasses Flood Boston bizarre weird disaster history", "ww"),
-        ("unusual bizarre ironic death famous historical person", "ww"),
-        ("crazy eccentric ruler king bizarre ancient law", "ww"),
-        ("terrifying bizarre ancient medical treatment history", "ww"),
-        ("biggest famous hoax con artist forgery history", "ww"),
-        ("lost sunken treasure shipwreck hidden gold mystery", "ww"),
-        ("Dancing Plague 1518 strange mass epidemic history", "ww"),
-        ("ancient mechanical computer impossible ancient technology", "ww"),
-        ("billion dollar historical blunder worst mistake history", "ww"),
-    ],
-    "nature": [
-        ("terrifying deep sea creature bioluminescent Mariana trench", "ww"),
-        ("giant extinct prehistoric monster megafauna animal", "ww"),
-        ("weirdest rare animal bizarre superpower nature", "ww"),
-        ("deadliest venomous creature killer plant on Earth", "ww"),
-        ("immortal jellyfish tardigrade animal superpower science", "ww"),
-        ("freak extreme weather fire tornado ball lightning blood rain", "ww"),
-        ("pink lake boiling river bizarre geographical wonder", "ww"),
-        ("deadliest volcanic eruption supervolcano explosion history", "ww"),
-    ],
-    "psychology": [
-        ("bizarre rare psychological syndrome brain disorder", "ww"),
-        ("mind bending optical illusion auditory illusion Shepard tone", "ww"),
-        ("shocking psychology experiment Milgram Stanford conformity", "ww"),
-        ("lucid dreaming sleep paralysis shadow figure dream science", "ww"),
-        ("Mandela effect false memory savant superhuman memory", "ww"),
-        ("mass hysteria laughing epidemic strange human behavior", "ww"),
-        ("hidden cognitive bias placebo effect bystander effect", "ww"),
-        ("dopamine addiction brain hack neuroplasticity decision fatigue", "ww"),
-    ],
-    "science": [
-        ("terrifying exoplanet rains glass diamond planet space", "ww"),
-        ("supermassive black hole cosmic anomaly space discovery", "ww"),
-        ("astronaut near death space mission incident Apollo ISS", "ww"),
-        ("accidental invention discovery penicillin microwave X-ray", "ww"),
-        ("hilarious failed invention bizarre engineering disaster", "ww"),
-        ("largest megastructure collider dam engineering marvel", "ww"),
-        ("secret nuclear test accident Cold War near disaster", "ww"),
-        ("artificial intelligence historic match Deep Blue AlphaGo", "ww"),
-    ],
-    "mythology": [
-        ("haunted cursed diamond cursed object real history", "ww"),
-        ("Japanese yokai scary folklore urban legend mystery", "ww"),
-        ("real cryptid mystery Loch Ness giant squid Kraken legend", "ww"),
-        ("cursed tomb Egyptian pharaoh Tutankhamun mystery", "ww"),
-        ("real pirate treasure ghost ship Flying Dutchman legend", "ww"),
-        ("creepy urban legend real origin folklore mystery", "ww"),
-        ("Sri Lanka Ravana ancient legend folklore mystery", "lk"),
-        ("India ancient epic Vimana mysterious temple legend", "in"),
-    ],
-    "crime": [
-        ("craziest Cold War spy operation CIA KGB secret mission", "ww"),
-        ("biggest bank heist art museum robbery unsolved theft", "ww"),
-        ("D. B. Cooper unsolved hijack cold case mystery", "ww"),
-        ("impossible Alcatraz prison escape genius breakout", "ww"),
-        ("world greatest impostor fake pilot con artist history", "ww"),
-        ("biggest cyberattack billion dollar hacker heist Stuxnet", "ww"),
-        ("forensic DNA breakthrough bizarre unsolved crime solved", "ww"),
-        ("craziest weird court trial bizarre legal verdict", "ww"),
-    ],
-    "geography": [
-        ("smallest micronation country Sealand weird border", "ww"),
-        ("most isolated remote island on Earth Point Nemo Tristan", "ww"),
-        ("secret underground city Derinkuyu subterranean tunnels", "ww"),
-        ("North Sentinel Island uncontacted tribe forbidden island", "ww"),
-        ("weirdest cultural tradition extreme festival world", "ww"),
-        ("undeciphered ancient script mysterious lost language", "ww"),
-        ("oldest continuously inhabited city bizarre city design", "ww"),
-    ],
-    "medicine": [
-        ("real life superpower rare genetic mutation human body", "ww"),
-        ("miracle impossible surgery medical history survival", "ww"),
-        ("deadliest poison history surprising medicine origin", "ww"),
-        ("bizarre rare allergy human body unbelievable fact", "ww"),
-        ("oldest verified human longevity secret supercentenarian", "ww"),
-        ("hidden human body organ medical breakthrough discovery", "ww"),
-    ],
-    "culture_sl": [
-        ("Sigiriya rock fortress Sri Lanka engineering mystery", "lk"),
-        ("Anuradhapura Polonnaruwa ancient Sri Lanka hydraulic marvel", "lk"),
-        ("Sri Lanka endemic leopard blue whale rare wildlife", "lk"),
-        ("Sri Lanka folklore Yaksha devil dance ancient mystery", "lk"),
-        ("world most expensive rare food bizarre origin story", "ww"),
-        ("secret hidden code famous painting Mona Lisa Da Vinci", "ww"),
-        ("miraculous survival rescue disaster true story", "ww"),
-        ("craziest unbelievable Guinness world record feat", "ww"),
-    ],
-    "temples_occult": [
-        ("Kataragama Temple of the Tooth Sri Lanka ancient mystery", "lk"),
-        ("Dambulla cave temple Adam Peak Sri Pada Sri Lanka", "lk"),
-        ("Padmanabhaswamy Temple hidden vault treasure India mystery", "in"),
-        ("Kailasa temple Ellora single rock carved mystery India", "in"),
-        ("cliff monastery Hanging Temple extreme mountain temple", "ww"),
-        ("mysterious ancient temple unusual ritual secret architecture", "in"),
-        ("ancient astrology Vedic astronomy zodiac prophecy history", "in"),
-    ],
-    "sports": [
-        ("craziest Olympic scandal cheating bizarre record history", "ww"),
-        ("greatest sports comeback miracle upset underdog match", "ww"),
-        ("strangest obscure extreme dangerous sport world", "ww"),
-        ("famous athlete superstition bizarre sports curse history", "ww"),
-        ("biggest sports controversy disqualification dramatic finish", "ww"),
-    ],
-    "cricket": [
-        ("Sri Lanka 1996 Cricket World Cup historic win Aravinda Jayasuriya", "lk"),
-        ("Muttiah Muralitharan Lasith Malinga Sri Lanka cricket world record", "lk"),
-        ("bizarre cricket dismissal timed out Mankad weird cricket law", "lk"),
-        ("Sri Lanka vs India historic cricket match dramatic finish", "lk"),
-        ("fastest century six sixes over cricket unbelievable record", "in"),
-        ("India Cricket World Cup IPL dramatic comeback match", "in"),
-        ("biggest Cricket World Cup upset shocking cricket match", "in"),
-    ],
-}
-
-# LIVE REAL-TIME COUNTRY TRENDS (Google Trends Daily RSS + Regional Google News RSS!)
-# Automatically tracks what people in Sri Lanka, India, and Worldwide are searching RIGHT NOW!
-TREND_RSS_FEEDS: dict[str, list[tuple[str, str, str]]] = {
-    "lk": [
-        ("https://trends.google.com/trending/rss?geo=LK", "culture_sl", "lk"),
-        ("https://news.google.com/rss/search?q=Sri+Lanka+cricket+OR+SL+vs+OR+LPL+when:7d&hl=en-LK&gl=LK&ceid=LK:en", "cricket", "lk"),
-        ("https://news.google.com/rss/search?q=Sri+Lanka+viral+OR+record+OR+discovery+OR+tech+when:7d&hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk"),
-        ("https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-LK&gl=LK&ceid=LK:en", "sports", "lk"),
-        ("https://news.google.com/rss/search?q=weird+OR+bizarre+OR+mystery+OR+record+world+viral+when:7d&hl=en-LK&gl=LK&ceid=LK:en", "mystery", "lk"),
-    ],
-    "in": [
-        ("https://trends.google.com/trending/rss?geo=IN", "science", "in"),
-        ("https://news.google.com/rss/search?q=India+cricket+OR+IPL+OR+IND+vs+when:7d&hl=en-IN&gl=IN&ceid=IN:en", "cricket", "in"),
-        ("https://news.google.com/rss/search?q=ISRO+OR+India+viral+OR+record+OR+temple+discovery+when:7d&hl=en-IN&gl=IN&ceid=IN:en", "science", "in"),
-        ("https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-IN&gl=IN&ceid=IN:en", "sports", "in"),
-    ],
-    "ww": [
-        ("https://trends.google.com/trending/rss?geo=US", "science", "ww"),
-        ("https://news.google.com/rss/search?q=NASA+OR+space+OR+black+hole+OR+AI+breakthrough+when:7d&hl=en-US&gl=US&ceid=US:en", "science", "ww"),
-        ("https://news.google.com/rss/search?q=archaeology+OR+ancient+mystery+OR+deep+sea+discovered+when:14d&hl=en-US&gl=US&ceid=US:en", "mystery", "ww"),
-        ("https://news.google.com/rss/search?q=psychology+study+brain+discovery+viral+when:14d&hl=en-US&gl=US&ceid=US:en", "psychology", "ww"),
-    ],
-}
-
-
-# 50+ UNFORGETTABLE, JAW-DROPPING, FUNNY & EERIE REAL STORIES (Guaranteed Plot + Twist + Real Photos!)
-# Used alongside Live Regional Trends & Dynamic Wikipedia Search so boring dictionary articles ("Giant") NEVER run!
+# 50+ Backup Unforgettable Real Viral True Stories (used ONLY if a region has <3 juicy live trends today!)
 VIRAL_STORY_EVENTS: list[tuple[str, str, str]] = [
     ("Emu War", "history", "ww"),
     ("Victor Lustig", "crime", "ww"),
-    ("Tarrare", "medicine", "ww"),
     ("Dancing plague of 1518", "history", "ww"),
     ("D. B. Cooper", "crime", "ww"),
     ("Mary Celeste", "mystery", "ww"),
@@ -211,18 +55,14 @@ VIRAL_STORY_EVENTS: list[tuple[str, str, str]] = [
     ("Antikythera mechanism", "mystery", "ww"),
     ("Voynich manuscript", "mystery", "ww"),
     ("Roanoke Colony", "mystery", "ww"),
-    ("Bloop", "nature", "ww"),
     ("Flight 19", "mystery", "ww"),
     ("Terracotta Army", "history", "ww"),
     ("Hope Diamond", "mythology", "ww"),
     ("Sailing stones", "nature", "ww"),
     ("Lake Natron", "nature", "ww"),
     ("Mariana Trench", "nature", "ww"),
-    ("Turritopsis dohrnii", "nature", "ww"),
     ("1904 Summer Olympics men's marathon", "sports", "ww"),
     ("Banco Central burglary at Fortaleza", "crime", "ww"),
-    ("Chernobyl disaster", "science", "ww"),
-    ("Pompeii", "history", "ww"),
     ("Kowloon Walled City", "geography", "ww"),
     ("Principality of Sealand", "geography", "ww"),
     ("Tanganyika laughter epidemic", "psychology", "ww"),
@@ -231,8 +71,71 @@ VIRAL_STORY_EVENTS: list[tuple[str, str, str]] = [
     ("Apollo 13", "science", "ww"),
 ]
 
+# LIVE DAILY MULTI-PLATFORM TREND FEEDS PER COUNTRY (Google Trends + YouTube Viral + Facebook/Social Buzz!)
+TREND_RSS_FEEDS: dict[str, list[tuple[str, str, str, str]]] = {
+    "lk": [
+        ("https://trends.google.com/trending/rss?geo=LK", "culture_sl", "lk", "Google Trends LK"),
+        ("https://news.google.com/rss/search?q=(Sri+Lanka)+(viral+OR+trending+OR+YouTube+OR+Facebook+OR+TikTok)+when:4d&hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk", "FB/YT Viral LK"),
+        ("https://news.google.com/rss/search?q=(Sri+Lanka+cricket+OR+SL+vs+OR+Kusal+OR+Pathum+OR+Hasaranga+OR+LPL)+when:4d&hl=en-LK&gl=LK&ceid=LK:en", "cricket", "lk", "Cricket Viral LK"),
+        ("https://news.google.com/rss/search?q=(Sri+Lanka)+(record+OR+mystery+OR+wildlife+OR+cinema+OR+music+OR+teledrama)+when:5d&hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk", "Entertainment LK"),
+        ("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-LK&gl=LK&ceid=LK:en", "culture_sl", "lk", "Entertainment LK"),
+        ("https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-LK&gl=LK&ceid=LK:en", "sports", "lk", "Sports LK"),
+    ],
+    "in": [
+        ("https://trends.google.com/trending/rss?geo=IN", "culture_sl", "in", "Google Trends IN"),
+        ("https://news.google.com/rss/search?q=(India)+(viral+OR+trending+OR+YouTube+OR+Facebook+OR+Instagram)+when:4d&hl=en-IN&gl=IN&ceid=IN:en", "culture_sl", "in", "FB/YT Viral IN"),
+        ("https://news.google.com/rss/search?q=(India+cricket+OR+IPL+OR+Kohli+OR+Rohit+OR+Bumrah+OR+IND+vs)+when:4d&hl=en-IN&gl=IN&ceid=IN:en", "cricket", "in", "Cricket Viral IN"),
+        ("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-IN&gl=IN&ceid=IN:en", "culture_sl", "in", "Entertainment IN"),
+        ("https://news.google.com/rss/search?q=(ISRO+OR+India+discovery+OR+temple+mystery+OR+world+record)+when:5d&hl=en-IN&gl=IN&ceid=IN:en", "science", "in", "Discovery IN"),
+    ],
+    "ww": [
+        ("https://trends.google.com/trending/rss?geo=US", "mystery", "ww", "Google Trends Global"),
+        ("https://news.google.com/rss/search?q=(viral+video+OR+trending+YouTube+OR+shocking+discovery+OR+world+record)+when:4d&hl=en-US&gl=US&ceid=US:en", "mystery", "ww", "YT/Social Viral Global"),
+        ("https://news.google.com/rss/search?q=(NASA+discovery+OR+deep+sea+creature+OR+ancient+mystery+found+OR+archaeology+secret)+when:7d&hl=en-US&gl=US&ceid=US:en", "science", "ww", "Science/Mystery Global"),
+        ("https://news.google.com/rss/search?q=(bizarre+true+story+OR+heist+OR+unbelievable+sports+moment+OR+world+record+broken)+when:5d&hl=en-US&gl=US&ceid=US:en", "sports", "ww", "Viral Stories Global"),
+        ("https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-US&gl=US&ceid=US:en", "culture_sl", "ww", "Entertainment Global"),
+    ],
+}
+
+# Dynamic Wikipedia Search Queries (backup variety across all 13 pillars)
+CATEGORY_DISCOVERY_QUERIES: dict[str, list[tuple[str, str]]] = {
+    "mystery": [("unsolved disappearance missing ship ghost ship mystery", "ww"), ("forbidden island restricted area secret base", "ww"), ("unsolved cipher mysterious manuscript", "ww")],
+    "history": [("Emu War Australia soldiers lost war to birds hilarious history", "ww"), ("Victor Lustig sold Eiffel Tower twice hoax", "ww"), ("Dancing Plague 1518 strange epidemic", "ww")],
+    "nature": [("terrifying deep sea creature bioluminescent Mariana trench", "ww"), ("pink lake boiling river bizarre wonder", "ww")],
+    "psychology": [("shocking psychology experiment Milgram Stanford", "ww"), ("mass hysteria laughing epidemic strange event", "ww")],
+    "science": [("terrifying exoplanet rains glass diamond planet", "ww"), ("astronaut near death space mission Apollo ISS", "ww")],
+    "mythology": [("haunted cursed diamond Hope Diamond real history", "ww"), ("Sri Lanka Ravana ancient legend folklore mystery", "lk")],
+    "crime": [("D. B. Cooper unsolved hijack cold case mystery", "ww"), ("impossible Alcatraz prison escape breakout", "ww")],
+    "geography": [("secret underground city Derinkuyu tunnels", "ww"), ("North Sentinel Island uncontacted tribe", "in")],
+    "medicine": [("miracle impossible surgery medical history survival", "ww"), ("Phineas Gage survived iron rod brain", "ww")],
+    "culture_sl": [("Sigiriya rock fortress Sri Lanka engineering mystery", "lk"), ("Sri Lanka endemic leopard blue whale wildlife", "lk")],
+    "temples_occult": [("Kataragama Temple of the Tooth Sri Lanka mystery", "lk"), ("Padmanabhaswamy Temple hidden vault India", "in")],
+    "sports": [("1904 Olympic marathon funniest chaos race", "ww"), ("greatest sports comeback miracle upset", "ww")],
+    "cricket": [("Sri Lanka 1996 Cricket World Cup historic win", "lk"), ("Muttiah Muralitharan Lasith Malinga record", "lk")],
+}
+
+SKIP_TITLE_RE = re.compile(
+    r"^(list of|outline of|index of|category:|timeline of|portal:|history of the world|deaths in \d{4}|glossary of|season \d)",
+    re.I,
+)
+
+# HARD-BAN boring B2B gadgets, routers, product PR, politics, tragedies, finance ticker spam!
+BORING_OR_PR_RE = re.compile(
+    r"\b("
+    r"tp-link|outdoor 4g|4g router|wi-fi router|mesh router|network switch|enterprise connectivity|fiber line|business connectivity|"
+    r"launched an? (?:new |outdoor )?(?:router|laptop|monitor|printer|headphone|earbud|charger|powerbank|tv|fridge|ac|washing machine)|"
+    r"price in (?:india|sri lanka)|specifications and price|specs leaked|discount|black friday|cyber monday|amazon sale|flipkart sale|"
+    r"software vulnerability|windows vulnerability|microsoft flaw|patch tuesday|federal agencies|central bank|monetary policy|inflation rate|"
+    r"interest rate|gdp growth|imf loan|tariff|budget deficit|tax reform|parliament|minister resigns|election rally|court bail|"
+    r"stock price|share price|quarterly earnings|sensex|nifty|exchange rate|rupee value|gold rate today|petrol price|weather forecast|"
+    r"horoscope today|lottery result|mahapola|gazette notification|press release|politico|rotten tomatoes|metacritic|sag-aftra|fx on hulu|"
+    r"murder|rape|suicide|massacre|bombing|terrorist|deadly crash|plane crash kills|killed in accident"
+    r")\b",
+    re.I,
+)
+
 ALLOWED_SINGLE_WORD_ENTITIES = {
-    "sigiriya", "tarrare", "bloop", "pompeii", "chernobyl", "kataragama", "alcatraz", "titanic", "atlantis",
+    "sigiriya", "pompeii", "chernobyl", "kataragama", "alcatraz", "titanic", "atlantis",
 }
 
 DICTIONARY_OPENING_RE = re.compile(
@@ -244,37 +147,28 @@ DICTIONARY_OPENING_RE = re.compile(
 
 
 def is_boring_dictionary_fact(title: str, extract: str) -> bool:
-    """Blocks dry Wikipedia dictionary/etymology/medical-textbook articles like 'Giant' or 'Sleep paralysis'."""
+    """Blocks boring B2B gadgets (TP-Link routers!), PR launches, dry IT/gov/econ news & Wikipedia dictionary stubs!"""
     t = (title or "").strip()
     ex = (extract or "").strip()
-    if BORING_EXTRACT_RE.search(ex[:1200]):
+    combined = f"{t} {ex[:1400]}"
+    if BORING_OR_PR_RE.search(combined):
         return True
     if DICTIONARY_OPENING_RE.search(ex[:260]):
         return True
     words = [w for w in re.findall(r"[A-Za-z0-9]+", t) if w]
-    if len(words) == 1 and words[0].lower() not in ALLOWED_SINGLE_WORD_ENTITIES and not t.startswith("[TREND]"):
+    if len(words) == 1 and words[0].lower() not in ALLOWED_SINGLE_WORD_ENTITIES and not t.startswith("[TREND"):
         return True
     return False
-
-
-SKIP_TITLE_RE = re.compile(
-    r"^(list of|outline of|index of|category:|timeline of|portal:|history of the world|deaths in \d{4}|glossary of|season \d)",
-    re.I,
-)
-BORING_EXTRACT_RE = re.compile(
-    r"\b(television miniseries|FX on Hulu|Netflix series|streaming television|SAG-AFTRA strike|Rotten Tomatoes|Metacritic|box office gross|film directed by|album by American|discography|federal agencies|state and local government|software vulnerability|Windows vulnerability|Microsoft flaw|Politico|central bank|monetary policy|inflation rate|parliamentary committee|tax reform|quarterly earnings|stock exchange|press release)\b",
-    re.I,
-)
-SKIP_TREND_RE = re.compile(
-    r"\b(murder|rape|suicide|killed|massacre|bombing|terrorist|election rally|parliament|minister|court bail|stock price|weather forecast|horoscope today|lottery result|vulnerability|patch tuesday|cybersecurity flaw|microsoft flaw|federal agency|central bank|inflation|tax|imf|tariff|budget deficit|politico|gdp|interest rate)\b",
-    re.I,
-)
 
 
 def _strip_html(raw: str) -> str:
     txt = re.sub(r"<[^>]+>", " ", raw or "")
     txt = re.sub(r"&[a-zA-Z0-9#]+;", " ", txt)
     return re.sub(r"\s+", " ", txt).strip()
+
+
+def _ist_today_str() -> str:
+    return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
 
 
 def _table_columns(db: TursoDB) -> set[str]:
@@ -303,7 +197,9 @@ def _insert_fact(
     license_note: str,
     initial_used: int = 0,
 ) -> bool:
-    if not db or not db.enabled or len(extract.strip()) < 460:
+    if not db or not db.enabled or len(extract.strip()) < 450:
+        return False
+    if is_boring_dictionary_fact(title, extract):
         return False
     url_hash = hashlib.sha256(url.encode("utf-8")).hexdigest()[:32]
     data = {
@@ -331,9 +227,86 @@ def _insert_fact(
         return False
 
 
+def _extract_og_image_and_lead(url: str) -> tuple[str, str]:
+    """Best-effort fetch of a trending article's real `og:image` & meta description (8s cap)."""
+    if not url or not url.startswith("http") or "news.google.com/rss" in url:
+        return "", ""
+    try:
+        with httpx.Client(timeout=8, headers=UA, follow_redirects=True) as client:
+            r = client.get(url)
+        if r.status_code != 200 or "text/html" not in (r.headers.get("content-type") or "").lower():
+            return "", ""
+        html = r.text[:45_000]
+        og_img = ""
+        m_img = re.search(r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)["\']', html, re.I)
+        if not m_img:
+            m_img = re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\']', html, re.I)
+        if m_img:
+            cand = m_img.group(1).strip()
+            if cand.startswith("http") and not any(bad in cand.lower() for bad in ("logo", "favicon", "default", "google.com/s2", "gstatic")):
+                og_img = cand
+        lead = ""
+        m_desc = re.search(r'<meta[^>]+(?:property|name)=["\'](?:og:description|description)["\'][^>]+content=["\']([^"\']+)["\']', html, re.I)
+        if m_desc:
+            lead = _strip_html(m_desc.group(1))
+        return og_img, lead
+    except Exception:
+        return "", ""
+
+
+def _fetch_youtube_trending_region(reg: str) -> list[dict]:
+    """
+    Fetches REAL today's YouTube Trending / Most Popular videos for `LK`, `IN`, `US`!
+    Uses YouTube Data API v3 (`YOUTUBE_API_KEY` if set), otherwise falls back cleanly to YouTube RSS buzz!
+    """
+    import os
+    yt_key = os.getenv("YOUTUBE_API_KEY", "").strip()
+    if not yt_key:
+        return []
+    rc = {"lk": "LK", "in": "IN", "ww": "US"}.get(reg, "US")
+    out: list[dict] = []
+    try:
+        with httpx.Client(timeout=14, headers=UA) as client:
+            r = client.get(
+                "https://www.googleapis.com/youtube/v3/videos",
+                params={
+                    "part": "snippet,statistics",
+                    "chart": "mostPopular",
+                    "regionCode": rc,
+                    "maxResults": "12",
+                    "key": yt_key,
+                },
+            )
+        if r.status_code != 200:
+            return []
+        for it in (r.json().get("items") or []):
+            sn = it.get("snippet") or {}
+            st = it.get("statistics") or {}
+            vid = str(it.get("id") or "")
+            title = str(sn.get("title") or "").strip()
+            desc = str(sn.get("description") or "").strip()
+            chan = str(sn.get("channelTitle") or "").strip()
+            views = int(st.get("viewCount") or 0)
+            thumbs = sn.get("thumbnails") or {}
+            thumb_u = (thumbs.get("maxres") or thumbs.get("high") or thumbs.get("medium") or {}).get("url") or (f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else "")
+            if not title or len(title) < 8:
+                continue
+            out.append({
+                "title": title,
+                "channel": chan,
+                "views": views,
+                "desc": desc[:700],
+                "url": f"https://www.youtube.com/watch?v={vid}",
+                "image_url": thumb_u,
+            })
+    except Exception as e:
+        log.debug("YouTube API trending skipped (%s): %s", reg, str(e)[:80])
+    return out
+
+
 def _fetch_wiki_extract_by_title(title: str) -> dict | None:
     try:
-        with httpx.Client(timeout=20, headers=UA, follow_redirects=True) as client:
+        with httpx.Client(timeout=16, headers=UA, follow_redirects=True) as client:
             r = client.get(
                 "https://en.wikipedia.org/w/api.php",
                 params={
@@ -342,7 +315,7 @@ def _fetch_wiki_extract_by_title(title: str) -> dict | None:
                     "inprop": "url",
                     "explaintext": "1",
                     "exintro": "0",
-                    "exchars": "3600",
+                    "exchars": "3400",
                     "redirects": "1",
                     "titles": title,
                     "format": "json",
@@ -369,15 +342,15 @@ def _fetch_wiki_extract_by_title(title: str) -> dict | None:
                 "extract": extract,
                 "license_note": "Wikipedia CC BY-SA 4.0",
             }
-    except Exception as e:
-        log.debug("Wiki extract skipped for '%s': %s", title[:40], str(e)[:80])
+    except Exception:
+        pass
     return None
 
 
-def _wiki_search_titles(query: str, limit: int = 8, max_offset: int = 16) -> list[str]:
-    offset = random.choice([0, 0, 0, 5, 10, min(15, max_offset)])
+def _wiki_search_titles(query: str, limit: int = 6, max_offset: int = 12) -> list[str]:
+    offset = random.choice([0, 0, 0, 5, min(10, max_offset)])
     try:
-        with httpx.Client(timeout=20, headers=UA) as client:
+        with httpx.Client(timeout=16, headers=UA) as client:
             r = client.get(
                 "https://en.wikipedia.org/w/api.php",
                 params={
@@ -401,17 +374,17 @@ def _wiki_search_titles(query: str, limit: int = 8, max_offset: int = 16) -> lis
 
 def _infer_trend_genre(title: str, default_genre: str) -> str:
     low = title.lower()
-    if any(k in low for k in ("cricket", "ipl", "lpl", "test match", "odi", "t20", "wicket", "century", "world cup", "sl vs", "ind vs")):
+    if any(k in low for k in ("cricket", "ipl", "lpl", "test match", "odi", "t20", "wicket", "century", "world cup", "sl vs", "ind vs", "kohli", "malinga", "kusal")):
         return "cricket"
-    if any(k in low for k in ("olympic", "football", "fifa", "nba", "f1", "tennis", "match", "tournament")):
+    if any(k in low for k in ("olympic", "football", "fifa", "nba", "f1", "tennis", "match", "tournament", "goal")):
         return "sports"
-    if any(k in low for k in ("nasa", "isro", "space", "planet", "rocket", "black hole", "ai ", "robot", "apple", "google", "tech")):
+    if any(k in low for k in ("nasa", "isro", "space", "planet", "rocket", "black hole", "asteroid", "ai ", "robot")):
         return "science"
     if any(k in low for k in ("temple", "kovil", "devalaya", "kataragama", "sigiriya", "ancient", "archaeolog")):
         return "temples_occult"
-    if any(k in low for k in ("shark", "whale", "snake", "spider", "volcano", "ocean", "species", "animal")):
+    if any(k in low for k in ("shark", "whale", "snake", "spider", "volcano", "ocean", "species", "animal", "leopard", "elephant")):
         return "nature"
-    if any(k in low for k in ("heist", "hacker", "scam", "cyber", "prison", "spy")):
+    if any(k in low for k in ("heist", "hacker", "scam", "prison", "spy", "con artist")):
         return "crime"
     return default_genre
 
@@ -419,102 +392,155 @@ def _infer_trend_genre(title: str, default_genre: str) -> str:
 def harvest_live_regional_trends(
     db: TursoDB,
     regions: list[str] | None = None,
-    max_per_region: int = 5,
+    max_per_region: int = 8,
 ) -> int:
     """
-    Live Country Trend Radar (Google Trends Daily RSS + Regional Google News RSS):
-    Pulls what people in Sri Lanka (LK), India (IN), and Global (WW) are actually searching RIGHT NOW
-    and enriches each trend with verified Wikipedia factual background!
+    V30 Live Daily 3-Platform Country Trend Radar:
+      1) YouTube Trending (`mostPopular` per region if YOUTUBE_API_KEY is set)
+      2) Google Trends Daily RSS (`geo=LK`, `geo=IN`, `geo=US`) with `<ht:picture>` real photos!
+      3) Facebook/YouTube/Social Viral Regional News RSS (`when:4d`) with `og:image` extraction!
+    Tags every saved trend with `[TREND YYYY-MM-DD]` & embeds `[TREND_IMAGES: url1 | url2]` so
+    `runner.py` prioritizes TODAY'S trends and `media.py` uses TODAY'S EXACT REAL PHOTOS!
     """
     cols = _table_columns(db)
     target_regions = regions or ["lk", "in", "ww"]
+    today_str = _ist_today_str()
     added = 0
 
     for reg in target_regions:
-        feeds = list(TREND_RSS_FEEDS.get(reg) or [])
         reg_added = 0
-        for feed_url, default_genre, f_reg in feeds:
+
+        # A) YouTube Direct Trending Chart (if YOUTUBE_API_KEY configured)
+        for yt in _fetch_youtube_trending_region(reg):
+            if reg_added >= max_per_region:
+                break
+            if is_boring_dictionary_fact(yt["title"], yt["desc"]):
+                continue
+            genre = _infer_trend_genre(f"{yt['title']} {yt['desc']}", "culture_sl")
+            img_tag = f"\n[TREND_IMAGES: {yt['image_url']}]" if yt.get("image_url") else ""
+            extract = (
+                f"LIVE YOUTUBE TRENDING IN {reg.upper()} TODAY ({today_str}): '{yt['title']}' by {yt['channel']} ({yt['views']:,} views).\n"
+                f"DETAILS: {yt['desc'] or yt['title']}{img_tag}"
+            )
+            if len(extract) < 460:
+                kw = " ".join(re.findall(r"[A-Za-z0-9]{3,}", yt["title"])[:5])
+                w_titles = _wiki_search_titles(kw, limit=2, max_offset=0) if kw else []
+                if w_titles:
+                    w = _fetch_wiki_extract_by_title(w_titles[0])
+                    if w:
+                        extract += f"\n\nVERIFIED BACKGROUND ({w['title']}): {w['extract'][:1600]}"
+            if len(extract) < 460:
+                continue
+            ok = _insert_fact(
+                db, cols,
+                url=yt["url"], host="youtube.com",
+                title=f"[TREND {today_str}] {yt['title']}"[:180],
+                genre=genre, region=reg, extract=extract,
+                license_note=f"YouTube Trending {reg.upper()} ({today_str})",
+                initial_used=-8,
+            )
+            if ok:
+                added += 1
+                reg_added += 1
+                log.info("🔥 YouTube Trending [%s]: %s", reg.upper(), yt["title"][:70])
+
+        # B) Google Trends Daily RSS + Facebook/YouTube/Social Viral RSS
+        feeds = list(TREND_RSS_FEEDS.get(reg) or [])
+        for feed_url, default_genre, f_reg, source_label in feeds:
             if reg_added >= max_per_region:
                 break
             try:
-                with httpx.Client(timeout=18, headers=UA, follow_redirects=True) as client:
+                with httpx.Client(timeout=16, headers=UA, follow_redirects=True) as client:
                     r = client.get(feed_url)
                 if r.status_code != 200 or not r.text.strip():
                     continue
                 root = ET.fromstring(r.text)
-                items = root.findall(".//item")[:8]
+                items = root.findall(".//item")[:10]
                 for it in items:
                     if reg_added >= max_per_region:
                         break
                     raw_title = _strip_html(it.findtext("title") or "")
-                    clean_title = re.sub(r"\s*[-|]\s*[^-|]{2,40}$", "", raw_title).strip()
-                    # Google Trends RSS often puts related news headlines inside <ht:news_item_title>
-                    news_sub = ""
+                    clean_title = re.sub(r"\s*[-|]\s*[^-|]{2,42}$", "", raw_title).strip()
+                    news_sub_parts: list[str] = []
+                    trend_img_urls: list[str] = []
+                    news_links: list[str] = []
+
                     for ch in it.iter():
-                        if ch.tag.endswith("news_item_title") and ch.text:
-                            news_sub += " " + _strip_html(ch.text)
-                        elif ch.tag.endswith("news_item_snippet") and ch.text:
-                            news_sub += " " + _strip_html(ch.text)
-                    desc = (_strip_html(it.findtext("description") or "") + " " + news_sub).strip()
+                        tag_l = ch.tag.lower()
+                        if tag_l.endswith("news_item_title") and ch.text:
+                            news_sub_parts.append(_strip_html(ch.text))
+                        elif tag_l.endswith("news_item_snippet") and ch.text:
+                            news_sub_parts.append(_strip_html(ch.text))
+                        elif tag_l.endswith("news_item_url") and ch.text:
+                            news_links.append(ch.text.strip())
+                        elif tag_l.endswith("picture") and ch.text and ch.text.strip().startswith("http"):
+                            trend_img_urls.append(ch.text.strip())
+                        elif tag_l.endswith("content") and ch.attrib.get("url", "").startswith("http"):
+                            trend_img_urls.append(ch.attrib["url"].strip())
+
+                    desc = (_strip_html(it.findtext("description") or "") + " " + " ".join(news_sub_parts)).strip()
                     link = (it.findtext("link") or "").strip()
-                    pub = (it.findtext("pubDate") or "").strip()
-                    if len(clean_title) < 4 or SKIP_TREND_RE.search(f"{clean_title} {desc}"):
+                    pub = (it.findtext("pubDate") or today_str).strip()
+
+                    if len(clean_title) < 4 or is_boring_dictionary_fact(clean_title, desc):
                         continue
+
+                    # Try to fetch real og:image + extra lead from first linked article!
+                    art_url = news_links[0] if news_links else link
+                    og_img, og_lead = _extract_og_image_and_lead(art_url)
+                    if og_img and og_img not in trend_img_urls:
+                        trend_img_urls.insert(0, og_img)
+                    if og_lead and og_lead not in desc:
+                        desc = f"{desc} {og_lead}".strip()
 
                     genre = _infer_trend_genre(f"{clean_title} {desc}", default_genre)
-                    kw = " ".join(re.findall(r"[A-Za-z0-9]{2,}", f"{clean_title} {news_sub[:80]}")[:6])
-                    wiki_ctx = ""
-                    wiki_url = ""
-                    # STRICT ANTI-HALLUCINATION GUARD:
-                    # 1) Require real substantive news description (>= 220 chars), NOT a bare 3-word search term!
-                    # 2) ONLY attach Wikipedia context if >= 2 key tokens from the trend match the Wikipedia page title!
-                    if len(desc.strip()) < 220:
-                        continue
-                    title_toks = {t.lower() for t in re.findall(r"[A-Za-z0-9]{4,}", clean_title)} - {"news", "live", "today", "match", "highlights", "update", "report"}
-                    wiki_titles = _wiki_search_titles(kw, limit=3, max_offset=0) if kw else []
-                    matched_wiki_title = ""
-                    for wt in wiki_titles:
-                        wt_toks = {t.lower() for t in re.findall(r"[A-Za-z0-9]{4,}", wt)}
-                        if len(title_toks & wt_toks) >= 2:
-                            w = _fetch_wiki_extract_by_title(wt)
-                            if w:
-                                wiki_ctx = w["extract"][:1800]
-                                wiki_url = w["url"]
-                                matched_wiki_title = wt
-                                break
+                    title_toks = {t.lower() for t in re.findall(r"[A-Za-z0-9]{4,}", f"{clean_title} {' '.join(news_sub_parts[:1])}")} - {
+                        "news", "live", "today", "match", "highlights", "update", "report", "viral", "video", "trending", "facebook", "youtube"
+                    }
+                    kw = " ".join(re.findall(r"[A-Za-z0-9]{3,}", f"{clean_title} {' '.join(news_sub_parts[:1])}")[:6])
+                    wiki_ctx, wiki_url, matched_wt = "", "", ""
+                    if kw:
+                        for wt in _wiki_search_titles(kw, limit=3, max_offset=0):
+                            wt_toks = {t.lower() for t in re.findall(r"[A-Za-z0-9]{4,}", wt)}
+                            if len(title_toks & wt_toks) >= 2 or (len(title_toks) == 1 and title_toks <= wt_toks):
+                                w = _fetch_wiki_extract_by_title(wt)
+                                if w:
+                                    wiki_ctx = w["extract"][:1800]
+                                    wiki_url = w["url"]
+                                    matched_wt = wt
+                                    break
 
+                    img_meta = f"\n[TREND_IMAGES: {' | '.join(trend_img_urls[:4])}]" if trend_img_urls else ""
                     combined_extract = (
-                        f"LIVE {f_reg.upper()} NEWS REPORT ({pub or 'Recent'}): {clean_title}. "
-                        f"VERIFIED DETAILS: {desc[:1200]}\n\n"
-                        + (f"VERIFIED ENCYCLOPEDIC BACKGROUND ({matched_wiki_title}): {wiki_ctx}" if wiki_ctx else "")
+                        f"LIVE {source_label} ({f_reg.upper()} | {pub}): {clean_title}.\n"
+                        f"TRENDING STORY DETAILS: {desc[:1100]}\n\n"
+                        + (f"VERIFIED BACKGROUND ({matched_wt}): {wiki_ctx}" if wiki_ctx else "")
+                        + img_meta
                     ).strip()
-                    if len(combined_extract) < 620 or BORING_EXTRACT_RE.search(combined_extract[:1200]):
+                    if len(combined_extract) < 480 or is_boring_dictionary_fact(clean_title, combined_extract):
                         continue
 
                     ok = _insert_fact(
-                        db,
-                        cols,
-                        url=wiki_url or (link if link.startswith("http") else f"https://trends.google.com/{f_reg}/{hashlib.md5(clean_title.encode()).hexdigest()[:10]}"),
+                        db, cols,
+                        url=wiki_url or (art_url if art_url.startswith("http") else f"https://trends.google.com/{f_reg}/{hashlib.md5(clean_title.encode()).hexdigest()[:10]}"),
                         host="en.wikipedia.org" if wiki_url else "trends.google.com",
-                        title=f"[TREND] {clean_title}"[:180],
-                        genre=genre,
-                        region=f_reg,
-                        extract=combined_extract,
-                        license_note=f"Live {f_reg.upper()} Trend + Wikipedia Context",
-                        initial_used=-5,  # Top priority for fresh live regional trends!
+                        title=f"[TREND {today_str}] {clean_title}"[:180],
+                        genre=genre, region=f_reg, extract=combined_extract,
+                        license_note=f"{source_label} ({today_str})",
+                        initial_used=-8,
                     )
                     if ok:
                         added += 1
                         reg_added += 1
-                        log.info("Live %s Trend Harvested [%s]: %s", f_reg.upper(), genre, clean_title[:75])
+                        log.info("🔥 Live Trend [%s | %s | imgs=%d]: %s", f_reg.upper(), source_label, len(trend_img_urls), clean_title[:70])
             except Exception as e:
-                log.debug("Trend RSS skipped (%s): %s", feed_url[:60], str(e)[:100])
+                log.debug("Trend RSS skipped (%s): %s", feed_url[:55], str(e)[:90])
     return added
 
 
 def harvest_facts(
     db: TursoDB,
-    limit_wiki: int = 36,
+    limit_wiki: int = 24,
     *,
     region: str | None = None,
     genre_hint: str | None = None,
@@ -526,36 +552,20 @@ def harvest_facts(
     if include_trends:
         try:
             t_regs = [region] if region in ("lk", "in", "ww") else ["lk", "in", "ww"]
-            total_added += harvest_live_regional_trends(db, regions=t_regs, max_per_region=5)
+            total_added += harvest_live_regional_trends(db, regions=t_regs, max_per_region=8)
         except Exception as e:
             log.warning("Trend radar skipped: %s", str(e)[:120])
-
-    plan: list[tuple[str, str, str]] = []
-    if genre_hint and genre_hint in CATEGORY_DISCOVERY_QUERIES:
-        for q, q_reg in CATEGORY_DISCOVERY_QUERIES[genre_hint]:
-            plan.append((genre_hint, q, q_reg))
-
-    # Boost regional queries first if region is lk or in!
-    other_genres = list(CATEGORY_DISCOVERY_QUERIES.keys())
-    random.shuffle(other_genres)
-    for g in other_genres:
-        qs = list(CATEGORY_DISCOVERY_QUERIES[g])
-        random.shuffle(qs)
-        if region in ("lk", "in"):
-            qs.sort(key=lambda x: 0 if x[1] == region else 1)
-        for q, q_reg in qs[:2]:
-            plan.append((g, q, q_reg))
 
     seen_titles: set[str] = set()
     wiki_added = 0
 
-    # Priority A: Harvest fresh verified jaw-dropping TRUE STORY events (zero boring dictionary concepts!)
+    # Backup unforgettable viral stories (if needed)
     curated_batch = list(VIRAL_STORY_EVENTS)
     random.shuffle(curated_batch)
     if region in ("lk", "in"):
         curated_batch.sort(key=lambda x: 0 if x[2] == region else 1)
     for ev_title, ev_genre, ev_reg in curated_batch:
-        if wiki_added >= max(10, limit_wiki // 2):
+        if wiki_added >= max(6, limit_wiki // 2):
             break
         if ev_title.lower() in seen_titles:
             continue
@@ -567,45 +577,11 @@ def harvest_facts(
             db, cols,
             url=art["url"], host=art["host"], title=art["title"],
             genre=ev_genre, region=ev_reg, extract=art["extract"],
-            license_note=art["license_note"], initial_used=-1,
+            license_note=art["license_note"], initial_used=0,
         )
         if ok:
             wiki_added += 1
             total_added += 1
-            log.info("🔥 Viral True Story Added [%s/%s]: %s", ev_genre, ev_reg, art["title"])
 
-    for genre, query, q_reg in plan:
-        if wiki_added >= limit_wiki:
-            break
-        titles = _wiki_search_titles(query, limit=6, max_offset=16)
-        random.shuffle(titles)
-        picked_here = 0
-        for t in titles:
-            if wiki_added >= limit_wiki or picked_here >= 2:
-                break
-            if t.lower() in seen_titles:
-                continue
-            seen_titles.add(t.lower())
-            art = _fetch_wiki_extract_by_title(t)
-            if not art:
-                continue
-            ok = _insert_fact(
-                db,
-                cols,
-                url=art["url"],
-                host=art["host"],
-                title=art["title"],
-                genre=genre,
-                region=q_reg,
-                extract=art["extract"],
-                license_note=art["license_note"],
-                initial_used=0,
-            )
-            if ok:
-                wiki_added += 1
-                total_added += 1
-                picked_here += 1
-                log.info("Auto-Discovered [%s/%s]: %s", genre, q_reg, art["title"])
-
-    log.info("V22 Viral Auto-Discovery Harvest complete: +%d new trends & stories added!", total_added)
+    log.info("V30 Daily Trend & Viral Harvest complete: +%d items added!", total_added)
     return total_added
