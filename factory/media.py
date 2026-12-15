@@ -36,7 +36,13 @@ BAD_IMG_DOMAINS = (
     "shutterstock", "gettyimages", "alamy", "istockphoto", "depositphotos", "123rf",
     "dreamstime", "vecteezy", "freepik", "bollywoodhungama", "bollywood_hungama",
     "watermark", "stockcake", "canstockphoto", "bigstockphoto", "pngtree", "clipart",
-    "gstatic.com", "google.com/images", "googleapis.com", "w3.org", "svg",
+    "gstatic.com", "google.com/images", "googleapis.com", "w3.org", ".svg",
+    # Strict NSFW / Adult / Logo / Icon / Brand-Asset Blocklist!
+    "xhamster", "pornhub", "xnxx", "xvideos", "redtube", "youporn", "onlyfans", "chaturbate",
+    "brazzers", "spankbang", "stripchat", "cam4", "livejasmin", "rule34", "hentai",
+    "seeklogo", "logopedia", "logos-world", "1000logos", "brandlogos", "worldvectorlogo",
+    "pngwing", "cleanpng", "favpng", "kisspng", "kindpng", "flaticon", "icons8", "iconfinder",
+    "/logo", "_logo", "-logo", "favicon", "brandmark", "wordmark",
 )
 
 
@@ -63,6 +69,12 @@ def _save_jpeg(raw: bytes, dest: Path, max_side: int = 1280) -> bool:
     try:
         im = Image.open(io.BytesIO(raw)).convert("RGB")
         if im.width < 360 or im.height < 240:
+            return False
+        # Reject flat white-background logos / icons (>62% pure white pixels)
+        tiny = im.resize((40, 40))
+        px = list(tiny.getdata())
+        white_cnt = sum(1 for r, g, b in px if r > 242 and g > 242 and b > 242)
+        if white_cnt / len(px) > 0.62:
             return False
         im.thumbnail((max_side, max_side))
         im.save(dest, format="JPEG", quality=88)
@@ -130,7 +142,8 @@ def _vision_pick_best(
                     "content": (
                         "You are a fast Documentary Picture Editor inspecting a 2x2 grid (#1-#4). "
                         f"{entity_rule}"
-                        "REJECT (pick: 0, score <= 3): heavy watermarks (Getty/Alamy/Shutterstock), "
+                        "REJECT (pick: 0, score <= 2): ANY company/website logo, adult/NSFW brand logo, white-background icon, "
+                        "heavy watermarks (Getty/Alamy/Shutterstock), 10-pin bowling balls on cricket topics, "
                         "blank/text-only screenshots, cartoons/clipart, or completely unrelated subjects. "
                         "PREFER crisp, vivid, real-world photographs matching the query/topic! "
                         'Return ONLY JSON: {"pick": 0|1|2|3|4, "score": 1..10, "reason": "short"}'
@@ -429,16 +442,21 @@ def populate_scene_media(
             if claimed:
                 sc2["media_file"], sc2["media_type"] = claimed
 
-        # 3) PRIMARY: Direct Google Images / DDG / Bing Exact Photo Search!
+        # 3) PRIMARY: Direct Google Images / DDG / Bing Exact Photo Search (with cricket disambiguation + unique backup query!)
         if not sc2.get("media_file"):
             search_q = f"{ent} {q}".strip() if (ent and ent.lower() not in q.lower()) else q
-            img_res = fetch_google_exact_image(
-                search_q, cache_dir, used_urls, router,
-                story_topic=story_topic, spoken_line=spoken_line, shot_mood=mood, entity_name=ent,
-            )
-            claimed = _claim(img_res)
-            if claimed:
-                sc2["media_file"], sc2["media_type"] = claimed
+            if "cricket" in story_topic.lower() and "bowling" in search_q.lower() and "cricket" not in search_q.lower():
+                search_q = f"cricket {search_q}"
+            for try_q in (search_q, f"{story_topic.replace('[TREND', '')[:36]} {q.split()[0] if q.split() else ''} photo".strip()):
+                img_res = fetch_google_exact_image(
+                    try_q, cache_dir, used_urls, router,
+                    story_topic=story_topic, spoken_line=spoken_line, shot_mood=mood, entity_name=ent,
+                )
+                claimed = _claim(img_res)
+                if claimed:
+                    sc2["media_file"], sc2["media_type"] = claimed
+                    break
+
 
         # 4) Secondary photo for split / polaroid / filmstrip shots
         q2 = str(sc2.get("media_query_2") or sc2.get("entity_name_2") or "").strip()

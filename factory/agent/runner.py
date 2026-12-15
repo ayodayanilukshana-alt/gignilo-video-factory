@@ -285,6 +285,8 @@ def _render_lightning_bundle(
     work_pool = [(s["media_file"], s["media_type"]) for s in shots_ready if int(s.get("act", 0)) >= 4 and s.get("media_file") and s.get("type") != "clean_brand_outro"]
     img_only = [(s["media_file"], "image") for s in shots_ready if s.get("media_file") and s.get("media_type") == "image"]
 
+    # Ensure ZERO blank shots AND ZERO back-to-back duplicate images!
+    prev_mf = ""
     for i_m, sh in enumerate(shots_ready):
         if sh.get("type") in ("clean_brand_outro", "brand_outro"):
             sh["media_file"] = img_only[-1][0] if img_only else ""
@@ -292,8 +294,11 @@ def _render_lightning_bundle(
             continue
         if not sh.get("media_file"):
             pool_m = story_pool if int(sh.get("act", 0)) < 4 else (work_pool or story_pool)
-            if pool_m:
-                sh["media_file"], sh["media_type"] = pool_m[i_m % len(pool_m)]
+            # Pick a file different from the immediately preceding shot!
+            diff_pool = [p for p in pool_m if p[0] != prev_mf] or pool_m
+            if diff_pool:
+                sh["media_file"], sh["media_type"] = diff_pool[i_m % len(diff_pool)]
+        prev_mf = str(sh.get("media_file") or "")
 
     # 5. Bind shots strictly onto exact spoken phrase timestamps + unclipped outro tail!
     timed_shots, total_dur = bind_shots_to_phrases(
